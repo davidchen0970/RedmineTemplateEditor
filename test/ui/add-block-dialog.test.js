@@ -67,10 +67,10 @@ test("same-type card re-click keeps the typed title; switching type resets it", 
 	const dialog = dialogEl();
 	const title = dialog.querySelector("#abTitle");
 	title.value = "keep me";
-	clickType(dialog, "implementation"); // same type: typeChanged === false
+	clickType(dialog, "implementation");
 	assert.equal(title.value, "keep me");
 
-	clickType(dialog, "text"); // different type: title becomes that type's default
+	clickType(dialog, "text");
 	assert.equal(title.value, defaultTitle("text"));
 });
 

@@ -108,8 +108,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll, getState
 		lastRenderedType = selectedType;
 		title.disabled = isPlain;
 		title.placeholder = isPlain ? t("block.titleUnavailable") : "";
-		// Reset the title only when the block type changes; a same-type re-render
-		// (card re-click, i18n switch) must keep whatever the user already typed.
 		if (isPlain) title.value = "";
 		else if (typeChanged) title.value = defaultTitle(selectedType);
 
