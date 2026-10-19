@@ -84,7 +84,6 @@ test("add() always resets to implementation even after picking another type", ()
 	clickType(dialog, "text");
 	assert.equal(activeType(dialogEl()), "text");
 
-	// Re-opens are via add(), which must reset the persisted selectedType.
 	api.add("s1");
 	dialog = dialogEl();
 	assert.equal(activeType(dialog), "implementation");
