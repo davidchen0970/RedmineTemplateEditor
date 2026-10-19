@@ -83,10 +83,6 @@ test("level is clamped to the insertion point: first block stays at level 1", as
 	});
 
 	await test.step("the seated block renders at level 1 regardless of the typed 99", async () => {
-		// Insertion index 0 has no previous block -> getMaxBlockLevel returns 1
-		// (ui-state.js:19-21) and onsubmit clamps via normalizeBlockLevel (add-block-
-		// dialog.js:287-288), so block.level lands at 1 and data-blevel shows "1"
-		// (block-view.js:97).
 		await expect(page.locator("#sections [data-block] [data-blevel]")).toHaveValue("1");
 	});
 });

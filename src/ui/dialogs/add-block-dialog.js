@@ -272,9 +272,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll, getState
 			const title = dialog.querySelector("#abTitle").value || defaultTitle(type);
 			const section = findSection(pendingSectionId);
 			let target = insertionIndex(section);
-			// Clamp the chosen level to what the insertion point actually allows:
-			// at most the previous block's level + 1 (first block stays at 1), so
-			// the stored value never needs to be silently re-normalized on render.
 			const maxLevel = getMaxBlockLevel(section, target);
 			const level = normalizeBlockLevel(dialog.querySelector("#abLevel").value, maxLevel);
 			const chosen = pendingDiffFiles.filter((item) => item.selected);
@@ -341,8 +338,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll, getState
 		renderTypeCards(dialog.querySelector("#abTypes"), dialog);
 		renderFields(dialog);
 		dialog.querySelector("#abLevel").value = 1;
-		// Surface the highest level the insertion point allows so the user cannot
-		// type (and have silently re-normalized) a level that exceeds it.
 		const section = findSection(sectionId);
 		if (section) dialog.querySelector("#abLevel").max = getMaxBlockLevel(section, insertionIndex(section));
 		dialog.showModal();

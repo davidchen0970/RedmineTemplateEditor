@@ -122,14 +122,12 @@ test("diff: uploaded diff disables the pasted-content field; leaving diff clears
 
 test("submitted level is clamped to getMaxBlockLevel at the insertion point", () => {
 	const { state, api } = makeDialog();
-	// First block in an empty section sits at index 0 -> max level 1.
 	api.add("s1");
 	let dialog = dialogEl();
 	dialog.querySelector("#abLevel").value = 99;
 	submit(dialog);
 	assert.equal(state.sections[0].blocks[0].level, 1);
 
-	// Second block lands after a level-1 block -> max level 2.
 	api.add("s1");
 	dialog = dialogEl();
 	dialog.querySelector("#abLevel").value = 99;
