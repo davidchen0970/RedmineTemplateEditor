@@ -97,7 +97,6 @@ test("empty workPathTitle always falls back to a localized, non-empty collapse l
 			setLocale(locale);
 			const out = textile(stateWithImplementation());
 			assert.match(out, new RegExp(`\\{\\{collapse\\(${label}\\)`));
-			// never an empty {{collapse()}}
 			assert.doesNotMatch(out, /\{\{collapse\(\)/);
 		}
 	} finally {

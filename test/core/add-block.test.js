@@ -12,7 +12,6 @@ test("block() returns an add-block shape with level 1 and a contents array", () 
 	assert.equal(b.title, "說明");
 	assert.equal(b.level, 1);
 	assert.deepEqual(b.contents, ["內文"]);
-	// A fresh add-block always carries an id so the view can key/select it.
 	assert.ok(typeof b.id === "string" && b.id.length > 0);
 });
 
@@ -31,7 +30,6 @@ test("createImplementationBlock() applies the add-block defaults", () => {
 	assert.equal(b.showWorkPath, true);
 	assert.equal(b.description, "");
 	assert.equal(b.level, 1);
-	// A single {content, lang} slot, defaulting lang to the shell code language.
 	assert.equal(b.contents.length, 1);
 	assert.deepEqual(b.contents[0], { content: "", lang: DEFAULT_CODE_LANG });
 	assert.equal(DEFAULT_CODE_LANG, "shell");
@@ -79,7 +77,6 @@ test("applyDefaults() backfills an implementation block, workPathTitle from the 
 		assert.equal(zhBlock.workPath, "(docker)$ pwd");
 		assert.equal(zhBlock.workPathTitle, "工作路徑");
 
-		// Existing values are preserved (||= is fill-only).
 		const filled = { type: "implementation", title: "keep.c", workPath: "/x", workPathTitle: "自訂" };
 		applyDefaults(filled);
 		assert.equal(filled.title, "keep.c");

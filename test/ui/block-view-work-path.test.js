@@ -60,6 +60,5 @@ test("work-path fields mirror the block's title, path and localized label", () =
 test("work-path label falls back to the localized default when no title is set", () => {
 	const el = render({ type: "implementation", title: "api.c", workPath: "$ pwd", showWorkPath: true });
 
-	// workPathTitle is empty -> label falls back to t("block.workPath") = 工作路徑 in zh.
 	assert.equal(el.querySelector("[data-work-label]").textContent, "工作路徑");
 });
