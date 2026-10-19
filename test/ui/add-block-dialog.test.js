@@ -100,8 +100,6 @@ test("diff: uploaded diff disables the pasted-content field; leaving diff clears
 	const content = dialog.querySelector('[data-ab="content"]');
 	assert.equal(content.disabled, false);
 
-	// Stage a "file": the onchange handler reads fileInput.files[0] through a
-	// FileReader whose readAsText resolves synchronously.
 	Object.defineProperty(fileInput, "files", { configurable: true, value: [{}] });
 	globalThis.FileReader = class {
 		constructor() { this.onload = null; }
@@ -116,8 +114,6 @@ test("diff: uploaded diff disables the pasted-content field; leaving diff clears
 	assert.equal(preview.hidden, false);
 	assert.equal(preview.children.length, 1);
 
-	// Leave the diff type: staged files are dropped, the disable is lifted, and the
-	// preview is emptied rather than left lingering.
 	clickType(dialog, "text");
 	assert.equal(dialog.querySelector('[data-ab="content"]').disabled, false);
 	assert.equal(preview.hidden, true);
