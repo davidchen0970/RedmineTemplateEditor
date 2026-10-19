@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 import { setLocale } from "../../src/i18n.js";
 
-makeDom(); // globals must exist before the source module import runs.
+makeDom();
 
 const { createBlockElement } = await import("../../src/ui/editor/block-view.js");
 
-// createBlockElement renders declaratively; give each case its own document so no
-// element identity leaks across tests.
 beforeEach(() => {
 	makeDom();
 	setLocale("zh");
@@ -26,12 +24,8 @@ test("implementation block: work-path toggle uses a class, not the duplicated #w
 	const toggle = el.querySelector("[data-show-work]");
 	assert.ok(toggle, "data-show-work checkbox exists");
 	assert.equal(toggle.getAttribute("class"), "work-path-toggle");
-	// The regression this guards: the checkbox previously carried id="workPath",
-	// duplicating the add-block dialog's field id within the same document. It must be
-	// a class-only selector now.
 	assert.equal(el.querySelector("#workPath"), null);
 	assert.equal(toggle.checked, true);
-	// showWorkPath true -> the work-path fields stay visible.
 	assert.equal(el.querySelector("[data-work-fields]").hidden, false);
 });
 
