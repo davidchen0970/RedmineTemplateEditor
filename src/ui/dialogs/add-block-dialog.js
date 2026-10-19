@@ -218,8 +218,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll, getState
 		return block(type, title, reads(dialog, "content") || "");
 	}
 
-	// Force the hosting section open so a just-added block is visible in a
-	// section that defaults to collapsed.
 	function expandSection(sectionId) {
 		if (!getState || !sectionId) return;
 		const ui = ensureUiState(getState());
