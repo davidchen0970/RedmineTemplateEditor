@@ -1,0 +1,195 @@
+// Shared data for the golden output pin and the block-parts migration test — a helper module
+// (the `_` prefix is the repo's convention, see _fixtures.js) so importing it never runs tests.
+//
+// GOLDEN_CASES is the input, GOLDEN the bytes the generator produced for it on 2026-12-02,
+// before the composite-parts work. Both were captured from the real generator and copied in
+// by hand: a test that regenerates its own expectations cannot catch a regression. When
+// output changes on purpose, edit the entry and say why in the commit message.
+import { block, createImplementationBlock, createSection } from "../src/core/state.js";
+
+export function section(blocks, { unordered = false } = {}) {
+	const item = createSection("段落", true, blocks, "desc");
+	item.unordered = unordered;
+	return item;
+}
+
+function impl(title, contents, extra = {}) {
+	const unit = createImplementationBlock(title, "(docker)$ pwd", "c", "", "desc here");
+	unit.contents = contents.map(([lang, content]) => ({ lang, content }));
+	return Object.assign(unit, extra);
+}
+
+function withContents(b, contents) {
+	b.contents = contents;
+	return b;
+}
+
+function atLevel(b, level) {
+	b.level = level;
+	return b;
+}
+
+// name -> the section to render. Keys are shared with GOLDEN below.
+export const GOLDEN_CASES = {
+	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
+	"implementation / work path hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
+	"implementation / falls back to a title": section([impl("", [["c", "int x;"]])]),
+	"command / titled": section([block("command", "run", "ls -l")]),
+	"command / several contents": section([withContents(block("command", "run", ""), ["ls", "pwd"])]),
+	"diff / titled": section([block("diff", "D", "+added line")]),
+	"log / titled": section([block("log", "L", "line1")]),
+	"mermaid / titled": section([block("mermaid", "flow", "graph TD;\n  A-->B;")]),
+	"image / ignores its title": section([block("image", "ignored", "a.png\nb.png")]),
+	"text / titled": section([block("text", "T", "c1\nc2")]),
+	"text / untitled level 2": section([atLevel(block("text", "", "c1"), 2)]),
+	"text / unordered": section([block("text", "T", "* a\n* b")], { unordered: true }),
+	"plainText / drops its title at level 1": section([block("plainText", "T", "c1")]),
+	"plainText / level 2 marks the first line": section([atLevel(block("plainText", "", "c1\nc2"), 2)]),
+	"plainText / unordered level 2": section([atLevel(block("plainText", "", "c1"), 2)], { unordered: true }),
+	"collapse / titled": section([block("collapse", "detail", "hidden")]),
+	"collapse / untitled": section([block("collapse", "", "hidden")]),
+};
+
+export const GOLDEN = {
+	"implementation / titled": String.raw`h3. 段落
+
+desc
+
+# api.c
+ {{collapse(work path)
+<pre><code class="shell">
+(docker)$ pwd
+</code></pre>
+}}
+desc here
+ <pre><code class="c">
+int x;
+</code></pre>
+ <pre><code class="cpp">
+int y;
+</code></pre>`,
+	"implementation / work path hidden": String.raw`h3. 段落
+
+desc
+
+# api.c
+desc here
+ <pre><code class="c">
+int x;
+</code></pre>`,
+	"implementation / falls back to a title": String.raw`h3. 段落
+
+desc
+
+# api.c
+ {{collapse(work path)
+<pre><code class="shell">
+(docker)$ pwd
+</code></pre>
+}}
+desc here
+ <pre><code class="c">
+int x;
+</code></pre>`,
+	"command / titled": String.raw`h3. 段落
+
+desc
+
+# run
+ <pre><code class="shell">
+ls -l</code></pre>`,
+	"command / several contents": String.raw`h3. 段落
+
+desc
+
+# run
+ <pre><code class="shell">
+ls</code></pre>
+ <pre><code class="shell">
+pwd</code></pre>`,
+	"diff / titled": String.raw`h3. 段落
+
+desc
+
+# D
+ <pre><code class="diff">
++added line</code></pre>`,
+	"log / titled": String.raw`h3. 段落
+
+desc
+
+# L
+ <pre><code class="log">
+line1</code></pre>`,
+	"mermaid / titled": String.raw`h3. 段落
+
+desc
+
+# flow
+ {{mermaid
+---
+config:
+  layout: dagre
+  look: classic
+  theme: default
+---
+graph TD;
+  A-->B;
+}}`,
+	"image / ignores its title": String.raw`h3. 段落
+
+desc
+
+!a.png!
+!b.png!`,
+	"text / titled": String.raw`h3. 段落
+
+desc
+
+# T
+c1
+c2`,
+	"text / untitled level 2": String.raw`h3. 段落
+
+desc
+
+## c1`,
+	"text / unordered": String.raw`h3. 段落
+
+desc
+
+* T
+* a
+* b`,
+	"plainText / drops its title at level 1": String.raw`h3. 段落
+
+desc
+
+c1`,
+	"plainText / level 2 marks the first line": String.raw`h3. 段落
+
+desc
+
+## c1
+c2`,
+	"plainText / unordered level 2": String.raw`h3. 段落
+
+desc
+
+** c1`,
+	"collapse / titled": String.raw`h3. 段落
+
+desc
+
+# detail
+ {{collapse(detail)
+hidden
+}}`,
+	"collapse / untitled": String.raw`h3. 段落
+
+desc
+
+ {{collapse(detail)
+hidden
+}}`,
+};

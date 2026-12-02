@@ -208,38 +208,106 @@ function codeContentForTextile(content, codeLang) {
 	);
 }
 
+// A block is up to four parts around one body: a title line, a lead-in paragraph (`intro`),
+// the body itself, and a closing paragraph (`outro`). `fold` puts the body inside a Redmine
+// collapse box so the reader opens it; `showTitle` is what used to be the plainText type.
+//
+// Each part is built into its own array before it is joined, because folding has to wrap
+// the whole body and a body builder should not have to know whether it ends up in a box.
 function push(outputLines, blockData, unordered) {
 	ensureBlockContents(blockData);
-	const marker = blockMarker(blockData, unordered);
+	pushTitleLine(outputLines, blockData, unordered);
+	pushNarration(outputLines, blockData.intro);
+	outputLines.push(...buildBody(blockData, unordered));
+	pushNarration(outputLines, blockData.outro);
+}
+
+// The block's body, wrapped in a collapse box when it asks for one. An empty body stays
+// empty — a box with nothing in it is only noise in the note.
+function buildBody(blockData, unordered) {
+	const body = [];
+	pushBody(body, blockData, unordered);
+	if (!body.length || !blockData.fold) return body;
+	const heading = (blockData.title || "").trim() || "detail";
+	return [" {{collapse(" + heading + ")", ...body, "}}"];
+}
+
+function pushNarration(outputLines, text) {
+	if (String(text ?? "").trim()) outputLines.push(text);
+}
+
+function showsTitleLine(blockData) {
+	if (blockData.showTitle === false) return false;
+	// "plainText" is the saved name of none + showTitle:false. The alias lets a document that
+	// has not been through normalizeState yet (a block the open dialog just made) render the
+	// way it always did; it leaves together with the add-block dialog.
+	if (blockData.type === "plainText") return false;
+	// Image blocks never headed their body, so they never take the switch.
+	return blockData.type !== "image";
+}
+
+function pushTitleLine(outputLines, blockData, unordered) {
+	if (!showsTitleLine(blockData)) return;
+	const title = (blockData.title || "").trim();
+	if (blockData.type === "implementation") {
+		// A code block is its file name: an unnamed unit still needs a list item.
+		outputLines.push(blockMarker(blockData, unordered) + (title || "api.c"));
+		return;
+	}
+	if (title) outputLines.push(blockMarker(blockData, unordered) + title);
+}
+
+function pushImplementationBody(outputLines, blockData, contents) {
+	if (blockData.showWorkPath !== false) {
+		outputLines.push(
+			" {{collapse(" + (blockData.workPathTitle || "work path") + ")",
+			'<pre><code class="shell">',
+			blockData.workPath || "(docker)$ pwd",
+			"</code></pre>",
+			"}}",
+		);
+	}
+	if ((blockData.description || "").trim()) outputLines.push(blockData.description);
+	(contents.length ? contents : [{ content: "", lang: DEFAULT_CODE_LANG }]).forEach((contentItem) => {
+		const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
+		outputLines.push(
+			' <pre><code class="' + codeLang + '">',
+			...(codeLang === "mermaid" ? [MERMAID_CLASSIC_FRONTMATTER] : []),
+			codeContentForTextile(itemContent(contentItem), codeLang),
+			"</code></pre>",
+		);
+	});
+}
+
+// "none" is the old text / plainText pair: whether the title line shows decides how the
+// content is indented. A folded body stays verbatim — a list marker inside a collapse box
+// would only be noise.
+function pushTextBody(outputLines, blockData, contents, unordered) {
+	const title = (blockData.title || "").trim();
+	if (blockData.fold) {
+		contents.forEach((contentItem) => outputLines.push(contentItem));
+		return;
+	}
+	if (!showsTitleLine(blockData)) {
+		(contents.length ? contents : [""]).forEach((contentItem) =>
+			pushPlainText(outputLines, blockData, contentItem, unordered),
+		);
+		return;
+	}
+	contents.forEach((contentItem) => {
+		if (!title && blockLevel(blockData) > 1) pushPlainText(outputLines, blockData, contentItem, unordered);
+		else outputLines.push(contentItem);
+	});
+}
+
+function pushBody(outputLines, blockData, unordered) {
 	const title = (blockData.title || "").trim(),
 		contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
 	if (blockData.type === "implementation") {
-		outputLines.push(marker + (title || "api.c"));
-		if (blockData.showWorkPath !== false) {
-			outputLines.push(
-				" {{collapse(" + (blockData.workPathTitle || "work path") + ")",
-				'<pre><code class="shell">',
-				blockData.workPath || "(docker)$ pwd",
-				"</code></pre>",
-				"}}",
-			);
-		}
-		if ((blockData.description || "").trim()) outputLines.push(blockData.description);
-		(contents.length ? contents : [{ content: "", lang: DEFAULT_CODE_LANG }]).forEach((contentItem) => {
-			const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
-			outputLines.push(
-				' <pre><code class="' + codeLang + '">',
-				...(codeLang === "mermaid" ? [MERMAID_CLASSIC_FRONTMATTER] : []),
-				codeContentForTextile(itemContent(contentItem), codeLang),
-				"</code></pre>",
-			);
-		});
+		pushImplementationBody(outputLines, blockData, contents);
 		return;
 	}
-	if (title && !["image", "plainText"].includes(blockData.type)) outputLines.push(marker + title);
-	if (blockData.type === "plainText") {
-		(contents.length ? contents : [""]).forEach((contentItem) => pushPlainText(outputLines, blockData, contentItem, unordered));
-	} else if (["command", "diff", "log"].includes(blockData.type))
+	if (["command", "diff", "log"].includes(blockData.type))
 		contents.forEach((contentItem) => {
 			const codeLang = blockData.type === "command" ? "shell" : blockData.type;
 			const content =
@@ -262,6 +330,8 @@ function push(outputLines, blockData, unordered) {
 		contents.forEach((contentItem) =>
 			toNonEmptyTrimmedLines(contentItem).forEach((imageUrl) => outputLines.push("!" + imageUrl.replace(/^!|!$/g, "") + "!")),
 		);
+	// Legacy: normalizeState reads a saved "collapse" block as none + fold, so this branch
+	// only serves a block the still-open dialog just created; it leaves with the dialog.
 	else if (blockData.type === "collapse")
 		contents.forEach((contentItem, contentIndex) =>
 			outputLines.push(
@@ -273,11 +343,7 @@ function push(outputLines, blockData, unordered) {
 				"}}",
 			),
 		);
-	else
-		contents.forEach((contentItem) => {
-			if (!title && blockLevel(blockData) > 1) pushPlainText(outputLines, blockData, contentItem, unordered);
-			else outputLines.push(contentItem);
-		});
+	else pushTextBody(outputLines, blockData, contents, unordered);
 }
 
 function applyPreCodeWorkarounds(text) {

@@ -139,6 +139,7 @@ export const zh = {
 	"blockdesc.mermaid": "Mermaid 流程圖",
 	"blockdesc.image": "嵌入一張圖片",
 	"blockdesc.collapse": "可收合的一段內容",
+	"blockdesc.none": "沒有主體，只放一段說明",
 
 	// block types
 	"blocktype.implementation": "程式碼",
@@ -150,6 +151,7 @@ export const zh = {
 	"blocktype.mermaid": "流程圖",
 	"blocktype.image": "圖片",
 	"blocktype.collapse": "收合區塊",
+	"blocktype.none": "只有文字",
 	"blocktitle.command": "執行指令",
 	"blocktitle.log": "執行日誌",
 	"blocktitle.mermaid": "流程圖",

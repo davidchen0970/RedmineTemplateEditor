@@ -50,6 +50,7 @@ const DESCRIPTIONS = {
 	mermaid: "blockdesc.mermaid",
 	image: "blockdesc.image",
 	collapse: "blockdesc.collapse",
+	none: "blockdesc.none",
 };
 
 function fieldsFor(type) {

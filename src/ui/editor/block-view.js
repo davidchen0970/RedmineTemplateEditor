@@ -1,6 +1,6 @@
 import { escapeHtml } from "../../core/state.js";
 import { t } from "../../i18n.js";
-export const BLOCK_TYPES = ["implementation", "text", "plainText", "command", "diff", "log", "mermaid", "image", "collapse"];
+export const BLOCK_TYPES = ["implementation", "text", "plainText", "command", "diff", "log", "mermaid", "image", "collapse", "none"];
 
 export function label(type) {
 	const map = {
@@ -13,6 +13,7 @@ export function label(type) {
 		mermaid: "blocktype.mermaid",
 		image: "blocktype.image",
 		collapse: "blocktype.collapse",
+		none: "blocktype.none",
 	};
 	return map[type] ? t(map[type]) : type;
 }

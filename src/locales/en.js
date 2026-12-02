@@ -139,6 +139,7 @@ export const en = {
 	"blockdesc.mermaid": "Mermaid flowchart",
 	"blockdesc.image": "Embed an image",
 	"blockdesc.collapse": "A collapsible block",
+	"blockdesc.none": "Prose only, no code body",
 
 	// block types
 	"blocktype.implementation": "Code",
@@ -150,6 +151,7 @@ export const en = {
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
 	"blocktype.collapse": "Collapse",
+	"blocktype.none": "Text only",
 	"blocktitle.command": "Command",
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
