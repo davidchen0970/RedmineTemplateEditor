@@ -270,11 +270,16 @@ function pushTitleLine(outputLines, blockData, unordered) {
 }
 
 function pushImplementationBody(outputLines, blockData, contents) {
-	if (blockData.showWorkPath !== false) {
+	// The annotation box exists when it has something to say: an empty annotation emits nothing,
+	// where it used to print a box around a placeholder path nobody typed. showWorkPath === false is
+	// still honoured so notes saved under the old switch come out unchanged; the editor no longer
+	// offers that switch to anyone who has not used it.
+	const annotation = String(blockData.workPath || "").trim();
+	if (annotation && blockData.showWorkPath !== false) {
 		outputLines.push(
 			" {{collapse(" + (blockData.workPathTitle || "work path") + ")",
 			'<pre><code class="shell">',
-			blockData.workPath || "(docker)$ pwd",
+			blockData.workPath,
 			"</code></pre>",
 			"}}",
 		);

@@ -9,6 +9,7 @@ import { t } from "../../src/i18n.js";
 const { w } = makeDom();
 const { createAddBlockDialog } = await import("../../src/ui/dialogs/add-block-dialog.js");
 const { closeBodyCombo } = await import("../../src/ui/editor/body-combo.js");
+const { blocksTextile } = await import("../../src/textile/generator.js");
 
 const section = { id: "section-1", title: "段落", enabled: true, blocks: [] };
 const addDialog = createAddBlockDialog({
@@ -42,7 +43,8 @@ test("the dialog opens on a code body, not on a list of nine choices", () => {
 	assert.equal(picker.value, "c", "a code body with a language");
 	assert.equal(dialog.querySelector("#abTitle").value, "api.c", "and the code body's heading");
 	assert.ok(dialog.querySelector('[data-ab="content"]'), "one content field");
-	assert.ok(dialog.querySelector("#abExtraWrap"), "the work path and description are still reachable");
+	assert.ok(dialog.querySelector("#abExtraWrap"), "the annotation fields are still reachable");
+	assert.equal(dialog.querySelector('[data-ab="description"]'), null, "Description is gone from the dialog");
 	assert.equal(dialog.querySelector("#abTypes"), null, "no card grid left behind");
 });
 
@@ -77,10 +79,26 @@ test("folding is hidden for bodies that already carry a box", () => {
 	assert.equal(diagram.querySelector("#abFoldWrap").hidden, true, "a diagram cannot be boxed");
 
 	const code = openDialog();
-	assert.equal(code.querySelector("#abFoldWrap").hidden, true, "code with its working path cannot be boxed either");
-	code.querySelector('[data-ab="showWorkPath"]').checked = false;
-	code.querySelector('[data-ab="showWorkPath"]').dispatchEvent(new w.Event("change", { bubbles: true }));
-	assert.equal(code.querySelector("#abFoldWrap").hidden, false, "hide the path and folding comes back");
+	assert.equal(code.querySelector("#abFoldWrap").hidden, false, "code with nothing to annotate can be boxed");
+	const annotation = code.querySelector('[data-ab="workPath"]');
+	annotation.value = "/app";
+	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(code.querySelector("#abFoldWrap").hidden, true, "an annotation is a collapse box; two would nest");
+	annotation.value = "   ";
+	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(code.querySelector("#abFoldWrap").hidden, false, "spaces are not text, so folding comes back");
+});
+
+// The annotation used to arrive pre-filled with a path nobody typed, inside a box the reader had to
+// click open. A new code block now has no annotation at all, and says so by printing nothing.
+test("a new code block carries no annotation and prints no box", () => {
+	const created = submit(openDialog());
+	assert.equal(created.workPath, "", "nothing invented for the field");
+	assert.equal(created.showWorkPath, undefined, "no hide/show switch left to reason about");
+	assert.equal(created.description, "", "Description is no longer part of a new block");
+	const textile = blocksTextile([Object.assign({}, created, { contents: [{ content: "int x;", lang: "c" }] })]);
+	assert.ok(!textile.includes("{{collapse("), `no box in the output:\n${textile}`);
+	assert.ok(textile.includes('<pre><code class="c">'), "the code itself still prints");
 });
 
 test("submitting the default builds a code block whose language is the word typed", () => {

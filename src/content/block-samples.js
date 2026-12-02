@@ -11,9 +11,9 @@ const BASE_SAMPLES = {
 	implementation: {
 		lang: "cpp",
 		content: "if (sol_enabled()) {\n\tstart_console_bridge(ttyS0);\n}",
+		// No `description`: the editor no longer offers that field, so an example must not teach it.
 		workPathTitle: "work path",
 		workPath: "(docker)$ pwd\n/home/work/build/ast2600",
-		description: "Start the bridge only when SOL is enabled.",
 	},
 	command: {
 		content: "root@bmc-host:~# systemctl status obmc-console@ttyS0.service -l",

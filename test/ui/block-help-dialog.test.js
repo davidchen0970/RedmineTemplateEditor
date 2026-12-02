@@ -49,7 +49,7 @@ test("the example is the outputer's own answer, in the language being asked abou
 test("field rows carry the label the interface shows today", () => {
 	const dialog = open();
 	const labels = [...dialog.querySelectorAll(".block-help-field-label")].map((el) => el.textContent);
-	for (const key of ["block.type", "block.title", "block.content", "block.more"]) {
+	for (const key of ["block.type", "block.title", "block.content", "block.moreFields"]) {
 		assert.ok(labels.includes(t(key)), `${key}'s current wording is used, not a copy`);
 	}
 	assert.ok(dialog.querySelectorAll(".block-help-field-hint").length === labels.length);

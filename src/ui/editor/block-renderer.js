@@ -13,6 +13,22 @@ import { blockCard } from "../dom/card.js";
 import { createAnchoredPopup } from "../dom/anchored-popup.js";
 import { t } from "../../i18n.js";
 
+// Reflects whether this block can still be folded into its switch, without rebuilding the card:
+// the annotation box and the body picker both decide it, and both can change while the card is open.
+function syncFoldSwitch(element, block) {
+	const fold = element.querySelector("[data-b-fold]");
+	if (!fold) return;
+	const foldable = canFold(block);
+	fold.disabled = !foldable;
+	fold.title = foldable ? "" : t("block.foldNa");
+	if (!foldable) {
+		// The model moves with the switch: leaving block.fold set while showing an unchecked box
+		// would print a fold nobody can see or undo.
+		fold.checked = false;
+		block.fold = false;
+	}
+}
+
 export function createBlockRenderer({
 	getState,
 	findSection,
@@ -203,18 +219,12 @@ export function createBlockRenderer({
 		};
 		const showWork = element.querySelector("[data-show-work]");
 		if (showWork) showWork.onchange = (event) => {
-			block.showWorkPath = event.target.checked;
-			const fields = element.querySelector("[data-work-fields]");
-			if (fields) fields.hidden = !event.target.checked;
-			// The working path is itself a collapse box, so bringing it back takes away the
-			// block's own fold. Only that case needs a repaint — hiding the path is a local
-			// show/hide, and repainting every card for it makes the whole editor stutter.
-			if (block.fold && !canFold(block)) {
-				block.fold = false;
-				changed();
-				renderAll({ openBlockId: block.id });
-				return;
-			}
+			// Only notes saved while the switch existed render it. Ticking it back on forgets the
+			// flag entirely so the block follows the rule everyone else is under from then on;
+			// unticking it keeps the text and stops the box printing.
+			if (event.target.checked) delete block.showWorkPath;
+			else block.showWorkPath = false;
+			syncFoldSwitch(element, block);
 			changed();
 		};
 		element.querySelectorAll("[data-cont-index]").forEach((input) => input.oninput = (event) => {
@@ -252,20 +262,23 @@ export function createBlockRenderer({
 		const map = {
 			work: "workPath",
 			"work-title": "workPathTitle",
-			desc: "description"
 		};
 		const workTitleInput = element.querySelector("[data-work-title]");
 		if (workTitleInput) workTitleInput.oninput = (event) => {
 			block.workPathTitle = event.target.value;
-			const label = element.querySelector("[data-work-label]");
-			if (label) label.textContent = event.target.value || t("block.workPath");
 			changed();
 		};
 		Object.entries(map).forEach(([name, key]) => {
 			if (name === "work-title") return;
 			const input = element.querySelector(`[data-${name}]`);
-			if (input) input.oninput = (event) => {
+			if (!input) return;
+			input.oninput = (event) => {
 				block[key] = event.target.value;
+				// Typing the first character of an annotation adds a collapse box to the body, which
+				// takes away the block's own fold; clearing it gives the fold back. The switch is
+				// updated in place — a repaint per keystroke is the stutter this file already fixed
+				// once for the old show/hide switch.
+				if (key === "workPath") syncFoldSwitch(element, block);
 				changed();
 			};
 		});

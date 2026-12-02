@@ -4,11 +4,18 @@ import { bodyComboField } from "./body-combo.js";
 import { t } from "../../i18n.js";
 
 export function canFold(block) {
-	// A collapse box is closed by the first "}}" it meets, so a body that already ends one —
-	// a diagram, or code with its working-path box — cannot be wrapped in a second box.
+	// A collapse box is closed by the first "}}" it meets, so a body that already ends one — a
+	// diagram, or code whose annotation box will print — cannot be wrapped in a second box.
 	if (block.type === "mermaid") return false;
-	if (block.type === "implementation") return block.showWorkPath === false;
+	if (block.type === "implementation") return !hasAnnotation(block);
 	return true;
+}
+
+// Whether this block's annotation box reaches the output: it needs text, and a note saved with the
+// old "do not show" switch stays hidden until its owner clears or re-enables it.
+export function hasAnnotation(block) {
+	if (block.showWorkPath === false) return false;
+	return String(block.workPath || "").trim() !== "";
 }
 
 // The language of a code body's first segment, "" for bodies that have none. The help dialog needs
@@ -33,7 +40,8 @@ export function defaultTitle(type) {
 export function applyDefaults(block) {
 	if (block.type === "implementation") {
 		block.title ||= "api.c";
-		block.workPath ||= "(docker)$ pwd";
+		// No placeholder path is filled in any more: an empty annotation means "no annotation", and
+		// the field shows the example as a placeholder instead of as content.
 		block.workPathTitle ||= t("block.workPath");
 	}
 }
@@ -41,23 +49,27 @@ export function applyDefaults(block) {
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
-	const showWorkChecked = block.showWorkPath !== false ? "checked" : "";
 	const workTitle = escapeHtml(block.workPathTitle || t("block.workPath"));
-	const workPath = escapeHtml(block.workPath || "(docker)$ pwd");
-	const description = escapeHtml(block.description || "");
+	const workPath = escapeHtml(block.workPath || "");
+	// Notes saved while the switch existed can hold text that is deliberately not printed. Those
+	// keep one visible way back; every other block has no switch, because typing text is what turns
+	// the box on and clearing it is what turns the box off.
+	const legacyHidden = block.showWorkPath === false;
 
+	// The annotation group. A <div>, not a <label>: as a label it wrapped the whole group, so
+	// clicking the caption text toggled the checkbox. Each field carries its own caption, which is
+	// also why the group no longer repeats the annotation's title in a heading of its own — that
+	// heading and the 附記標題 field below it were the same word twice.
+	// The hide switch only ever appears for a note that recorded showWorkPath:false, and it needs a
+	// row to sit in; everyone else's annotation is switched on and off by its own text.
 	const implementation = block.type === "implementation" ? `
-		<label class="field">
-			<div class="field-header">
-				<span data-work-label>${workTitle || "work path"}</span>
-				<input id="workPath" type="checkbox" data-show-work ${showWorkChecked}>
+		<div class="field">
+			${legacyHidden ? `<div class="field-header"><label class="inline-check"><input type="checkbox" data-show-work><span>${t("block.showWorkPath")}</span></label></div>` : ""}
+			<div class="work-path-fields" data-work-fields>
+				<label class="field"><span>${t("block.workPathTitle")}</span><input data-work-title value="${workTitle}"></label>
+				<label class="field"><span>${t("block.workPath")}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
 			</div>
-			<div class="work-path-fields" data-work-fields ${block.showWorkPath === false ? "hidden" : ""}>
-				<input data-work-title value="${workTitle}">
-				<textarea data-work>${workPath}</textarea>
-			</div>
-		</label>
-		<label class="field">Description<textarea data-desc>${description}</textarea></label>
+		</div>
 	` : "";
 	const blockLevel = block.level || 1;
 	const blockTitle = escapeHtml(block.title || "");
@@ -93,11 +105,11 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<label class="block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
 		<label class="field"><input data-btitle value="${blockTitle}"></label>
+		${implementation}
 		<details class="block-part" ${intro ? "open" : ""}>
 			<summary class="field-collapse">${t("block.intro")}</summary>
 			<textarea data-b-intro class="content-editor" placeholder="${t("block.narrationHint")}">${intro}</textarea>
 		</details>
-		${implementation}
 		<div data-contents></div>
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
 		<label class="field block-part-switch">

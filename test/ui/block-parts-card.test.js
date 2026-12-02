@@ -47,10 +47,9 @@ const codeBlock = () => ({
 	level: 1,
 	...parts,
 	contents: [{ content: "int x;", lang: "c" }],
+	// an annotation with text in it, which is what takes the block's own fold away
 	workPath: "/app",
-	workPathTitle: "work path",
-	showWorkPath: true,
-	description: "",
+	workPathTitle: "附記",
 });
 
 test("a language typed on the card retags the block's first segment", () => {
@@ -106,30 +105,136 @@ test("folding from the card stores the flag and repaints the summary", () => {
 	assert.ok(calls.includes("renderAll"), "the folded badge needs a repaint");
 });
 
-test("bringing the working path back takes the fold away", () => {
-	const folded = codeBlock();
-	folded.showWorkPath = false;
-	folded.fold = true;
-	const { block, calls, element } = harness(folded);
-	const workSwitch = element.querySelector("[data-show-work]");
-	workSwitch.checked = true;
-	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
-	assert.equal(block.showWorkPath, true);
-	assert.equal(block.fold, false, "two nested collapse boxes would not survive the preview");
-	assert.ok(calls.includes("renderAll"), "the card has to repaint: its fold switch disappears");
+// An annotation is a collapse box, so it rules out the block's own fold. Typing decides that, and
+// the switch has to follow the text in place: a repaint per keystroke is the stutter this file
+// already pinned once for the old show/hide switch.
+test("typing an annotation locks the fold, clearing it unlocks it again", () => {
+	const bare = codeBlock();
+	bare.workPath = "";
+	const { block, calls, element } = harness(bare);
+	const fold = element.querySelector("[data-b-fold]");
+	assert.equal(fold.disabled, false, "nothing to annotate, so folding is offered");
+
+	const annotation = element.querySelector("[data-work]");
+	annotation.value = "/app";
+	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(block.workPath, "/app", "the annotation writes through as typed");
+	assert.equal(fold.disabled, true, "two nested collapse boxes would not survive the preview");
+	assert.ok(!calls.includes("renderAll"), "updated in place, not by rebuilding every card");
+
+	annotation.value = "";
+	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(fold.disabled, false, "clearing the text gives the fold back");
 });
 
-// Hiding the working path is a local show/hide. Repainting every card for it was a
-// regression that made the whole editor stutter on a document with many blocks.
-test("hiding the working path does not repaint the document", () => {
-	const { block, calls, element } = harness(codeBlock());
+test("an annotation that takes the fold away also clears the stored flag", () => {
+	const folded = codeBlock();
+	folded.workPath = "";
+	folded.fold = true;
+	const { block, element } = harness(folded);
+	const annotation = element.querySelector("[data-work]");
+	annotation.value = "/app";
+	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(block.fold, false, "an unchecked box that still folds would be a lie the user cannot undo");
+});
+
+// Rendering alone never rewrites a stored block: a note that already has both flags keeps them until
+// someone edits it, so opening a document cannot change what it writes out.
+test("rendering a card does not drop a stored fold", () => {
+	const stored = codeBlock();
+	stored.fold = true;
+	const { block, calls } = harness(stored);
+	assert.equal(block.fold, true, "untouched");
+	assert.deepEqual(calls, [], "and nothing was marked dirty");
+});
+
+// Description left the card and the annotation switch with it. The switch survives only where a note
+// already recorded showWorkPath:false, and only as one visible way back to the annotation's text.
+test("a code card has no hide switch and no Description box", () => {
+	const { element } = harness(codeBlock());
+	assert.equal(element.querySelector("[data-show-work]"), null, "the annotation's text is the switch now");
+	assert.equal(element.querySelector("[data-desc]"), null, "Description is gone from the card");
+	assert.ok(element.querySelector("[data-work-title]"), "the annotation and its caption are still editable");
+	assert.ok(element.querySelector("[data-work]"));
+	// The group used to print the annotation's title as a heading directly above the field that
+	// edits that title, and the field carries its own caption now, so it was the same word twice.
+	assert.equal(element.querySelectorAll("[data-work-label]").length, 0);
+});
+
+test("a note saved with its annotation hidden keeps one way back", () => {
+	const legacy = codeBlock();
+	legacy.showWorkPath = false;
+	const { block, calls, element } = harness(legacy);
 	const workSwitch = element.querySelector("[data-show-work]");
+	assert.ok(workSwitch, "the only block that still gets the switch");
+	// A checkbox with no words beside it is what this control looked like for a long time: it was
+	// the one switch whose meaning you had to already know. .field gives inputs width:100%, which is
+	// how it ended up alone on a row of its own, so the label being present is the thing to pin.
+	assert.ok(workSwitch.closest("label").textContent.includes(t("block.showWorkPath")),
+		"the switch says what it switches");
+	assert.equal(workSwitch.checked, false, "off, because that is how it was saved");
+	assert.equal(block.workPath, "/app", "hiding an annotation never deleted its text");
+
+	workSwitch.checked = true;
+	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.showWorkPath, undefined, "showing it forgets the flag: the block is under the rule from now on");
+	assert.ok(calls.includes("changed"));
+	assert.ok(!calls.includes("renderAll"), "and that is a local change");
+
 	workSwitch.checked = false;
 	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
-	assert.equal(block.showWorkPath, false);
-	assert.equal(element.querySelector("[data-work-fields]").hidden, true, "the fields hide in place");
-	assert.ok(calls.includes("changed"), "the document is still marked dirty");
-	assert.ok(!calls.includes("renderAll"), "but nothing else is rebuilt");
+	assert.equal(block.showWorkPath, false, "hiding it again keeps the text");
+	assert.equal(block.workPath, "/app");
+});
+
+// The annotation describes the body, so it sits with the title above the optional narration — even
+// though the Textile still prints the lead-in first, because that is what stored notes already do.
+// The content segments are the block's own payload, and nothing here drove them until now — which
+// is how a sweep of edits removed all four of their handlers and the unit layer stayed green. Only
+// the block object proves the handler is still attached.
+test("every content segment writes through, including its own language", () => {
+	const { block, element } = harness(codeBlock());
+	const second = { content: "int y;", lang: "cpp" };
+	block.contents.push(second);
+	// re-render so the new segment's controls exist and are wired
+	const { element: card } = harness(block);
+	const areas = card.querySelectorAll("[data-cont-index]");
+	assert.equal(areas.length, 2, "one textarea per segment");
+	areas[1].value = "int z;";
+	areas[1].dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(block.contents[1].content, "int z;", "segment two writes to segment two");
+	assert.equal(block.contents[0].content, "int x;", "and leaves segment one alone");
+
+	const lang = card.querySelector("[data-cont-lang=\"1\"]");
+	assert.ok(lang, "a later segment carries its own language field");
+	lang.value = "python";
+	lang.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(block.contents[1].lang, "python");
+	assert.equal(block.contents[0].lang, "c", "the first segment's language is still the body field's");
+});
+
+test("duplicating and deleting a segment change the block", () => {
+	// renderAll is a stub in this harness, so the buttons only catch up with the model when the card
+	// is built again — which is what the real renderAll does after either of these clicks.
+	const { block } = harness(codeBlock());
+	click(harness(block).element.querySelector('[data-dup-content="0"]'));
+	assert.equal(block.contents.length, 2, "duplicated next to its source");
+	assert.deepEqual(block.contents[1], { content: "int x;", lang: "c" });
+
+	click(harness(block).element.querySelector('[data-del-content="1"]'));
+	assert.equal(block.contents.length, 1, "and removed again");
+
+	click(harness(block).element.querySelector('[data-del-content="0"]'));
+	assert.equal(block.contents.length, 1, "the last segment is cleared, never removed");
+	assert.equal(block.contents[0].content, "");
+});
+
+test("the annotation group sits above 前面加一段說明", () => {
+	const { element } = harness(codeBlock());
+	const annotation = element.querySelector("[data-work]");
+	const intro = element.querySelector("[data-b-intro]");
+	assert.ok(annotation.compareDocumentPosition(intro) & w.Node.DOCUMENT_POSITION_FOLLOWING,
+		"annotation first, lead-in after");
 });
 
 test("the lead-in and closing paragraphs write through as typed", () => {

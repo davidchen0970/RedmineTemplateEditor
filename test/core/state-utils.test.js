@@ -231,7 +231,7 @@ test("createImplementationBlock keeps per-item lang and workPath flags", () => {
 	const b = createImplementationBlock("api.c", "(docker)$ pwd", "c", "int x;", "", "work path", true);
 	assert.equal(b.type, "implementation");
 	assert.deepEqual(b.contents, [{ content: "int x;", lang: "c" }]);
-	assert.equal(b.showWorkPath, true);
+	assert.equal(b.showWorkPath, undefined, "a shown annotation needs no flag: that is the default");
 	const hidden = createImplementationBlock("api.c", "", "shell", "", "", "work path", false);
 	assert.equal(hidden.showWorkPath, false);
 	assert.deepEqual(hidden.contents, [{ content: "", lang: "shell" }]);

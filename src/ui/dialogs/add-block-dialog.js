@@ -9,11 +9,14 @@ import { blockCard } from "../dom/card.js";
 import { splitPatch } from "../../app/import-actions.js";
 import { applyStaticText, t } from "../../i18n.js";
 
+// The collapsible group. Description is gone from the editor: the paragraph it produced sits
+// between the annotation box and the code, which is what 前面加一段說明 is for — and a field nobody
+// sees is worse than a field nobody has. The generator still emits `description` for notes saved
+// while it existed (see the byte-compatibility pin), so no stored text disappears.
+// "Show annotation" is gone with it: leaving the field empty is what means "no annotation" now.
 const IMPL_EXTRAS = [
-	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "work path" },
-	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "(docker)$ pwd" },
-	{ n: "description", label: "Description", kind: "textarea", def: "" },
-	{ n: "showWorkPath", label: "block.showWorkPath", kind: "checkbox", def: true },
+	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "" },
+	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "" },
 ];
 
 // Per body: `main` fields render fully, `extra` folds behind a "block.more" collapsible. A
@@ -67,7 +70,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 
 	function makeField(field) {
 		const wrapper = document.createElement("label");
-		wrapper.className = "field";
+		// .field alone would give a checkbox display:block; width:100% (forms-components.css:14),
+		// which is what made the switch float on a row of its own, far from the words it belongs to.
+		wrapper.className = field.kind === "checkbox" ? "field checkbox-field" : "field";
 		const caption = document.createElement("span");
 		caption.textContent = t(field.label);
 		const control = document.createElement(field.kind === "textarea" ? "textarea" : "input");
@@ -118,8 +123,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	// Whether the chosen body can be wrapped in a collapse box at all. A body that already
 	// ends one — a diagram, or code with its working path — would be closed by its own "}}".
 	function applyFoldAvailability(dialog) {
-		const workSwitch = dialog.querySelector('[data-ab="showWorkPath"]');
-		const foldable = canFold({ type: selectedType(), showWorkPath: workSwitch ? workSwitch.checked : undefined });
+		// The annotation is a collapse box too, so one that will actually print takes the block's own
+		// fold away — and it is the text in the field that decides, not a switch.
+		const annotation = dialog.querySelector('[data-ab="workPath"]');
+		const foldable = canFold({ type: selectedType(), workPath: annotation ? annotation.value : "" });
 		const foldWrap = dialog.querySelector("#abFoldWrap");
 		foldWrap.hidden = !foldable;
 		foldWrap.title = foldable ? "" : t("block.foldNa");
@@ -139,8 +146,8 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		extraWrap.hidden = fields.extra.length === 0;
 		for (const field of fields.extra) extraRoot.appendChild(makeField(field));
 
-		const workSwitch = dialog.querySelector('[data-ab="showWorkPath"]');
-		if (workSwitch) workSwitch.onchange = () => applyFoldAvailability(dialog);
+		const annotation = dialog.querySelector('[data-ab="workPath"]');
+		if (annotation) annotation.oninput = () => applyFoldAvailability(dialog);
 		applyFoldAvailability(dialog);
 		// renderFields runs on open, on a locale change and on every body change, which is exactly
 		// when the ? needs re-naming.
@@ -219,12 +226,14 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		if (type === "implementation") {
 			return createImplementationBlock(
 				title,
-				reads(dialog, "workPath") || "(docker)$ pwd",
+				// an empty annotation means no box, so no placeholder path is invented here
+				reads(dialog, "workPath") || "",
 				reads(dialog, "lang") || DEFAULT_CODE_LANG,
 				reads(dialog, "content") || "",
-				reads(dialog, "description") || "",
-				reads(dialog, "workPathTitle") || "work path",
-				reads(dialog, "showWorkPath") !== false,
+				"", // description: no longer editable here — see IMPL_EXTRAS
+				// the annotation box's caption comes from the interface, so a Chinese note does not
+				// print an English "work path" line just because the dialog prefilled one
+				reads(dialog, "workPathTitle") || t("block.workPath"),
 			);
 		}
 		return block(type, title, reads(dialog, "content") || "");
@@ -252,16 +261,16 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 						<label class="block-level-field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
 					</div>
 					<label class="field"><input id="abTitle" type="text"></label>
+					<details id="abExtraWrap">
+						<summary class="field-collapse" data-i18n="block.moreFields"></summary>
+						<div id="abExtra"></div>
+					</details>
 					<details class="block-part" id="abIntroWrap">
 						<summary class="field-collapse" data-i18n="block.intro"></summary>
 						<textarea id="abIntro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
 					</details>
 					<div id="abMain"></div>
 					<div id="abDiffPreview" hidden></div>
-					<details id="abExtraWrap">
-						<summary class="field-collapse" data-i18n="block.more"></summary>
-						<div id="abExtra"></div>
-					</details>
 					<label class="field block-part-switch" id="abFoldWrap">
 						<input type="checkbox" id="abFold"><span data-i18n="block.fold"></span>
 					</label>

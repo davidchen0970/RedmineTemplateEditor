@@ -54,24 +54,30 @@ test("block move up/down swaps block order in the section", async ({ page }) => 
 	});
 });
 
-test("switching the body re-applies the code defaults and brings the work path back", async ({ page }) => {
+// The code body owns the annotation, the prose body does not: switching away removes the group,
+// switching back brings it empty — an annotation nobody typed must not reach the output, which is
+// what the placeholder path used to do here.
+test("switching the body re-applies the code defaults and brings an empty annotation back", async ({ page }) => {
 	await test.step("open the editor and seed one block in an enabled section", async () => {
 		await page.goto("/");
 		await seedBlock(page, page.locator("#sections .section").first(), { content: "int x;" });
 		await enableFirstSection(page);
 	});
 	const block = page.locator("#sections [data-block]").first();
-	await test.step("switch to the prose body: the work-path field disappears", async () => {
+	await test.step("switch to the prose body: the annotation group disappears", async () => {
 		await typeBody(cardBodyInput(block), "只有文字");
 		await expect(page.locator("#sections [data-block]").first().locator("[data-work]")).toHaveCount(0);
 	});
-	await test.step("switch back to a language: work path field reappears", async () => {
+	await test.step("switch back to a language: the annotation is there again, and empty", async () => {
 		await typeBody(cardBodyInput(page.locator("#sections [data-block]").first()), "c");
-		await expect(page.locator("#sections [data-block]").first().locator("[data-work-fields]")).toBeVisible();
+		await expect(page.locator("#sections [data-block]").first().locator("[data-work]")).toHaveValue("");
 	});
-	await test.step("applyDefaults + renderAll put the work path into #out", async () => {
-		await expect(page.locator("#out")).toHaveValue(/\(docker\)\$ pwd/);
+	await test.step("an empty annotation prints no box, typed text prints one", async () => {
 		await expect(page.locator("#out")).toHaveValue(/<pre><code class="c">\nint x;/);
+		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(/);
+		const annotation = page.locator("#sections [data-block]").first().locator("[data-work]");
+		await annotation.fill("/home/work/build");
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
 	});
 });
 

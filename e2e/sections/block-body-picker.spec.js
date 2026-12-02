@@ -113,20 +113,24 @@ test("the same field switches to a body of its own", async ({ page }) => {
 		await expect(dialog.locator("#abTitle")).not.toHaveValue("api.c");
 	});
 
-	await test.step("add it and expect a shell box, no working path", async () => {
+	await test.step("add it and expect a shell box with no annotation", async () => {
 		await dialog.locator("#abMain textarea").fill("systemctl status obmc-console@ttyS0.service");
 		await submit(dialog);
 		await enableFirstSection(page);
 		await expect(page.locator("#out")).toHaveValue(/<pre><code class="shell">\nsystemctl status/);
-		await expect(page.locator("#out")).not.toHaveValue(/collapse\(work path\)/);
+		// structural: a command body has no annotation field, so no box whatever the labels say
+		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(/);
 	});
 });
 
 test("changing the language on an existing block re-tags its code box", async ({ page }) => {
-	await test.step("open the add-block dialog and add a code block", async () => {
+	await test.step("open the add-block dialog and add a code block with an annotation", async () => {
 		const dialog = await openAddBlock(page);
 		await dialog.locator("#abTitle").fill("api.c");
 		await dialog.locator("#abMain textarea").fill("int x;");
+		await dialog.locator("#abExtraWrap").locator("summary").click();
+		await dialog.locator('[data-ab="workPathTitle"]').fill("build dir");
+		await dialog.locator('[data-ab="workPath"]').fill("/home/work/build");
 		await submit(dialog);
 	});
 
@@ -141,11 +145,11 @@ test("changing the language on an existing block re-tags its code box", async ({
 			.click();
 	});
 
-	await test.step("expect the new tag and the working path still attached", async () => {
+	await test.step("expect the new tag with its annotation still attached", async () => {
 		await expect(page.locator("#sections [data-block]").first().locator("[data-btype]")).toHaveValue("cpp");
 		await enableFirstSection(page);
 		await expect(page.locator("#out")).toHaveValue(/<pre><code class="cpp">\nint x;/);
-		await expect(page.locator("#out")).toHaveValue(/collapse\(work path\)/);
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\(build dir\)/);
 	});
 });
 
@@ -210,17 +214,33 @@ test("the toggle closes the list it just opened", async ({ page }) => {
 	});
 });
 
-test("a code body cannot be folded while its working path shows", async ({ page }) => {
+// The annotation is a collapse box, and a box closed by the first }} it meets cannot hold another.
+// It is the text that decides, so this walks the switch through typing rather than through a tick.
+test("a code body cannot be folded while its annotation has text", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog on a code body", () => openAddBlock(page));
+	await dialog.locator("#abExtraWrap").locator("summary").click();
+	const annotation = dialog.locator('[data-ab="workPath"]');
 
-	await test.step("expect no fold switch", async () => {
+	await test.step("expect the fold switch while the annotation is empty", async () => {
+		await expect(dialog.locator("#abFoldWrap")).toBeVisible();
+	});
+
+	await test.step("type an annotation: the fold goes", async () => {
+		await annotation.fill("/home/work/build");
 		await expect(dialog.locator("#abFoldWrap")).toBeHidden();
 	});
 
-	await test.step("hide the working path and the switch appears", async () => {
-		await dialog.locator("#abExtraWrap").locator("summary").click();
-		await dialog.locator('[data-ab="showWorkPath"]').uncheck();
+	await test.step("spaces are not text: it comes back", async () => {
+		await annotation.fill("   ");
 		await expect(dialog.locator("#abFoldWrap")).toBeVisible();
+	});
+
+	await test.step("and an added block with an annotation carries no fold", async () => {
+		await annotation.fill("/home/work/build");
+		await dialog.locator("#abMain textarea").fill("int x;");
+		await submit(dialog);
+		const block = page.locator("#sections [data-block]").first();
+		await expect(block.locator("[data-b-fold]")).toBeDisabled();
 	});
 });
 

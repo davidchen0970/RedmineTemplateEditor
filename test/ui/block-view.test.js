@@ -59,9 +59,12 @@ test("a body that already carries a box cannot be folded", () => {
 	assert.equal(canFold({ type: "none" }), true);
 	assert.equal(canFold({ type: "image" }), true);
 	assert.equal(canFold({ type: "mermaid" }), false);
-	assert.equal(canFold({ type: "implementation", showWorkPath: true }), false);
-	assert.equal(canFold({ type: "implementation", showWorkPath: undefined }), false, "the working path shows by default");
-	assert.equal(canFold({ type: "implementation", showWorkPath: false }), true, "hidden path, boxable body");
+	// An implementation body carries a box only when its annotation has text to print.
+	assert.equal(canFold({ type: "implementation", workPath: "/app" }), false, "an annotation prints a box");
+	assert.equal(canFold({ type: "implementation", workPath: "" }), true, "no annotation, boxable body");
+	assert.equal(canFold({ type: "implementation", workPath: "   \n" }), true, "whitespace is not text");
+	assert.equal(canFold({ type: "implementation", workPath: "/app", showWorkPath: false }), true,
+		"a note saved with the annotation hidden prints no box");
 
 	const element = card({ type: "mermaid", contents: ["graph TD;"] });
 	assert.ok(element.querySelector("[data-b-fold]").disabled, "the card disables the switch");

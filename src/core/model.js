@@ -22,26 +22,32 @@ export function block(type, title, content = "") {
 	};
 }
 
+// An empty workPath means the block has no annotation, so the defaults hold nothing: a block made
+// by a caller that passes no annotation prints no box. workPathTitle is likewise left to the
+// caller — the generator falls back to its own literal for notes saved before that was true.
 export function createImplementationBlock(
 	title = "api.c",
-	workPath = "(docker)$ pwd",
+	workPath = "",
 	lang = DEFAULT_CODE_LANG,
 	content = "",
 	description = "",
-	workPathTitle = "work path",
+	workPathTitle = "",
 	showWorkPath = true,
 ) {
-	return {
+	const unit = {
 		id: createId(),
 		type: "implementation",
 		title,
 		workPath,
 		workPathTitle,
-		showWorkPath,
 		description,
 		contents: content ? [{ content, lang }] : [{ content: "", lang }],
 		level: 1,
 	};
+	// Only a hidden annotation needs recording: an annotation prints unless a saved note says it
+	// must not, so a block made from now on carries no field the editor has no control for.
+	if (showWorkPath === false) unit.showWorkPath = false;
+	return unit;
 }
 
 export function createSection(title, enabled, blocks = [], description = "") {

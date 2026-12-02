@@ -55,6 +55,12 @@ export const GOLDEN_CASES = {
 	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
 	"implementation / work path hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
 	"implementation / falls back to a title": section([impl("", [["c", "int x;"]])]),
+	// The shape a block made by today's dialog has: an annotation field nobody filled in. Its bytes
+	// are written here by hand, not captured from the generator — the box this used to print around
+	// a path nobody typed is the one intended change (see the commit that dropped the switch).
+	"implementation / an empty annotation prints no box": section([
+		createImplementationBlock("api.c", "", "c", "int x;"),
+	]),
 	"command / titled": section([block("command", "run", "ls -l")]),
 	"command / several contents": section([withContents(block("command", "run", ""), ["ls", "pwd"])]),
 	"diff / titled": section([block("diff", "D", "+added line")]),
@@ -109,6 +115,14 @@ desc
 </code></pre>
 }}
 desc here
+ <pre><code class="c">
+int x;
+</code></pre>`,
+	"implementation / an empty annotation prints no box": String.raw`h3. 段落
+
+desc
+
+# api.c
  <pre><code class="c">
 int x;
 </code></pre>`,

@@ -71,7 +71,7 @@ export const blockHelpEn = {
 			{ key: "block.diffFallback", hint: "For one or two files, or when you would rather not upload." },
 		],
 		tips: [
-			"A file containing several diff --git sections becomes one code block per file (title = file name, working path = folder, language = diff) instead of one crowded box.",
+			"A file containing several diff --git sections becomes one code block per file (title = file name, annotation = folder, language = diff) instead of one crowded box.",
 			"A file with no diff --git headers parses to nothing — paste that content into the field instead.",
 			"To apply a whole patch at once use “Import Patch” in the header: it turns every file into a block inside the implementation section.",
 		],
@@ -102,15 +102,15 @@ export const blockHelpEn = {
 	},
 	implementation: {
 		why:
-			"Which code changed: one file per block, the title is the file or unit name. Only this body records a working path, and it can hold several code segments in different languages.",
+			"Which code changed: one file per block, the title is the file or unit name. Only this body records an annotation, and it can hold several code segments in different languages.",
 		fields: [
 			{ key: "block.type", hint: "Type any language (c / cpp / python / dts / cfg…) — anything the list has never heard of still works, and becomes the class of <pre><code class=\"…\">." },
 			{ key: "block.title", hint: "The file or unit name (e.g. sol-main.cpp); it prints as this block's first line." },
 			{ key: "block.content", hint: "The code itself. “Add content” appends a second segment, and every segment after the first has its own Language field." },
-			{ key: "block.more", hint: "Working Path Title, Working Path and Description live here; untick “Show working path” to keep the path out of the output." },
+			{ key: "block.moreFields", hint: "Annotation title and annotation live here. An empty annotation prints nothing at all; edit or clear the text to change an existing one." },
 		],
 		tips: [
-			"The working path is itself a collapse box, so “Collapse this block” is unavailable while it shows — untick “Show working path” to unlock it.",
+			"The annotation is itself a collapse box, so “Collapse this block” is unavailable while it has text — clear the annotation to unlock it.",
 			"Typing diff / shell / log as the language keeps this body (it is that file's language) instead of downgrading to the diff or command box.",
 			"“Add content” takes a second and third segment, each with its own language, output in order inside the same block.",
 		],
