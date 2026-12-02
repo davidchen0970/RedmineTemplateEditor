@@ -611,17 +611,6 @@
 	font-size: 12px
 }
 
-/* A sample path such as sol-uart-routing.png is an example, not a picture that exists here. */
-.block-help-dialog .preview-image-missing {
-	display: inline-block;
-	padding: 6px 10px;
-	border: 1px dashed var(--line);
-	border-radius: 8px;
-	background: var(--panel);
-	color: var(--muted);
-	font-size: 12px
-}
-
 /* A diagram the dialog does not draw (Mermaid loads for the document, not for help) falls back to
    its source, which should read as source. */
 .block-help-dialog .block-help-preview .mermaid {

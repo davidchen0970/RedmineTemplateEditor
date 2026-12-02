@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { dialogBodyInput, typeBody } from "../body-picker.js";
 
@@ -49,17 +50,19 @@ test("image drop writes an image marker into the block content", async ({ page }
 		// The drop listener (app/image-drop.js) interprets any "drop" event with
 		// image/* files whose target is inside [data-cont-index]. We synthesize
 		// a real DataTransfer + File in page scope: supported by both Chromium
-		// and Firefox, and needs no navigator.clipboard.
+		// and Firefox, and needs no navigator.clipboard. The bytes are a real PNG
+		// so the registered preview can actually be decoded and shown.
 		const target = page.locator("#sections [data-cont-index]").first();
 		await expect(target).toBeVisible();
-		await target.evaluate((el, name) => {
+		const base64 = readFileSync("sol-uart-routing.png").toString("base64");
+		await target.evaluate((el, { data, name }) => {
 			const dt = new DataTransfer();
-			const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+			const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 			dt.items.add(new File([bytes], name, { type: "image/png" }));
 			const drop = new Event("drop", { bubbles: true, cancelable: true });
 			Object.defineProperty(drop, "dataTransfer", { value: dt });
 			el.dispatchEvent(drop);
-		}, imageName);
+		}, { data: base64, name: imageName });
 	});
 	await test.step("the Textile output echoes the image marker", async () => {
 		// readFileAsDataUrl is async, so the marker lands a moment later in
@@ -68,7 +71,12 @@ test("image drop writes an image marker into the block content", async ({ page }
 	});
 	await test.step("preview view surfaces the registered image", async () => {
 		await page.click("#previewbtn");
-		await expect(page.locator("#preview img.preview-image")).toBeVisible();
+		const image = page.locator("#preview img.preview-image");
+		await expect(image).toBeVisible();
+		// The dropped bytes were registered as a data URL, so this is the loaded case: no failure label
+		// belongs anywhere near it.
+		expect(await image.evaluate((el) => el.naturalWidth), "拖進去的是可解碼的圖").toBeGreaterThan(0);
+		await expect(page.locator("#preview .preview-image-pick-hint")).toHaveCount(0);
 	});
 });
 
@@ -84,13 +92,18 @@ test("broken images open the image-replace picker", async ({ page }) => {
 		await page.click("#previewbtn");
 		const img = page.locator("#preview img.preview-image");
 		await expect(img).toBeVisible();
-		// image-replace-picker.js:22 flags the failed image as clickable.
+		// image-replace-picker.js flags the failed image as clickable and words the box beside it, so
+		// the reader sees what to do without hunting for a broken icon.
 		await expect(img).toHaveClass(/preview-image-pick/);
+		const hint = page.locator("#preview .preview-image-pick-hint");
+		await expect(hint).toBeVisible();
+		expect((await hint.textContent()).trim().length).toBeGreaterThan(6);
 	});
 	await test.step("click the image, pick a replacement, and re-confirm", async () => {
 		// The click handler calls the hidden body>input[type=file].click()
-		// (image-replace-picker.js:35). Playwright maps that to a filechooser
-		// event that we fulfil with setFiles.
+		// (image-replace-picker.js). Playwright maps that to a filechooser
+		// event that we fulfil with setFiles. A real PNG this browser can decode,
+		// so the replacement actually renders instead of failing again.
 		const img = page.locator("#preview img.preview-image");
 		const chooserPromise = page.waitForEvent("filechooser");
 		await img.click();
@@ -98,13 +111,16 @@ test("broken images open the image-replace picker", async ({ page }) => {
 		await chooser.setFiles({
 			name: "replacement.png",
 			mimeType: "image/png",
-			buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+			buffer: readFileSync("sol-uart-routing.png"),
 		});
 	});
 	await test.step("the image marker survives the replacement", async () => {
 		// The replacement only registers a new data URL; it must not touch the
 		// Textile content.
 		await expect(page.locator("#out")).toHaveValue(new RegExp(`!${brokenName}!`));
-		await expect(page.locator("#preview img.preview-image")).toBeVisible();
+		const img = page.locator("#preview img.preview-image");
+		await expect(img).toBeVisible();
+		expect(await img.evaluate((el) => el.naturalWidth), "換進去的是真的圖").toBeGreaterThan(0);
+		await expect(page.locator("#preview .preview-image-pick-hint"), "提示跟著圖片一起消失").toHaveCount(0);
 	});
 });

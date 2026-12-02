@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 
 const { w, counts, errors } = makeDom('<div class="field"><span id="caption">Body / language</span><button type="button" data-body-help>?</button></div>');
-const { openBlockHelp } = await import("../../src/ui/dialogs/block-help-dialog.js");
+const { openBlockHelp, refreshBlockHelp } = await import("../../src/ui/dialogs/block-help-dialog.js");
+const { setupImageReplacePicker } = await import("../../src/ui/dialogs/image-replace-picker.js");
 const { blocksTextile } = await import("../../src/textile/generator.js");
 const { textileOptions } = await import("../../src/textile/output-options.js");
 const { sampleBlockFor, HELP_BODIES } = await import("../../src/content/block-samples.js");
@@ -44,7 +45,9 @@ const RENDERED = {
 	diff: (root) => assert.ok(root.querySelector(".diff-preview"), "a diff with its line numbers"),
 	log: (root) => assert.ok(root.querySelector("pre code.log"), "a log frame"),
 	mermaid: (root) => assert.ok(root.querySelector(".mermaid"), "a diagram, or its source until it is drawn"),
-	image: (root) => assert.equal(root.querySelector("img"), null, "a path that is not an uploaded file is not a broken picture"),
+	// The <img> is left in place: whether the name resolves is the browser's answer, not ours. Deciding
+	// it here is how a picture that does exist got replaced by a label.
+	image: (root) => assert.ok(root.querySelector("img.preview-image[data-preview-name]"), "an image block renders an image named after the file"),
 };
 
 test("what it outputs shows every body rendered, not escaped and not raw", () => {
@@ -81,11 +84,34 @@ test("the Textile stays under the preview, and is still what gets copied", () =>
 });
 
 // A path in a sample is an example, not an attachment; the name in a frame says what will go there.
-test("a sample image path stands in for the picture by name", () => {
+// The dialog does not guess whether the sample's picture exists. When the browser reports that it does
+// not, the same recovery the preview panel offers appears inside the dialog, because the picker listens
+// on the document rather than on one container.
+test("a sample picture that will not load asks for one, the way the panel does", () => {
+	setupImageReplacePicker(() => {});
 	const dialog = open("c");
-	dialog.querySelector('[data-body-help-type="image"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-	const note = dialog.querySelector('[data-role="preview"] .preview-image-missing');
-	assert.ok(note && note.textContent.trim().length > 3, `the file name is shown: ${note && note.textContent}`);
+	click(dialog.querySelector('[data-body-help-type="image"]'));
+	const image = dialog.querySelector('[data-role="preview"] img.preview-image');
+	assert.ok(image, "the image is left to load");
+	assert.equal(dialog.querySelector(".preview-image-pick-hint"), null, "no complaint before the browser has tried");
+	image.dispatchEvent(new w.Event("error"));
+	const hint = dialog.querySelector(".preview-image-pick-hint");
+	assert.ok(hint, "the words appear where the picture should have been");
+	assert.equal(hint.textContent, t("image.pickHint"));
+	assert.equal(hint.dataset.previewName, image.dataset.previewName, "asking for that exact file");
+});
+
+// Picking a file re-renders the open dialog, so the reader watches the label turn into the picture.
+test("refreshBlockHelp redraws an open dialog and leaves a closed one alone", () => {
+	const dialog = open("c");
+	click(dialog.querySelector('[data-body-help-type="log"]'));
+	assert.match(dialog.querySelector(".block-help-output").textContent, /<pre><code class="log">/);
+	dialog.close();
+	refreshBlockHelp();
+	assert.equal(dialog.open, false, "a closed dialog is not reopened by a refresh");
+	open("c");
+	refreshBlockHelp();
+	assert.equal(dialog.open, true, "an open one stays open");
 });
 
 test("the ? opens a dialog about the body in the field", () => {

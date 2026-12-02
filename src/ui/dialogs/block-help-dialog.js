@@ -157,29 +157,23 @@ function render() {
 	// The same module and the same class the preview panel renders with, so this is what the note will
 	// look like rather than a second guess at it: asked "會輸出成什麼", markup alone does not answer.
 	dialog.querySelector('[data-role="preview"]').innerHTML = textileToPreviewHtml(pendingOutput);
+	// An image sample whose name does not resolve is handled by the same document-level listener that
+	// handles the preview panel's (image-replace-picker.js): deciding here whether the picture exists
+	// would mean guessing before the browser has tried, and the guess replaces a working image.
 	// One body cannot be drawn here: a diagram needs the chart library, which the document preview
 	// loads and this dialog deliberately does not. Say so, instead of showing monospace text and
 	// leaving the reader to wonder why the one thing they asked about is missing.
 	const note = dialog.querySelector('[data-role="previewNote"]');
 	note.textContent = t("blockhelp.mermaidNote");
 	note.hidden = type !== "mermaid";
-	hideMissingSampleImages(dialog);
 }
 
-/*
- * A sample's image path is an example, not a file uploaded in this session, so the browser would put
- * a broken-image icon exactly where the reader is trying to see how an image block looks. The name in
- * a frame says the same thing without the error. An image the user did upload is registered and
- * arrives as a data URL, so it still renders for real.
+/**
+ * Redraw an open help dialog. Called when a preview image has just been supplied, so the picture takes
+ * the place of the words that said it was missing, without the reader closing and reopening anything.
  */
-function hideMissingSampleImages(root) {
-	for (const image of root.querySelectorAll('[data-role="preview"] img.preview-image')) {
-		if ((image.getAttribute("src") || "").startsWith("data:")) continue;
-		const note = document.createElement("span");
-		note.className = "preview-image-missing";
-		note.textContent = image.getAttribute("data-preview-name") || image.getAttribute("alt") || "";
-		image.replaceWith(note);
-	}
+export function refreshBlockHelp() {
+	if (dialog && dialog.open) render();
 }
 
 async function copyText(text) {

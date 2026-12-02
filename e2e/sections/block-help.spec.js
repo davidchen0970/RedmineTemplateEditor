@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { dialogBodyInput, openAddBlock, typeBody } from "../body-picker.js";
 
@@ -85,10 +86,15 @@ test("the dialog's ? explains the body in the field, and offers the rest", async
 		expect(geometry.dialog, "說明對話框不該沿用新增表单的 420px").toBeGreaterThanOrEqual(640);
 	});
 
-	await test.step("a sample image path is not a broken image", async () => {
+	// sol-uart-routing.png is served from the app's root, so this is the loaded case: the reader sees the
+	// picture itself. Replacing it with a label before the browser had tried is how a working image used
+	// to disappear from this very box.
+	await test.step("a sample image that does exist renders as that picture", async () => {
 		await help(page).locator('[data-body-help-type="image"]').click();
-		await expect(help(page).locator('[data-role="preview"] img')).toHaveCount(0);
-		await expect(help(page).locator('[data-role="preview"] .preview-image-missing')).toBeVisible();
+		const image = help(page).locator('[data-role="preview"] img.preview-image');
+		await expect(image).toBeVisible();
+		expect(await image.evaluate((el) => el.naturalWidth), "載入成功就該看到圖").toBeGreaterThan(0);
+		await expect(help(page).locator(".preview-image-pick-hint")).toHaveCount(0, "沒有失敗就不該有提示");
 	});
 
 	await test.step("closing it changes nothing about the block being added", async () => {
@@ -171,4 +177,45 @@ test("neither output box needs its own scrolling", async ({ page }) => {
 		});
 		expect(room.scroll, "外層該接手多出來的內容").toBeGreaterThan(room.view);
 	});
+});
+
+// The other half of the same mechanism. A name in a note is a Redmine attachment, and this browser
+// usually cannot fetch it: the note is written before the picture is uploaded. The dialog then offers
+// the recovery the preview panel already had -- in words, in the box where the picture belongs -- and
+// taking it puts the picture in without closing the dialog.
+//
+// Its own test with the route installed before the first render: a cold context is not enough, because
+// the test above fetches the same name and a warm memory cache would answer before the abort could.
+test("a sample picture that cannot load asks for one, and takes it", async ({ page }) => {
+	await page.route("**/sol-uart-routing.png", (route) => route.abort());
+
+	await test.step("open the ? on the image body", async () => {
+		const dialog = await openAddBlockDialog(page);
+		await dialog.locator("[data-body-help]").click();
+		await page.waitForFunction(() => document.querySelector("dialog#blockHelpDialog").getAnimations().every((a) => a.playState === "finished"));
+		await help(page).locator('[data-body-help-type="image"]').click();
+	});
+
+	await test.step("the missing picture says so, in the box it belongs to", async () => {
+		const hint = help(page).locator(".preview-image-pick-hint");
+		await expect(hint).toBeVisible();
+		expect((await hint.textContent()).trim().length, "看得懂的字，不是破圖圖示").toBeGreaterThan(6);
+		await expect(help(page).locator('[data-role="preview"] img.preview-image')).toHaveClass(/preview-image-pick/);
+	});
+
+	await test.step("picking a file puts the picture in, in place", async () => {
+		const chooser = page.waitForEvent("filechooser");
+		await help(page).locator(".preview-image-pick-hint").click();
+		await (await chooser).setFiles({
+			name: "board.png",
+			mimeType: "image/png",
+			buffer: readFileSync("sol-uart-routing.png"),
+		});
+		const image = help(page).locator('[data-role="preview"] img.preview-image[src^="data:"]');
+		await expect(image).toBeVisible();
+		expect(await image.evaluate((el) => el.naturalWidth), "重新渲染後是真的圖").toBeGreaterThan(0);
+		await expect(help(page).locator(".preview-image-pick-hint"), "提示該跟著消失").toHaveCount(0);
+	});
+
+	expect(await help(page).isVisible(), "換圖不该把說明關掉").toBe(true);
 });

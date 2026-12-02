@@ -19,6 +19,7 @@ import { setupTheme } from "./ui/theme/theme.js";
 import { setupBlockLevelToggle } from "./ui/theme/block-level.js";
 import { setupWorkspaceResize } from "./ui/shell/workspace-resize.js";
 import { setupImageReplacePicker } from "./ui/dialogs/image-replace-picker.js";
+import { refreshBlockHelp } from "./ui/dialogs/block-help-dialog.js";
 import { setupSettingsDialog } from "./ui/dialogs/settings-dialog.js";
 import { applyStaticText, getLocale, setLocale, t } from "./i18n.js";
 
@@ -194,7 +195,12 @@ setupTextColorContextMenu();
 setupTextBackgroundContextMenu();
 setupTextCodeContextMenu();
 setupImageDrop();
-setupImageReplacePicker(() => renderer.renderOut());
+setupImageReplacePicker(() => {
+	// Both renderings of the same Textile refresh, so an image supplied from inside the help dialog
+	// shows up there as well as in the panel behind it.
+	renderer.renderOut();
+	refreshBlockHelp();
+});
 setupSettingsDialog();
 setupI18n();
 save();
