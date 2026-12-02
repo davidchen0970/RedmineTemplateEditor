@@ -7,6 +7,7 @@
 // body (blocksTextile), so the example cannot drift from the outputer. That is the whole reason this
 // dialog exists instead of six sentences in a dictionary.
 import { blocksTextile } from "../../textile/generator.js";
+import { textileToPreviewHtml } from "../../textile/preview.js";
 import { textileOptions } from "../../textile/output-options.js";
 import { sampleBlockFor, HELP_BODIES } from "../../content/block-samples.js";
 import { blockHelpZh } from "../../content/block-help-zh.js";
@@ -42,6 +43,11 @@ function ensureDialog() {
 			<div class="block-help-fields"></div>
 			<div class="block-help-output-head">
 				<span class="section-label" data-role="output"></span>
+			</div>
+			<div class="block-help-preview redmine-preview" data-role="preview"></div>
+			<p class="block-help-preview-note" data-role="previewNote" hidden></p>
+			<div class="block-help-output-head">
+				<span class="section-label" data-role="outputSource"></span>
 				<button type="button" class="small" data-role="copy"></button>
 			</div>
 			<pre class="block-help-output" tabindex="0" spellcheck="false"></pre>
@@ -110,6 +116,7 @@ function render() {
 	dialog.querySelector(".block-help-why").textContent = help.why || "";
 	dialog.querySelector('[data-role="fields"]').textContent = t("blockhelp.fields");
 	dialog.querySelector('[data-role="output"]').textContent = t("blockhelp.output");
+	dialog.querySelector('[data-role="outputSource"]').textContent = t("blockhelp.outputSource");
 	dialog.querySelector('[data-role="tips"]').textContent = t("blockhelp.tips");
 	dialog.querySelector('[data-role="copy"]').textContent = t("blockhelp.copySample");
 	dialog.querySelector('[data-role="close"]').textContent = t("close");
@@ -147,6 +154,32 @@ function render() {
 	const sample = type === "implementation" && pendingLang ? { ...help.sample, lang: pendingLang } : help.sample;
 	pendingOutput = blocksTextile([sampleBlockFor(type, sample, defaultTitle(type))], undefined, textileOptions());
 	dialog.querySelector(".block-help-output").textContent = pendingOutput;
+	// The same module and the same class the preview panel renders with, so this is what the note will
+	// look like rather than a second guess at it: asked "會輸出成什麼", markup alone does not answer.
+	dialog.querySelector('[data-role="preview"]').innerHTML = textileToPreviewHtml(pendingOutput);
+	// One body cannot be drawn here: a diagram needs the chart library, which the document preview
+	// loads and this dialog deliberately does not. Say so, instead of showing monospace text and
+	// leaving the reader to wonder why the one thing they asked about is missing.
+	const note = dialog.querySelector('[data-role="previewNote"]');
+	note.textContent = t("blockhelp.mermaidNote");
+	note.hidden = type !== "mermaid";
+	hideMissingSampleImages(dialog);
+}
+
+/*
+ * A sample's image path is an example, not a file uploaded in this session, so the browser would put
+ * a broken-image icon exactly where the reader is trying to see how an image block looks. The name in
+ * a frame says the same thing without the error. An image the user did upload is registered and
+ * arrives as a data URL, so it still renders for real.
+ */
+function hideMissingSampleImages(root) {
+	for (const image of root.querySelectorAll('[data-role="preview"] img.preview-image')) {
+		if ((image.getAttribute("src") || "").startsWith("data:")) continue;
+		const note = document.createElement("span");
+		note.className = "preview-image-missing";
+		note.textContent = image.getAttribute("data-preview-name") || image.getAttribute("alt") || "";
+		image.replaceWith(note);
+	}
 }
 
 async function copyText(text) {

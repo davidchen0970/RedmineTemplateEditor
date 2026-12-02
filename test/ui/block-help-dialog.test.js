@@ -9,6 +9,7 @@ import { makeDom } from "../_dom.js";
 const { w, counts, errors } = makeDom('<div class="field"><span id="caption">Body / language</span><button type="button" data-body-help>?</button></div>');
 const { openBlockHelp } = await import("../../src/ui/dialogs/block-help-dialog.js");
 const { blocksTextile } = await import("../../src/textile/generator.js");
+const { textileOptions } = await import("../../src/textile/output-options.js");
 const { sampleBlockFor, HELP_BODIES } = await import("../../src/content/block-samples.js");
 const { defaultTitle } = await import("../../src/ui/editor/block-view.js");
 const { bodyName } = await import("../../src/ui/editor/body-choice.js");
@@ -24,11 +25,75 @@ function open(word = "c", button = trigger) {
 	return help();
 }
 
+// What it outputs has to be seen, not only read: Textile alone leaves the reader guessing what the
+// note looks like once Redmine has it. The dialog renders its sample through the preview module and
+// the preview panel's own class, so this is that look rather than a second attempt at one, and it
+// keeps the source underneath because that is what the copy button copies.
+const RENDERED = {
+	none: (root) => assert.ok(root.querySelector("ul"), "bullets become a list"),
+	implementation: (root) => {
+		// Not "the language in the field": choosing a body from inside the dialog clears the typed
+		// language, because a word like "c" means nothing for a body that has none. The sample's own
+		// language is what shows, and the existing test above pins the typed-language case.
+		const frames = [...root.querySelectorAll("pre code")];
+		assert.ok(frames.some((code) => code.className === "shell"), "the annotation renders as its own frame");
+		assert.ok(frames.some((code) => /^[a-z][\w-]*$/.test(code.className) && code.textContent.trim()),
+			"the body renders as a frame in its own language, carrying the sample's code");
+	},
+	command: (root) => assert.ok(root.querySelector("pre code.shell"), "a command box"),
+	diff: (root) => assert.ok(root.querySelector(".diff-preview"), "a diff with its line numbers"),
+	log: (root) => assert.ok(root.querySelector("pre code.log"), "a log frame"),
+	mermaid: (root) => assert.ok(root.querySelector(".mermaid"), "a diagram, or its source until it is drawn"),
+	image: (root) => assert.equal(root.querySelector("img"), null, "a path that is not an uploaded file is not a broken picture"),
+};
+
+test("what it outputs shows every body rendered, not escaped and not raw", () => {
+	const dialog = open("c");
+	for (const body of HELP_BODIES) {
+		dialog.querySelector(`[data-body-help-type="${body}"]`).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+		const preview = dialog.querySelector('[data-role="preview"]');
+		assert.ok(preview.classList.contains("redmine-preview"), `${body}: styled by the preview panel's rules`);
+		RENDERED[body](preview);
+	}
+});
+
+// The one body whose preview cannot be drawn here. Silent monospace text would read as a bug.
+test("the diagram's preview says it is showing the source, not the picture", () => {
+	const dialog = open("c");
+	assert.equal(dialog.querySelector('[data-role="previewNote"]').hidden, true, "no note for a body that renders fine");
+	click(dialog.querySelector('[data-body-help-type="mermaid"]'));
+	const note = dialog.querySelector('[data-role="previewNote"]');
+	assert.equal(note.hidden, false);
+	assert.equal(note.textContent, t("blockhelp.mermaidNote"));
+	click(dialog.querySelector('[data-body-help-type="implementation"]'));
+	assert.equal(dialog.querySelector('[data-role="previewNote"]').hidden, true, "and it goes away again");
+});
+
+test("the Textile stays under the preview, and is still what gets copied", () => {
+	const dialog = open("c");
+	const source = dialog.querySelector(".block-help-output").textContent;
+	assert.match(source, /<pre><code class="c">/);
+	// Rendered markup is derived from the source, not typed beside it: the same code has to appear in
+	// both, which is what makes the box underneath a preview rather than another example.
+	const code = source.match(/<pre><code class="c">([\s\S]*?)<\/code><\/pre>/)[1].trim();
+	const preview = dialog.querySelector('[data-role="preview"]').textContent;
+	assert.ok(preview.includes(code.split("\n")[0].trim()), `the preview carries the same code:\n${code}`);
+});
+
+// A path in a sample is an example, not an attachment; the name in a frame says what will go there.
+test("a sample image path stands in for the picture by name", () => {
+	const dialog = open("c");
+	dialog.querySelector('[data-body-help-type="image"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	const note = dialog.querySelector('[data-role="preview"] .preview-image-missing');
+	assert.ok(note && note.textContent.trim().length > 3, `the file name is shown: ${note && note.textContent}`);
+});
+
 test("the ? opens a dialog about the body in the field", () => {
+	const showedBefore = counts.showed; // the dialog is a singleton: other tests have opened it before
 	const dialog = open("dts");
 	assert.ok(dialog, "one dialog, created on first use");
 	assert.equal(dialog.open, true);
-	assert.equal(counts.showed, 1);
+	assert.equal(counts.showed, showedBefore + 1, "one showModal per open, first use or not");
 	assert.ok(text(".dialog-head").includes("dts"), "the heading names the language actually typed");
 	assert.ok(text(".dialog-head").includes(bodyName("implementation")), "and says which body that language belongs to");
 	assert.ok(text(".block-help-why").length > 20, "and says what the body is for");
@@ -38,7 +103,9 @@ test("the ? opens a dialog about the body in the field", () => {
 
 test("the example is the outputer's own answer, in the language being asked about", () => {
 	const dialog = open("python");
-	const expected = blocksTextile([sampleBlockFor("implementation", { lang: "python" }, defaultTitle("implementation"))]);
+	// Built the same way the dialog builds it, label included: comparing against a bare blocksTextile()
+	// passes only while the test environment happens to speak the outputer's neutral default.
+	const expected = blocksTextile([sampleBlockFor("implementation", { lang: "python" }, defaultTitle("implementation"))], undefined, textileOptions());
 	assert.equal(text(".block-help-output"), expected);
 	assert.ok(text(".block-help-output").includes('<pre><code class="python">'), "help about python does not show a cpp box");
 	// ...and switching to another body's chip shows that body's own sample, not the typed language.

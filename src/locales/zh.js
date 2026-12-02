@@ -181,6 +181,8 @@ export const zh = {
 	"blockhelp.fields": "各欄位怎麼填",
 	"blockhelp.output": "會輸出成什麼",
 	"blockhelp.tips": "小提醒",
+	"blockhelp.outputSource": "它是這樣寫出來的",
+	"blockhelp.mermaidNote": "流程圖要載入圖表元件才會出圖，說明裡先顯示它的原始碼；文件右側的預覽會實際畫出來。",
 	"blockhelp.copySample": "複製範例",
 	"blockhelp.copied": "已複製範例 Textile",
 	"blockhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",

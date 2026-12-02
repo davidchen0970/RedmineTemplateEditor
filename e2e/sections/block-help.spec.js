@@ -49,6 +49,48 @@ test("the dialog's ? explains the body in the field, and offers the rest", async
 		await expect(help(page).locator('[data-body-help-type="implementation"]')).toHaveAttribute("aria-pressed", "false");
 	});
 
+	// The Textile box alone answered a question the reader cannot check without seeing the result.
+	await test.step("the example is shown rendered, with the preview panel's own look", async () => {
+		await help(page).locator('[data-body-help-type="implementation"]').click();
+		const preview = help(page).locator('[data-role="preview"]');
+		expect(await preview.evaluate((el) => el.className)).toContain("redmine-preview");
+		// Painted, not just present: sections and dialogs both hide their bodies until opened.
+		expect(await preview.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(40);
+		// The annotation arrives as a closed disclosure, exactly as the preview panel renders it, so the
+		// first code frame on the page is hidden until the reader opens it. The body's own frame is not.
+		await expect(preview.locator("pre code").last()).toBeVisible();
+		const summary = preview.locator("details summary");
+		await expect(summary).toBeVisible();
+		await summary.click();
+		await expect(preview.locator("pre code").first()).toBeVisible();
+	});
+
+	// The sample borrows .redmine-preview, which is the right-hand panel's class and carries that panel's
+	// geometry too (width: calc(100% - 36px)). Borrow the typography without neutralising the geometry
+	// and the two stacked boxes stop sharing an edge, with 36px of blank beside the sample.
+	await test.step("the two output boxes share an edge, and the dialog is wide enough to read code in", async () => {
+		const geometry = await page.evaluate(() => {
+			const edge = (sel) => {
+				const r = document.querySelector(sel).getBoundingClientRect();
+				return [Math.round(r.left), Math.round(r.right)];
+			};
+			return {
+				preview: edge('#blockHelpDialog [data-role="preview"]'),
+				source: edge("#blockHelpDialog .block-help-output"),
+				dialog: Math.round(document.getElementById("blockHelpDialog").getBoundingClientRect().width),
+				code: Math.round(document.querySelector('#blockHelpDialog [data-role="preview"] pre').getBoundingClientRect().width),
+			};
+		});
+		expect(geometry.preview, "預覽框與 Textile 框必須左右對齊").toEqual(geometry.source);
+		expect(geometry.dialog, "說明對話框不該沿用新增表单的 420px").toBeGreaterThanOrEqual(640);
+	});
+
+	await test.step("a sample image path is not a broken image", async () => {
+		await help(page).locator('[data-body-help-type="image"]').click();
+		await expect(help(page).locator('[data-role="preview"] img')).toHaveCount(0);
+		await expect(help(page).locator('[data-role="preview"] .preview-image-missing')).toBeVisible();
+	});
+
 	await test.step("closing it changes nothing about the block being added", async () => {
 		await help(page).locator('[data-role="close"]').click();
 		await expect(help(page)).toBeHidden();
@@ -88,5 +130,45 @@ test("a card's ? explains that block's body", async ({ page }) => {
 		await expect(help(page).locator(".block-help-output")).toContainText("{{collapse(");
 		await help(page).locator('[data-role="close"]').click();
 		await expect(help(page)).toBeHidden();
+	});
+});
+
+// Neither answer box gets its own scrollbar. The dialog already scrolls, and a nested one hides part of
+// the very thing the section exists to show -- the Textile box used to be capped at 220px, which meant
+// scrolling inside a box to read the answer to "what does it output". Walked over every body because
+// the samples differ in length, and the cap that never bound is exactly the kind that binds later.
+test("neither output box needs its own scrolling", async ({ page }) => {
+	await test.step("open the ? from the add-block dialog", async () => {
+		const dialog = await openAddBlockDialog(page);
+		await dialog.locator("#abMain textarea").fill("int demo(void) {\n\treturn sol_start(ttyS0);\n}");
+		await dialog.locator("[data-body-help]").click();
+		await page.waitForFunction(() => document.querySelector("dialog#blockHelpDialog").getAnimations().every((a) => a.playState === "finished"));
+	});
+
+	for (const body of ["none", "image", "mermaid", "command", "diff", "log", "implementation"]) {
+		await test.step(`the ${body} sample fits without inner scrolling`, async () => {
+			await help(page).locator(`[data-body-help-type="${body}"]`).click();
+			const overflow = await page.evaluate(() => {
+				const extra = (sel) => {
+					const el = document.querySelector(sel);
+					if (!el) throw new Error(`找不到 ${sel}`);
+					return el.scrollHeight - el.clientHeight;
+				};
+				return {
+					preview: extra("#blockHelpDialog [data-role=\"preview\"]"),
+					output: extra("#blockHelpDialog .block-help-output"),
+				};
+			});
+			expect(overflow.preview, `${body}: 預覽框不該有自己的捲動`).toBeLessThanOrEqual(1);
+			expect(overflow.output, `${body}: Textile 框不該有自己的捲動`).toBeLessThanOrEqual(1);
+		});
+	}
+
+	await test.step("the dialog itself still scrolls when the article is long", async () => {
+		const room = await page.evaluate(() => {
+			const el = document.querySelector("#blockHelpDialog .dialog-body");
+			return { scroll: el.scrollHeight, view: el.clientHeight };
+		});
+		expect(room.scroll, "外層該接手多出來的內容").toBeGreaterThan(room.view);
 	});
 });

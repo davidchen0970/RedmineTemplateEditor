@@ -181,6 +181,8 @@ export const en = {
 	"blockhelp.fields": "How to fill each field",
 	"blockhelp.output": "What it outputs",
 	"blockhelp.tips": "Good to know",
+	"blockhelp.outputSource": "The Textile behind it",
+	"blockhelp.mermaidNote": "A diagram is drawn by the chart library, which help does not load: this is its source, and the document preview draws it.",
 	"blockhelp.copySample": "Copy example",
 	"blockhelp.copied": "Example Textile copied",
 	"blockhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
