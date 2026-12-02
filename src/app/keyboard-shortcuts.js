@@ -1,4 +1,5 @@
 import { textile } from "../textile/generator.js";
+import { textileOptions } from "../textile/output-options.js";
 import { exportMermaidPng } from "../ui/output/mermaid-export.js";
 import { t } from "../i18n.js";
 
@@ -59,7 +60,7 @@ export function setupKeyboardShortcuts({ getState, renderer, setExportStatus }) 
 		event.preventDefault();
 		try {
 			if (event.code === "KeyC") {
-				await navigator.clipboard.writeText(textile(getState()));
+				await navigator.clipboard.writeText(textile(getState(), textileOptions()));
 				renderer.toast(t("toast.copied"));
 			} else if (event.code === "KeyJ") {
 				await navigator.clipboard.writeText(JSON.stringify(getState(), null, 2));
@@ -85,7 +86,7 @@ async function exportMermaidAndCopy(state) {
 		names.push(name);
 		await exportMermaidPng(svg, name);
 	}
-	let text = textile(state);
+	let text = textile(state, textileOptions());
 	if (names.length) text = replaceMermaidBlocks(text, names);
 	await navigator.clipboard.writeText(text);
 }

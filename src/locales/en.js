@@ -78,6 +78,7 @@ export const en = {
 	"block.after": "Insert Block After",
 	"block.copy": "Copy Block",
 	"block.workPath": "Annotation",
+	"block.workPathLabel": "file path",
 	"block.delete": "Delete Block",
 	"block.delText": "Are you sure you want to delete block “{name}”?",
 	"block.more": "More",

@@ -53,7 +53,7 @@ export function migrated(item) {
 // name -> the section to render. Keys are shared with GOLDEN below.
 export const GOLDEN_CASES = {
 	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
-	"implementation / work path hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
+	"implementation / annotation hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
 	"implementation / falls back to a title": section([impl("", [["c", "int x;"]])]),
 	// The shape a block made by today's dialog has: an annotation field nobody filled in. Its bytes
 	// are written here by hand, not captured from the generator — the box this used to print around
@@ -89,7 +89,7 @@ export const GOLDEN = {
 desc
 
 # api.c
- {{collapse(work path)
+ {{collapse(file path)
 <pre><code class="shell">
 (docker)$ pwd
 </code></pre>
@@ -101,7 +101,7 @@ int x;
  <pre><code class="cpp">
 int y;
 </code></pre>`,
-	"implementation / work path hidden": String.raw`h3. 段落
+	"implementation / annotation hidden": String.raw`h3. 段落
 
 desc
 
@@ -115,7 +115,7 @@ int x;
 desc
 
 # api.c
- {{collapse(work path)
+ {{collapse(file path)
 <pre><code class="shell">
 (docker)$ pwd
 </code></pre>

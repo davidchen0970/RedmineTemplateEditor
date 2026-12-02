@@ -82,8 +82,10 @@ test("a card's ? explains that block's body", async ({ page }) => {
 		await expect(help(page)).toBeVisible();
 	});
 
-	await test.step("its example shows the working-path box that body carries", async () => {
-		await expect(help(page).locator(".block-help-output")).toContainText("collapse(work path)");
+	// The box, not the word in its heading: that heading is a label and follows the interface language,
+	// which this spec never sets -- asserting one language's wording here would only pin the browser's.
+	await test.step("its example shows the annotation box that body carries", async () => {
+		await expect(help(page).locator(".block-help-output")).toContainText("{{collapse(");
 		await help(page).locator('[data-role="close"]').click();
 		await expect(help(page)).toBeHidden();
 	});

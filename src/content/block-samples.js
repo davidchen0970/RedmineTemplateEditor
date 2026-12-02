@@ -12,7 +12,8 @@ const BASE_SAMPLES = {
 		lang: "cpp",
 		content: "if (sol_enabled()) {\n\tstart_console_bridge(ttyS0);\n}",
 		// No `description`: the editor no longer offers that field, so an example must not teach it.
-		workPathTitle: "work path",
+		// No workPathTitle either: that heading is a label, and the help dialog supplies it in the
+		// language being read rather than quoting one language's wording into the other's example.
 		workPath: "(docker)$ pwd\n/home/work/build/ast2600",
 	},
 	command: {

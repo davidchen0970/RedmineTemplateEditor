@@ -77,12 +77,12 @@ test("textile renders a WIP status with a literal WIP span", () => {
 	assert.match(textile(s), /%\{color:orange\}WIP%/);
 });
 
-test("textile emits an implementation block with title, work path and per-content lang", () => {
+test("textile emits an implementation block with title, annotation and per-content lang", () => {
 	const out = textile(stateWithImplementation());
 	assert.match(out, /# api\.c/);
 	assert.match(out, /<pre><code class="c">/);
 	assert.match(out, /int x;/);
-	assert.match(out, /work path/);
+	assert.match(out, /file path/, "with no caller the outputer uses its own neutral label");
 });
 
 test("textile keeps the relatedRef line", () => {
@@ -174,10 +174,25 @@ test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	assert.ok(out.includes("!c.png!"));
 });
 
-test("implementation block hides work path when showWorkPath is false", () => {
+// The heading the outputer invents is the one word that belongs to the reader's language, so the
+// caller says it: a Chinese document gets 檔案路徑, not an English label it never asked for.
+test("the annotation heading comes from the caller when one is given", () => {
+	const out = textile(stateWithImplementation(), { workPathLabel: "檔案路徑" });
+	assert.match(out, /\{\{collapse\(檔案路徑\)/);
+	assert.doesNotMatch(out, /file path/);
+	// A stored heading the user typed still wins over any label.
+	const titled = { type: "implementation", title: "a.c", workPath: "src", workPathTitle: "build dir", contents: [{ content: "x", lang: "c" }], level: 1 };
+	assert.match(textile(stateWith([titled]), { workPathLabel: "檔案路徑" }), /\{\{collapse\(build dir\)/);
+});
+
+test("an empty label falls back to the neutral one rather than an empty heading", () => {
+	assert.match(textile(stateWithImplementation(), { workPathLabel: "   " }), /\{\{collapse\(file path\)/);
+});
+
+test("implementation block prints no annotation box when showWorkPath is false", () => {
 	const b = { type: "implementation", title: "a.c", contents: [{ content: "x", lang: "c" }], showWorkPath: false, level: 1 };
 	const out = textile(stateWith([b]));
-	assert.doesNotMatch(out, /work path/);
+	assert.doesNotMatch(out, /\{\{collapse\(/, "no heading and no box at all");
 	assert.match(out, /<pre><code class="c">/);
 });
 

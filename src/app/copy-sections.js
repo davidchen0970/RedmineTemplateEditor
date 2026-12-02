@@ -1,4 +1,5 @@
 import { sectionsTextile } from "../textile/generator.js";
+import { textileOptions } from "../textile/output-options.js";
 import { dismissOnBackdrop } from "../ui/dialogs/dismiss-on-backdrop.js";
 import { t } from "../i18n.js";
 
@@ -48,7 +49,7 @@ async function copySections(state, renderer) {
 			renderer.toast(t("toast.copySections.empty"));
 			return;
 		}
-		await writeClipboard(sectionsTextile(sections), renderer, sections.length);
+		await writeClipboard(sectionsTextile(sections, textileOptions()), renderer, sections.length);
 		return;
 	}
 
@@ -83,7 +84,7 @@ async function copySections(state, renderer) {
 		renderer.toast(t("toast.copySections.cancelled"));
 		return;
 	}
-	await writeClipboard(sectionsTextile(selected), renderer, selected.length);
+	await writeClipboard(sectionsTextile(selected, textileOptions()), renderer, selected.length);
 }
 
 async function writeClipboard(text, renderer, count) {

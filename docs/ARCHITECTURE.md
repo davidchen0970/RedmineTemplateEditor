@@ -20,6 +20,7 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 ### `src/textile/` — Redmine Textile output & preview (may depend on core)
 
 - `src/textile/generator.js`: Redmine Textile output generation and code-block normalization.
+- `src/textile/output-options.js`: `textileOptions()`, the words the outputer is allowed to invent (the annotation box's heading, in both its spellings) in the language the app is showing. Every call site in `src/app/` and `src/ui/` passes it into `textile()` / `sectionsTextile()` / `blocksTextile()`, which is what keeps `i18n.js` out of `generator.js`.
 - `src/textile/preview.js`: Textile-to-HTML preview parsing and inline rendering.
 - `src/textile/preview-inline.js` / `preview-style.js`: inline/token rendering and CSS-style sanitization.
 

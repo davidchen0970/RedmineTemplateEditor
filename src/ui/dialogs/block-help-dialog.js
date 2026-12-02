@@ -7,6 +7,7 @@
 // body (blocksTextile), so the example cannot drift from the outputer. That is the whole reason this
 // dialog exists instead of six sentences in a dictionary.
 import { blocksTextile } from "../../textile/generator.js";
+import { textileOptions } from "../../textile/output-options.js";
 import { sampleBlockFor, HELP_BODIES } from "../../content/block-samples.js";
 import { blockHelpZh } from "../../content/block-help-zh.js";
 import { blockHelpEn } from "../../content/block-help-en.js";
@@ -144,7 +145,7 @@ function render() {
 	// Generated example: exactly what one block of this body turns into — in the language the field
 	// holds, so help about python does not show a cpp box.
 	const sample = type === "implementation" && pendingLang ? { ...help.sample, lang: pendingLang } : help.sample;
-	pendingOutput = blocksTextile([sampleBlockFor(type, sample, defaultTitle(type))]);
+	pendingOutput = blocksTextile([sampleBlockFor(type, sample, defaultTitle(type))], undefined, textileOptions());
 	dialog.querySelector(".block-help-output").textContent = pendingOutput;
 }
 

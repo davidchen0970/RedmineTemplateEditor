@@ -78,6 +78,7 @@ export const zh = {
 	"block.after": "在下方插入區塊",
 	"block.copy": "複製區塊",
 	"block.workPath": "附記",
+	"block.workPathLabel": "檔案路徑",
 	"block.delete": "刪除區塊",
 	"block.delText": "確定要刪除區塊「{name}」嗎？",
 	"block.more": "更多",

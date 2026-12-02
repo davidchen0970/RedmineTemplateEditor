@@ -93,7 +93,20 @@ function envTextileLines(label, value) {
 	return result;
 }
 
-export function textile(state) {
+/*
+ * The one word the outputer may still invent, and it invents it in the note: the heading of the
+ * collapsed annotation. `options.workPathLabel` lets the caller say it in the language the document
+ * is being written in (see output-options.js); with no caller -- tests, a bare export -- the neutral
+ * default below keeps the outputer usable on its own.
+ */
+export const DEFAULT_WORK_PATH_LABEL = "file path";
+
+function resolveLabels(options) {
+	return { workPathLabel: String(options?.workPathLabel ?? "").trim() || DEFAULT_WORK_PATH_LABEL };
+}
+
+export function textile(state, options) {
+	const labels = resolveLabels(options);
 	const outputLines = [];
 	outputLines.push("h2. " + (state.title || ""));
 
@@ -138,7 +151,7 @@ export function textile(state) {
 			if ((section.description || "").trim()) {
 				outputLines.push(section.description, "");
 			}
-			(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered));
+			(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered, labels));
 			outputLines.push("");
 		});
 
@@ -153,14 +166,15 @@ export function textile(state) {
 // Render only the given sections as Textile, without the document header
 // (title / conclusion / environment). Used by the "copy specified sections" button; the caller
 // passes exactly the sections the user selected, so no `enabled` filter is applied.
-export function sectionsTextile(sections = []) {
+export function sectionsTextile(sections = [], options) {
+	const labels = resolveLabels(options);
 	const outputLines = [];
 	sections.forEach((section) => {
 		addH3(outputLines, section.title);
 		if ((section.description || "").trim()) {
 			outputLines.push(section.description, "");
 		}
-		pushBlocks(outputLines, section.blocks, section.unordered);
+		pushBlocks(outputLines, section.blocks, section.unordered, labels);
 		outputLines.push("");
 	});
 	return joinTextile(outputLines);
@@ -169,12 +183,12 @@ export function sectionsTextile(sections = []) {
 // Render blocks only — no `h3.` heading, no document header. The add-block help dialog feeds one
 // sample block through this so the example it shows is the outputer's real answer for that body,
 // not a hand-written snippet that goes stale the next time the outputer changes.
-export function blocksTextile(blocks = [], unordered) {
-	return joinTextile(pushBlocks([], blocks, unordered));
+export function blocksTextile(blocks = [], unordered, options) {
+	return joinTextile(pushBlocks([], blocks, unordered, resolveLabels(options)));
 }
 
-function pushBlocks(outputLines, blocks = [], unordered) {
-	(blocks || []).forEach((blockData) => push(outputLines, blockData, unordered));
+function pushBlocks(outputLines, blocks = [], unordered, labels) {
+	(blocks || []).forEach((blockData) => push(outputLines, blockData, unordered, labels));
 	return outputLines;
 }
 
@@ -230,19 +244,19 @@ function codeContentForTextile(content, codeLang) {
 //
 // Each part is built into its own array before it is joined, because folding has to wrap
 // the whole body and a body builder should not have to know whether it ends up in a box.
-function push(outputLines, blockData, unordered) {
+function push(outputLines, blockData, unordered, labels) {
 	ensureBlockContents(blockData);
 	pushTitleLine(outputLines, blockData, unordered);
 	pushNarration(outputLines, blockData.intro);
-	outputLines.push(...buildBody(blockData, unordered));
+	outputLines.push(...buildBody(blockData, unordered, labels));
 	pushNarration(outputLines, blockData.outro);
 }
 
 // The block's body, wrapped in a collapse box when it asks for one. An empty body stays
 // empty — a box with nothing in it is only noise in the note.
-function buildBody(blockData, unordered) {
+function buildBody(blockData, unordered, labels) {
 	const body = [];
-	pushBody(body, blockData, unordered);
+	pushBody(body, blockData, unordered, labels);
 	if (!body.length || !blockData.fold) return body;
 	const heading = (blockData.title || "").trim() || "detail";
 	return [" {{collapse(" + heading + ")", ...body, "}}"];
@@ -269,7 +283,7 @@ function pushTitleLine(outputLines, blockData, unordered) {
 	if (title) outputLines.push(blockMarker(blockData, unordered) + title);
 }
 
-function pushImplementationBody(outputLines, blockData, contents) {
+function pushImplementationBody(outputLines, blockData, contents, labels) {
 	// The annotation box exists when it has something to say: an empty annotation emits nothing,
 	// where it used to print a box around a placeholder path nobody typed. showWorkPath === false is
 	// still honoured so notes saved under the old switch come out unchanged; the editor no longer
@@ -277,7 +291,7 @@ function pushImplementationBody(outputLines, blockData, contents) {
 	const annotation = String(blockData.workPath || "").trim();
 	if (annotation && blockData.showWorkPath !== false) {
 		outputLines.push(
-			" {{collapse(" + (blockData.workPathTitle || "work path") + ")",
+			" {{collapse(" + (blockData.workPathTitle || labels.workPathLabel) + ")",
 			'<pre><code class="shell">',
 			blockData.workPath,
 			"</code></pre>",
@@ -320,10 +334,10 @@ function pushTextBody(outputLines, blockData, contents, unordered) {
 	});
 }
 
-function pushBody(outputLines, blockData, unordered) {
+function pushBody(outputLines, blockData, unordered, labels) {
 	const contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
 	if (blockData.type === "implementation") {
-		pushImplementationBody(outputLines, blockData, contents);
+		pushImplementationBody(outputLines, blockData, contents, labels);
 		return;
 	}
 	if (["command", "diff", "log"].includes(blockData.type))

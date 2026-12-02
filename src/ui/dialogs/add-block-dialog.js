@@ -217,7 +217,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				reads(dialog, "content") || "",
 				"", // description: no longer editable here — see IMPL_EXTRAS
 				// the annotation box's caption comes from the interface, so a Chinese note does not
-				// print an English "work path" line just because the dialog prefilled one
+				// print a "file path" heading just because the dialog prefilled one
 				reads(dialog, "workPathTitle") || t("block.workPath"),
 			);
 		}

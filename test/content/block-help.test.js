@@ -25,7 +25,9 @@ const OUTPUT_MARKERS = {
 	command: '<pre><code class="shell">',
 	diff: '<pre><code class="diff">',
 	log: '<pre><code class="log">',
-	implementation: "collapse(work path)",
+	// The box, not the word inside it: the heading is a label the caller supplies in the reader's
+	// language, so pinning one language's wording here would only pin this test's own call.
+	implementation: "{{collapse(",
 };
 
 test("every body the help dialog can open is documented in both languages", () => {
