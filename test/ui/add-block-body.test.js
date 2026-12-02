@@ -108,6 +108,20 @@ test("the collapsible group is dressed like the other parts", () => {
 	assert.ok(dialog.querySelector('[data-ab="workPath"]').className.includes("content-editor"));
 });
 
+// Editing order = output order: lead-in, annotation, body, closing paragraph. The dialog used to ask
+// for the annotation before the lead-in, so the questions were in one order and the note the button
+// produces was in another, with no reason a reader could see.
+test("the dialog asks for the parts in the order the Textile prints them", () => {
+	const dialog = openDialog();
+	const ids = ["abIntroWrap", "abExtraWrap", "abMain", "abOutroWrap"];
+	for (let index = 0; index + 1 < ids.length; index++) {
+		const before = dialog.querySelector("#" + ids[index]);
+		const after = dialog.querySelector("#" + ids[index + 1]);
+		assert.ok(before.compareDocumentPosition(after) & w.Node.DOCUMENT_POSITION_FOLLOWING,
+			`${ids[index]} comes before ${ids[index + 1]}`);
+	}
+});
+
 test("reopening the dialog starts from a clean slate", () => {
 	const first = openDialog();
 	first.querySelector("#abTitle").value = "sol-main.cpp";

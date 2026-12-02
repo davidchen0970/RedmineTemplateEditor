@@ -23,6 +23,13 @@ export function splitPatch(text) {
 		.filter((item) => item && item.content);
 }
 
+// The one way a patch entry is shown to the reader in the pick list: "src/board/sol-main.cpp", or
+// the bare file name when the patch has no directory. It was spelled out twice in the dialog, and it
+// is deliberately not the block's own heading -- that stays the annotation's generic label.
+export function patchItemPath(item) {
+	return !item.folder || item.folder === "." ? item.name : `${item.folder}/${item.name}`;
+}
+
 export function elide(name, max = 22) {
 	if (name.length <= max) return name;
 	const keep = Math.max(1, max - 3);

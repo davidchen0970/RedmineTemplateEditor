@@ -6,7 +6,7 @@ import { defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { blockCard } from "../dom/card.js";
-import { splitPatch } from "../../app/import-actions.js";
+import { patchItemPath, splitPatch } from "../../app/import-actions.js";
 import { applyStaticText, t } from "../../i18n.js";
 
 // The collapsible group. Description is gone from the editor: the paragraph it produced sits
@@ -184,7 +184,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		for (const item of pendingDiffFiles) {
 			const row = document.createElement("div");
 			row.className = "note" + (item.selected ? "" : " nd-unused");
-			row.dataset.abDiff = item.folder === "." ? item.name : `${item.folder}/${item.name}`;
+			row.dataset.abDiff = patchItemPath(item);
 			const pick = document.createElement("label");
 			pick.className = "pick";
 			const box = document.createElement("input");
@@ -200,7 +200,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			pick.append(box, path);
 			const body = document.createElement("div");
 			body.className = "diff-body";
-			body.textContent = item.folder === "." ? item.name : `${item.folder}/${item.name}`;
+			body.textContent = patchItemPath(item);
 			body.title = item.content;
 			row.append(pick, body);
 			root.appendChild(row);
@@ -247,13 +247,13 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 						<label class="block-level-field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
 					</div>
 					<label class="field"><input id="abTitle" type="text"></label>
-					<details class="block-part" id="abExtraWrap">
-						<summary class="field-collapse" data-i18n="block.moreFields"></summary>
-						<div id="abExtra"></div>
-					</details>
 					<details class="block-part" id="abIntroWrap">
 						<summary class="field-collapse" data-i18n="block.intro"></summary>
 						<textarea id="abIntro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
+					</details>
+					<details class="block-part" id="abExtraWrap">
+						<summary class="field-collapse" data-i18n="block.moreFields"></summary>
+						<div id="abExtra"></div>
 					</details>
 					<div id="abMain"></div>
 					<div id="abDiffPreview" hidden></div>

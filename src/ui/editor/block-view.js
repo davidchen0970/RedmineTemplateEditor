@@ -57,7 +57,8 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 	const legacyHidden = block.showWorkPath === false;
 
 	// The annotation group, disclosed exactly like the two paragraphs around it: closed while there is
-	// nothing to show, open once there is, and named the same as it is in the add-block dialog.
+	// nothing to show, open once there is, and named the same as it is in the add-block dialog. It sits
+	// where the Textile prints it — after the lead-in, before the body.
 	// Not a <label> around the group — as a label it swallowed the whole group, so clicking any
 	// caption toggled the checkbox — and no heading repeating the annotation's own title, because
 	// 附記標題 is the field two rows below.
@@ -114,11 +115,11 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<label class="block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
 		<label class="field"><input data-btitle value="${blockTitle}" placeholder="${escapeHtml(defaultTitle(block.type))}"></label>
-		${implementation}
 		<details class="block-part" ${intro ? "open" : ""}>
 			<summary class="field-collapse">${t("block.intro")}</summary>
 			<textarea data-b-intro class="content-editor" placeholder="${t("block.narrationHint")}">${intro}</textarea>
 		</details>
+		${implementation}
 		<div data-contents></div>
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
 		${foldRow}

@@ -260,12 +260,15 @@ test("duplicating and deleting a segment change the block", () => {
 	assert.equal(block.contents[0].content, "");
 });
 
-test("the annotation group sits above 前面加一段說明", () => {
+// The fields are in the order the Textile prints them: lead-in, annotation, body. That used to be
+// deliberately different (the annotation sat above the lead-in), which meant the card asked the
+// questions in one order and answered them in another for no reason a reader could see.
+test("the annotation group sits below 前面加一段說明, as the output orders them", () => {
 	const { element } = harness(codeBlock());
 	const annotation = element.querySelector("[data-work]");
 	const intro = element.querySelector("[data-b-intro]");
-	assert.ok(annotation.compareDocumentPosition(intro) & w.Node.DOCUMENT_POSITION_FOLLOWING,
-		"annotation first, lead-in after");
+	assert.ok(intro.compareDocumentPosition(annotation) & w.Node.DOCUMENT_POSITION_FOLLOWING,
+		"lead-in first, annotation after");
 });
 
 test("the lead-in and closing paragraphs write through as typed", () => {
