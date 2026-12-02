@@ -1,0 +1,126 @@
+// The wiring on a block card: every control writes through to the block object, and the body
+// field is what decides the block's type and its first segment's language.
+//
+// This file exists because the browser e2e could not tell "handler never ran" apart from
+// "ran and changed nothing" — a missing import inside an event handler throws in the page and
+// leaves the DOM looking merely stale. Asserting on the block object catches it directly.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { makeDom } from "../_dom.js";
+
+const { w } = makeDom('<div id="sections"><div class="section"><div data-blocks></div></div></div>');
+const { createBlockRenderer } = await import("../../src/ui/editor/block-renderer.js");
+
+const parts = { showTitle: true, fold: false, intro: "", outro: "" };
+
+function harness(block) {
+	const section = { id: "s", title: "段落", enabled: true, blocks: [block] };
+	const calls = [];
+	const renderer = createBlockRenderer({
+		getState: () => ({ sections: [section] }),
+		findSection: () => section,
+		changed: () => calls.push("changed"),
+		renderAll: () => calls.push("renderAll"),
+		addBlock: () => {},
+		getShowLevel: () => true,
+	});
+	const element = renderer.render(section.id, block, 0, { open: true });
+	w.document.querySelector("[data-blocks]").replaceChildren(element);
+	return { block, calls, element };
+}
+
+function commit(element, selector, value) {
+	const control = element.querySelector(selector);
+	control.value = value;
+	control.dispatchEvent(new w.Event("change", { bubbles: true }));
+	return control;
+}
+
+const codeBlock = () => ({
+	id: "b",
+	type: "implementation",
+	title: "api.c",
+	level: 1,
+	...parts,
+	contents: [{ content: "int x;", lang: "c" }],
+	workPath: "/app",
+	workPathTitle: "work path",
+	showWorkPath: true,
+	description: "",
+});
+
+test("a language typed on the card retags the block's first segment", () => {
+	const { block, calls, element } = harness(codeBlock());
+	commit(element, "[data-btype]", "cpp");
+	assert.equal(block.contents[0].lang, "cpp", "the block itself changed");
+	assert.equal(block.contents[0].content, "int x;", "its code is untouched");
+	assert.ok(calls.includes("changed"), "the document was marked dirty");
+	assert.ok(calls.includes("renderAll"), "and the card was repainted");
+});
+
+test("a prose card becomes a command body when the field says shell", () => {
+	const { block, element } = harness({ id: "b", type: "none", title: "note", level: 1, ...parts, contents: ["ls"] });
+	commit(element, "[data-btype]", "shell");
+	assert.equal(block.type, "command");
+	assert.equal(block.contents[0], "ls", "a prose body keeps its text when it becomes a code box");
+});
+
+test("clearing the field leaves the block alone and puts the old word back", () => {
+	const { block, calls, element } = harness(codeBlock());
+	const before = calls.length;
+	const control = commit(element, "[data-btype]", "   ");
+	assert.equal(block.type, "implementation", "an empty word is not a body");
+	assert.equal(control.value, "c", "the field re-states what the block actually is");
+	assert.equal(calls.length, before, "and nothing was marked dirty");
+});
+
+test("the title-line switch writes through without rebuilding the card", () => {
+	const { block, calls, element } = harness(codeBlock());
+	element.querySelector("[data-b-showtitle]").checked = false;
+	element.querySelector("[data-b-showtitle]").dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.showTitle, false);
+	assert.ok(calls.includes("changed"));
+	assert.ok(!calls.includes("renderAll"), "a checkbox does not throw away the user's caret elsewhere");
+});
+
+test("folding from the card stores the flag and repaints the summary", () => {
+	const { block, calls, element } = harness({ id: "b", type: "log", title: "L", level: 1, ...parts, contents: ["x"] });
+	element.querySelector("[data-b-fold]").checked = true;
+	element.querySelector("[data-b-fold]").dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.fold, true);
+	assert.ok(calls.includes("renderAll"), "the folded badge needs a repaint");
+});
+
+test("bringing the working path back takes the fold away", () => {
+	const folded = codeBlock();
+	folded.showWorkPath = false;
+	folded.fold = true;
+	const { block, calls, element } = harness(folded);
+	const workSwitch = element.querySelector("[data-show-work]");
+	workSwitch.checked = true;
+	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.showWorkPath, true);
+	assert.equal(block.fold, false, "two nested collapse boxes would not survive the preview");
+	assert.ok(calls.includes("renderAll"), "the card has to repaint: its fold switch disappears");
+});
+
+// Hiding the working path is a local show/hide. Repainting every card for it was a
+// regression that made the whole editor stutter on a document with many blocks.
+test("hiding the working path does not repaint the document", () => {
+	const { block, calls, element } = harness(codeBlock());
+	const workSwitch = element.querySelector("[data-show-work]");
+	workSwitch.checked = false;
+	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.showWorkPath, false);
+	assert.equal(element.querySelector("[data-work-fields]").hidden, true, "the fields hide in place");
+	assert.ok(calls.includes("changed"), "the document is still marked dirty");
+	assert.ok(!calls.includes("renderAll"), "but nothing else is rebuilt");
+});
+
+test("the lead-in and closing paragraphs write through as typed", () => {
+	const { block, element } = harness(codeBlock());
+	const intro = element.querySelector("[data-b-intro]");
+	intro.value = "  先確認服務在跑\n";
+	intro.dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.equal(block.intro, "  先確認服務在跑\n", "line breaks the user typed are kept");
+});

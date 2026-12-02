@@ -82,7 +82,7 @@ export const zh = {
 	"block.delText": "確定要刪除區塊「{name}」嗎？",
 	"block.more": "更多",
 	"block.untitled": "無標題",
-	"block.type": "主體",
+	"block.type": "主體／語言",
 	"block.level": "所在層級",
 	"block.title": "區塊標題",
 	// the parts that wrap any body
@@ -99,7 +99,6 @@ export const zh = {
 	"block.lang": "語言",
 	"block.workPathTitle": "工作路徑標題",
 	"block.showWorkPath": "顯示工作路徑",
-	"block.titleUnavailable": "標題不可用",
 	"block.imageUrl": "圖片網址",
 	"block.diffFile": "上傳 diff / patch",
 	"block.diffFallback": "或直接貼上內容",
@@ -137,20 +136,8 @@ export const zh = {
 	"fmt.bgLightgreen": "背景淺綠",
 	"fmt.clearBg": "清除背景",
 
-	// body one-liners
-	"blockdesc.implementation": "工作路徑 + 多語言程式碼",
-	"blockdesc.command": "一段終端機指令",
-	"blockdesc.diff": "程式碼差異對照",
-	"blockdesc.log": "執行日誌 / 記錄",
-	"blockdesc.mermaid": "Mermaid 流程圖",
-	"blockdesc.image": "嵌入一張圖片",
-	"blockdesc.none": "沒有主體，只放一段說明",
-
-	// bodies
-	"blocktype.implementation": "程式碼",
-	"blocktype.command": "終端指令",
-	"blocktype.diff": "程式碼差異",
-	"blocktype.log": "執行日誌",
+	// the three bodies that are not a language; code bodies are named by their language,
+	// which the picker types directly, so they need no label here
 	"blocktype.mermaid": "流程圖",
 	"blocktype.image": "圖片",
 	"blocktype.none": "只有文字",

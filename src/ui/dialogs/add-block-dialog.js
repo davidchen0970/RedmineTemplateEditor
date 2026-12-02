@@ -1,5 +1,6 @@
 import { block, createImplementationBlock, DEFAULT_CODE_LANG } from "../../core/state.js";
-import { BLOCK_TYPES, canFold, defaultTitle, label } from "../editor/block-view.js";
+import { applyChoice, ensureBodyChoiceList, parseChoice } from "../editor/body-choice.js";
+import { canFold, defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { blockCard } from "../dom/card.js";
@@ -13,13 +14,12 @@ const IMPL_EXTRAS = [
 	{ n: "showWorkPath", label: "block.showWorkPath", kind: "checkbox", def: true },
 ];
 
-// Per body: `main` fields render fully, `extra` folds behind a "block.more" collapsible.
+// Per body: `main` fields render fully, `extra` folds behind a "block.more" collapsible. A
+// code body has no language field of its own — the body picker IS the first segment's
+// language, and only later segments (added with "新增內容") carry one each.
 const TYPE_FIELDS = {
 	implementation: {
-		main: [
-			{ n: "lang", label: "block.lang", kind: "text", def: DEFAULT_CODE_LANG },
-			{ n: "content", label: "block.content", kind: "textarea", def: "" },
-		],
+		main: [{ n: "content", label: "block.content", kind: "textarea", def: "" }],
 		extra: IMPL_EXTRAS,
 	},
 	image: {
@@ -40,15 +40,9 @@ const DEFAULT_FIELDS = {
 	extra: [],
 };
 
-const DESCRIPTIONS = {
-	implementation: "blockdesc.implementation",
-	command: "blockdesc.command",
-	diff: "blockdesc.diff",
-	log: "blockdesc.log",
-	mermaid: "blockdesc.mermaid",
-	image: "blockdesc.image",
-	none: "blockdesc.none",
-};
+// What the picker holds when the dialog opens. Not "shell": that word resolves to the
+// command body, and the default block has always been a code unit.
+const DEFAULT_CHOICE = "c";
 
 function fieldsFor(type) {
 	return TYPE_FIELDS[type] || DEFAULT_FIELDS;
@@ -57,8 +51,12 @@ function fieldsFor(type) {
 export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	let pendingSectionId = null;
 	let pendingIndex;
-	let selectedType = "implementation";
+	let selectedChoice = DEFAULT_CHOICE;
 	let pendingDiffFiles = [];
+
+	function selectedType() {
+		return (parseChoice(selectedChoice) || { type: "implementation" }).type;
+	}
 
 	function insertionIndex(section) {
 		if (typeof pendingIndex !== "number") return section.blocks.length;
@@ -119,7 +117,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	// ends one — a diagram, or code with its working path — would be closed by its own "}}".
 	function applyFoldAvailability(dialog) {
 		const workSwitch = dialog.querySelector('[data-ab="showWorkPath"]');
-		const foldable = canFold({ type: selectedType, showWorkPath: workSwitch ? workSwitch.checked : undefined });
+		const foldable = canFold({ type: selectedType(), showWorkPath: workSwitch ? workSwitch.checked : undefined });
 		const foldWrap = dialog.querySelector("#abFoldWrap");
 		foldWrap.hidden = !foldable;
 		foldWrap.title = foldable ? "" : t("block.foldNa");
@@ -127,9 +125,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	}
 
 	function renderFields(dialog) {
-		const fields = fieldsFor(selectedType);
-		const title = dialog.querySelector("#abTitle");
-		title.value = defaultTitle(selectedType);
+		const fields = fieldsFor(selectedType());
 
 		const mainRoot = dialog.querySelector("#abMain");
 		mainRoot.replaceChildren();
@@ -162,10 +158,23 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		renderDiffPreview(dialog);
 	}
 
+	// The picker drives the fields, the default title and the fold availability. Only on
+	// change: the control is free text, and repainting while someone types "dts" would throw
+	// away their caret mid-word.
+	function applyBodyChoice(dialog) {
+		const input = dialog.querySelector("#abBody");
+		selectedChoice = input.value;
+		const type = selectedType();
+		const title = dialog.querySelector("#abTitle");
+		title.value = defaultTitle(type);
+		input.value = type === "implementation" ? selectedChoice.trim().toLowerCase() : input.value;
+		renderFields(dialog);
+	}
+
 	function renderDiffPreview(dialog) {
 		const root = dialog.querySelector("#abDiffPreview");
 		if (!root) return;
-		const show = selectedType === "diff" && pendingDiffFiles.length > 0;
+		const show = selectedType() === "diff" && pendingDiffFiles.length > 0;
 		root.hidden = !show;
 		if (!show) { root.replaceChildren(); return; }
 		root.replaceChildren();
@@ -195,27 +204,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		}
 	}
 
-	function renderTypeCards(typeRoot, dialog) {
-		typeRoot.replaceChildren();
-		for (const type of BLOCK_TYPES) {
-			const card = document.createElement("div");
-			card.className = "card" + (type === selectedType ? " active" : "");
-			card.dataset.abType = type;
-			const strong = document.createElement("strong");
-			strong.textContent = label(type);
-			const caption = document.createElement("span");
-			caption.textContent = DESCRIPTIONS[type] ? t(DESCRIPTIONS[type]) : "";
-			card.appendChild(strong);
-			card.appendChild(caption);
-			card.onclick = () => {
-				selectedType = type;
-				renderFields(dialog);
-				renderTypeCards(typeRoot, dialog);
-			};
-			typeRoot.appendChild(card);
-		}
-	}
-
 	function buildBlock(dialog, type, title) {
 		if (type === "implementation") {
 			return createImplementationBlock(
@@ -237,14 +225,16 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog = document.createElement("dialog");
 		dialog.id = "abDialog";
 		dialog.className = "add-block-dialog";
-		// The questions, in the order the parts come out in the Textile: which body, whether
-		// it is headed, what leads into it, what closes it, and whether to fold it away.
+		// The questions, in the order the parts come out in the Textile: what fills the block,
+		// whether it is headed, what leads into it, what closes it, and whether to fold it.
 		dialog.innerHTML = `
 			<form method="dialog" id="abForm">
 				<div class="dialog-head" data-i18n="section.addBlock"></div>
 				<div class="dialog-body">
-					<div class="section-label" data-i18n="block.type"></div>
-					<div class="template-list" id="abTypes"></div>
+					<label class="field">
+						<span data-i18n="block.type"></span>
+						<input id="abBody" type="text" list="bodyChoiceList" autocomplete="off" spellcheck="false" />
+					</label>
 					<div class="field-header">
 						<span data-i18n="block.title"></span>
 						<label class="inline-check"><input type="checkbox" id="abShowTitle" checked><span data-i18n="block.showTitle"></span></label>
@@ -277,15 +267,14 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				</div>
 			</form>`;
 		document.body.appendChild(dialog);
+		ensureBodyChoiceList();
 		// Keep a live dialog localised even if the language is toggled while it is open.
 		document.addEventListener("i18n:change", () => {
 			if (!dialog.open) return;
 			applyStaticText(dialog);
-			renderTypeCards(dialog.querySelector("#abTypes"), dialog);
 			renderFields(dialog);
 		});
-		const typeRoot = dialog.querySelector("#abTypes");
-		selectedType = "implementation";
+		dialog.querySelector("#abBody").onchange = () => applyBodyChoice(dialog);
 		dialog.querySelector("#abCancel").onclick = () => {
 			pendingSectionId = null;
 			dialog.close();
@@ -297,7 +286,8 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog.querySelector("#abForm").onsubmit = (event) => {
 			event.preventDefault();
 			if (!pendingSectionId) return;
-			const type = selectedType;
+			const choice = dialog.querySelector("#abBody").value || DEFAULT_CHOICE;
+			const type = (parseChoice(choice) || { type: "implementation" }).type;
 			const title = dialog.querySelector("#abTitle").value || defaultTitle(type);
 			const section = findSection(pendingSectionId);
 			const level = Math.max(1, Math.floor(Number(dialog.querySelector("#abLevel").value) || 1));
@@ -329,6 +319,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				return;
 			}
 			const newBlock = Object.assign(buildBlock(dialog, type, title), parts);
+			applyChoice(newBlock, choice);
 			newBlock.level = level;
 			const target = insertionIndex(section);
 			section.blocks.splice(target, 0, newBlock);
@@ -339,7 +330,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			renderAll({ openBlockId: newBlock.id });
 			markEntering(newBlock.id, blockCard);
 		};
-		renderTypeCards(typeRoot, dialog);
 		renderFields(dialog);
 		return dialog;
 	}
@@ -348,13 +338,15 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		pendingIndex = typeof atIndex === "number" ? atIndex : undefined;
 		pendingDiffFiles = [];
 		if (typeof HTMLDialogElement === "undefined") {
-			const type = prompt(`${t("block.type")}：${BLOCK_TYPES.join(" / ")}`, "implementation") || "none";
+			const choice = prompt(`${t("block.type")}（c / shell / diff / log / ${t("blocktype.image")} / ${t("blocktype.mermaid")} / ${t("blocktype.none")}）`, DEFAULT_CHOICE) || DEFAULT_CHOICE;
+			const type = (parseChoice(choice) || { type: "implementation" }).type;
 			const title = prompt(t("block.title"), defaultTitle(type)) || "";
 			const content = prompt(t("block.content")) || "";
 			const targetSection = findSection(sectionId);
 			const newBlock = type === "implementation"
 				? createImplementationBlock(title || "api.c", undefined, DEFAULT_CODE_LANG, content)
 				: block(type, title, content);
+			applyChoice(newBlock, choice);
 			newBlock.level = 1;
 			const target = insertionIndex(targetSection);
 			targetSection.blocks.splice(target, 0, newBlock);
@@ -365,12 +357,16 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		pendingSectionId = sectionId;
 		const dialog = ensure();
 		applyStaticText(dialog);
+		selectedChoice = DEFAULT_CHOICE;
+		const bodyInput = dialog.querySelector("#abBody");
+		bodyInput.value = DEFAULT_CHOICE;
+		dialog.querySelector("#abTitle").value = defaultTitle("implementation");
 		renderFields(dialog);
 		resetParts(dialog);
 		dialog.querySelector("#abLevel").value = 1;
 		dialog.showModal();
-		dialog.querySelector("#abTitle").focus();
-		dialog.querySelector("#abTitle").select();
+		bodyInput.focus();
+		bodyInput.select();
 	}
 
 	return { add };

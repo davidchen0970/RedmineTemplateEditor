@@ -26,6 +26,7 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 ### `src/ui/` — DOM rendering and browser controls (may depend on core and Textile)
 
 - `src/ui/editor/…`: editor controls and DOM rendering; `renderer.js` here is a small facade.
+- `src/ui/editor/body-choice.js`: the one mapping between the body/language the user types (`c`, `shell`, `dts`, 「只有文字」…) and the stored `type` + first-segment language. Pure data, so the round trip every stored block must survive is unit-tested without a DOM.
 - `src/ui/dialogs/…`: block picker, new-doc dialog, image-replace picker.
 - `src/ui/motion/…`: card slide / stage DOM animations (`card-slide.js`, `card-stage.js`, `timing.js`).
 - `src/ui/io/…`: file download (`download.js`) and file/image read (`read.js`).

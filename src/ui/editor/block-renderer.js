@@ -1,6 +1,7 @@
 import { createId, DEFAULT_CODE_LANG } from "../../core/state.js";
 import { ensureBlockContents } from "../../textile/generator.js";
 import { applyDefaults, canFold, createBlockElement, renderContents } from "./block-view.js";
+import { applyChoice, choiceOf } from "./body-choice.js";
 import { getMaxBlockLevel, normalizeBlockLevel } from "./ui-state.js";
 import { slideReorder } from "../motion/card-slide.js";
 import { markEntering, markLeaving } from "../motion/card-stage.js";
@@ -170,11 +171,14 @@ export function createBlockRenderer({
 
 	function bind(element, sectionId, block, maxLevel, index = 0) {
 		element.querySelector("[data-block-more]").onclick = (event) => openMore(event.currentTarget, sectionId, block.id);
+		// change, not input: the field is free text, and rebuilding the card on every
+		// keystroke while someone types "dts" would throw away their caret and half-typed word.
 		element.querySelector("[data-btype]").onchange = (event) => {
-			block.type = event.target.value;
+			if (!applyChoice(block, event.target.value)) {
+				event.target.value = choiceOf(block);
+				return;
+			}
 			applyDefaults(block);
-			// Some bodies carry a collapse box of their own and cannot be wrapped in another.
-			if (!canFold(block)) block.fold = false;
 			changed();
 			renderAll({
 				openBlockId: block.id
@@ -217,11 +221,18 @@ export function createBlockRenderer({
 		const showWork = element.querySelector("[data-show-work]");
 		if (showWork) showWork.onchange = (event) => {
 			block.showWorkPath = event.target.checked;
+			const fields = element.querySelector("[data-work-fields]");
+			if (fields) fields.hidden = !event.target.checked;
 			// The working path is itself a collapse box, so bringing it back takes away the
-			// block's own fold — repaint so the switch is not left offering the impossible.
-			if (!canFold(block)) block.fold = false;
+			// block's own fold. Only that case needs a repaint — hiding the path is a local
+			// show/hide, and repainting every card for it makes the whole editor stutter.
+			if (block.fold && !canFold(block)) {
+				block.fold = false;
+				changed();
+				renderAll({ openBlockId: block.id });
+				return;
+			}
 			changed();
-			renderAll({ openBlockId: block.id });
 		};
 		element.querySelectorAll("[data-cont-index]").forEach((input) => input.oninput = (event) => {
 			const index = Number(input.dataset.contIndex);

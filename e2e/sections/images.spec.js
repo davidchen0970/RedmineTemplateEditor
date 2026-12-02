@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
+import { dialogBodyInput, typeBody } from "../body-picker.js";
 
 // Lifecycle selectors (each grounded in src):
 //   #sections .section / [data-more-toggle] / [data-more] [data-add]
 //     -> opens the add-block dialog (same path as e2e/blocks.spec.js).
-//   dialog#abDialog, #abTypes, #abMain textarea, #abForm button[type=submit]
-//     -> seed a block (add-block-dialog.js). This is intentionally a plainText
-//        block: implementation wraps content in <pre><code>, but a plainText
-//        block emits its content on its own line (generator.js:220-222), so a
+//   dialog#abDialog, #abBody, #abMain textarea, #abForm button[type=submit]
+//     -> seed a block (add-block-dialog.js). This is intentionally a body with no
+//        code wrapper (只有文字 / Text only): a code body wraps its content in
+//        <pre><code>, while the prose body emits it on its own line, so a
 //        "!image.png!" marker becomes a real <img> in #preview.
 //   #sections [data-cont-index]
 //     -> the block content <textarea> image-drop writes into (block-view.js:146).
@@ -24,13 +25,15 @@ function seedImageBlock(page, section, marker) {
 		await section.locator("[data-more]").first().locator("[data-add]").click();
 		const dialog = page.locator("dialog#abDialog");
 		await expect(dialog).toBeVisible();
-		// A plainText block has no real <pre>/<code> wrapper, so the image
-		// marker stays on its own top-level line and becomes an <img>.
-		await dialog.locator("#abTypes [data-ab-type='plainText']").click();
+		// A body without a code wrapper, so the image marker stays on its own
+		// top-level line and becomes an <img>.
+		// The picker accepts the labels of every bundled locale, so this works in
+		// whichever language the app booted in.
+		await typeBody(dialogBodyInput(dialog), "只有文字");
 		await dialog.locator("#abMain textarea").fill(marker);
 		await dialog.locator("#abForm button[type=submit]").click();
 		await expect(dialog).toBeHidden();
-		// Porting sections default disabled, so generator.js:135 drops their blocks
+		// Porting sections default disabled, so generator.js drops their blocks
 		// from #out and from the preview. Enable the seeded section first.
 		await page.locator("#sections .section").first().locator("[data-se]").first().check();
 	})();
@@ -38,7 +41,7 @@ function seedImageBlock(page, section, marker) {
 
 test("image drop writes an image marker into the block content", async ({ page }) => {
 	const imageName = `e2e-drop-${Date.now()}.png`;
-	await test.step("open the editor and seed an empty plainText block", async () => {
+	await test.step("open the editor and seed an empty prose block", async () => {
 		await page.goto("/");
 		await seedImageBlock(page, page.locator("#sections .section").first(), "");
 	});
@@ -71,7 +74,7 @@ test("image drop writes an image marker into the block content", async ({ page }
 
 test("broken images open the image-replace picker", async ({ page }) => {
 	const brokenName = `e2e-broken-${Date.now()}.png`;
-	await test.step("seed a plainText block holding a missing image", async () => {
+	await test.step("seed a prose block holding a missing image", async () => {
 		await page.goto("/");
 		// The name is never registered as a data URL, so its relative src 404s
 		// and the image "loads" -> error -> "preview-image-pick".

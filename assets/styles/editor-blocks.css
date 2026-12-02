@@ -279,6 +279,26 @@
 .block-part-switch input {
 	flex: 0 0 auto
 }
+/* .field gives every input width:100% (forms-components.css:14); inside a full-width flex
+   row that swallows the label next to it, which is why the fold switch showed a bare box. */
+.block-part-switch input,
+.inline-check input {
+	display: inline-block;
+	width: auto;
+	margin-top: 0
+}
+.block-part-switch span {
+	flex: 1 1 auto
+}
+/* Three paragraphs in a 420px dialog otherwise push the actions row out of view. */
+.block-part textarea {
+	min-height: 58px;
+	max-height: 130px
+}
+/* display:flex above would otherwise win over the hidden attribute. */
+.block-part-switch[hidden] {
+	display: none
+}
 .block-part-switch input:disabled + span {
 	opacity: .55
 }

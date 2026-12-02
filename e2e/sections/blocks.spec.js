@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { dialogBodyInput, typeBody } from "../body-picker.js";
 
 // The porting preset starts with zero blocks, so the clone/delete flows seed one
 // through the proven add-block dialog path before they count.
@@ -124,12 +125,12 @@ test("diff block uploads preview each patch file and adds the selected blocks", 
 		await page.goto("/");
 		await seedBlock(page, page.locator("#sections .section").first());
 	});
-	await test.step("open the add-block dialog and pick the diff type", async () => {
+	await test.step("open the add-block dialog and pick the diff body", async () => {
 		const section = page.locator("#sections .section").first();
 		await section.locator("[data-more-toggle]").first().click();
 		await section.locator("[data-more]").first().locator("[data-add]").first().click();
 		const dialog = page.locator("dialog#abDialog");
-		await dialog.locator("#abTypes [data-ab-type='diff']").click();
+		await typeBody(dialogBodyInput(dialog), "diff");
 	});
 	const blocks = page.locator("#sections [data-block]");
 	const patch = [

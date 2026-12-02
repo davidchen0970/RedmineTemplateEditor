@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { dialogBodyInput, typeBody } from "../body-picker.js";
 
 test("typing the title updates the Textile output", async ({ page }) => {
 	await test.step("open the editor", () => page.goto("/"));
@@ -60,7 +61,7 @@ test("adds an implementation block from the more menu and dialog", async ({ page
 		await section.locator("[data-more]").first().locator("[data-add]").click();
 		const dialog = page.locator("dialog#abDialog");
 		await expect(dialog).toBeVisible();
-		await expect(dialog.locator("#abMain input")).toBeVisible();
+		await expect(dialog.locator("#abBody")).toHaveValue("c");
 		await expect(dialog.locator("#abMain textarea")).toBeVisible();
 		await expect(dialog.locator("#abExtraWrap")).toBeVisible();
 	});
@@ -81,17 +82,26 @@ test("adds an implementation block from the more menu and dialog", async ({ page
 	});
 });
 
-test("plainText blocks disable the title field", async ({ page }) => {
+test("unchecking the title line keeps the body and drops the heading", async ({ page }) => {
 	await test.step("open the add-block dialog", async () => {
 		await page.goto("/");
 		const section = page.locator("#sections .section").first();
 		await section.locator("[data-more-toggle]").first().click();
 		await section.locator("[data-more]").first().locator("[data-add]").click();
 	});
-	await test.step("pick plainText and expect the title disabled", async () => {
+	await test.step("pick a log body and hide its title line", async () => {
 		const dialog = page.locator("dialog#abDialog");
-		await dialog.locator("#abTypes [data-ab-type='plainText']").click();
-		await expect(dialog.locator("#abTitle")).toBeDisabled();
+		await typeBody(dialogBodyInput(dialog), "log");
+		await dialog.locator("#abTitle").fill("不該出現的標題");
+		await dialog.locator("#abMain textarea").fill("log line");
+		await dialog.locator("#abShowTitle").uncheck();
+		await dialog.locator("#abForm button[type=submit]").click();
+		await expect(dialog).toBeHidden();
+	});
+	await test.step("expect the body in #out without its heading", async () => {
+		await page.locator("#sections .section").first().locator("[data-se]").first().check();
+		await expect(page.locator("#out")).toHaveValue(/<pre><code class="log">\nlog line/);
+		await expect(page.locator("#out")).not.toHaveValue(/不該出現的標題/);
 	});
 });
 
@@ -102,9 +112,9 @@ test("diff blocks expose the diff/patch upload field", async ({ page }) => {
 		await section.locator("[data-more-toggle]").first().click();
 		await section.locator("[data-more]").first().locator("[data-add]").click();
 	});
-	await test.step("pick a diff block and expect the upload field", async () => {
+	await test.step("pick a diff body and expect the upload field", async () => {
 		const dialog = page.locator("dialog#abDialog");
-		await dialog.locator("#abTypes [data-ab-type='diff']").click();
+		await typeBody(dialogBodyInput(dialog), "diff");
 		await expect(dialog.locator('[data-ab="diffFile"]')).toBeVisible();
 	});
 });

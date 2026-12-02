@@ -82,7 +82,7 @@ export const en = {
 	"block.delText": "Are you sure you want to delete block “{name}”?",
 	"block.more": "More",
 	"block.untitled": "Untitled",
-	"block.type": "Body",
+	"block.type": "Body / language",
 	"block.level": "Level",
 	"block.title": "Block title",
 	// the parts that wrap any body
@@ -99,7 +99,6 @@ export const en = {
 	"block.lang": "Language",
 	"block.workPathTitle": "Working Path Title",
 	"block.showWorkPath": "Show working path",
-	"block.titleUnavailable": "Title unavailable",
 	"block.imageUrl": "Image URL",
 	"block.diffFile": "Upload diff / patch",
 	"block.diffFallback": "or paste content directly",
@@ -137,20 +136,8 @@ export const en = {
 	"fmt.bgLightgreen": "Light-green background",
 	"fmt.clearBg": "Clear background",
 
-	// body one-liners
-	"blockdesc.implementation": "Working path + multi-language code",
-	"blockdesc.command": "A terminal command",
-	"blockdesc.diff": "Code diff",
-	"blockdesc.log": "Execution log",
-	"blockdesc.mermaid": "Mermaid flowchart",
-	"blockdesc.image": "Embed an image",
-	"blockdesc.none": "Prose only, no code body",
-
-	// bodies
-	"blocktype.implementation": "Code",
-	"blocktype.command": "Command",
-	"blocktype.diff": "Diff",
-	"blocktype.log": "Log",
+	// the three bodies that are not a language; code bodies are named by their language,
+	// which the picker types directly, so they need no label here
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
 	"blocktype.none": "Text only",

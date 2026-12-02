@@ -1,28 +1,10 @@
 import { escapeHtml } from "../../core/state.js";
+import { choiceOf, ensureBodyChoiceList } from "./body-choice.js";
 import { t } from "../../i18n.js";
 
-// What a block is filled with. The rest of it — the title line, a lead-in and a closing
-// paragraph, whether the body is folded away — are parts every body can carry, so they are
-// switches here rather than extra entries in this list (see block-view's part rows below).
-export const BLOCK_TYPES = ["implementation", "command", "diff", "log", "mermaid", "image", "none"];
-
-export function label(type) {
-	const map = {
-		implementation: "blocktype.implementation",
-		command: "blocktype.command",
-		diff: "blocktype.diff",
-		log: "blocktype.log",
-		mermaid: "blocktype.mermaid",
-		image: "blocktype.image",
-		none: "blocktype.none",
-	};
-	return map[type] ? t(map[type]) : type;
-}
-
-// A collapse box is closed by the first "}}" it meets, so a body that already ends one — a
-// diagram, or code with its working-path box — cannot be wrapped in a second box. One rule,
-// used by the card, by the add-block dialog, and by the preview limitation test.
 export function canFold(block) {
+	// A collapse box is closed by the first "}}" it meets, so a body that already ends one —
+	// a diagram, or code with its working-path box — cannot be wrapped in a second box.
 	if (block.type === "mermaid") return false;
 	if (block.type === "implementation") return block.showWorkPath === false;
 	return true;
@@ -48,15 +30,10 @@ export function applyDefaults(block) {
 	}
 }
 
-function options(selected) {
-	return BLOCK_TYPES.map((type) => 
-		`<option value="${type}" ${selected === type ? "selected" : ""}>${label(type)}</option>`
-	).join("");
-}
-
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
+	ensureBodyChoiceList();
 	const showWorkChecked = block.showWorkPath !== false ? "checked" : "";
 	const workTitle = escapeHtml(block.workPathTitle || t("block.workPath"));
 	const workPath = escapeHtml(block.workPath || "(docker)$ pwd");
@@ -75,10 +52,8 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 		</label>
 		<label class="field">Description<textarea data-desc>${description}</textarea></label>
 	` : "";
-	const blockTypeOptions = options(block.type);
 	const blockLevel = block.level || 1;
 	const blockTitle = escapeHtml(block.title || "");
-	const blockTypeLabel = label(block.type);
 	const intro = escapeHtml(block.intro || "");
 	const outro = escapeHtml(block.outro || "");
 	const foldable = canFold(block);
@@ -89,7 +64,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 				<span class="block-summary-title" title="${blockTitle || t("block.untitled")}">${blockTitle || t("block.untitled")}</span>
 				<span class="block-summary-meta">
 					<span class="block-summary-separator" aria-hidden="true">|</span>
-					<span class="block-type-label">${escapeHtml(blockTypeLabel)}</span>
+					<span class="block-type-label">${escapeHtml(choiceOf(block))}</span>
 				</span>
 				${block.fold ? `<span class="block-fold-label">${t("block.foldBadge")}</span>` : ""}
 				${showLevel ? `<span class="block-level-label">L${blockLevel}</span>` : ""}
@@ -102,7 +77,10 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 		</div>
 		<div class="block-collapsible" data-block-collapsible>
 		<div class="grid-2">
-			<label class="field">${t("block.type")}<select data-btype>${blockTypeOptions}</select></label>
+			<label class="field">
+				<span>${t("block.type")}</span>
+				<input data-btype value="${escapeHtml(choiceOf(block))}" list="bodyChoiceList" autocomplete="off" spellcheck="false" />
+			</label>
 			<label class="field block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
 		<div class="field-header">
@@ -156,7 +134,9 @@ export function renderContents(element, block) {
 		item.className = "block block-content";
 		const contentClass = isImpl ? "content-editor-large" : "content-editor";
 		const contentText = isImpl ? escapeHtml(content?.content ?? "") : escapeHtml(content);
-		const langField = isImpl
+		// The first segment's language is the body field above; later segments each keep
+		// their own ("新增內容" exists so one file can hold C and its header side by side).
+		const langField = isImpl && index > 0
 			? `<label class="field content-lang-field">${t("block.lang")}<input data-cont-lang="${index}" value="${escapeHtml(content?.lang || "")}"></label>`
 			: "";
 
@@ -174,7 +154,7 @@ export function renderContents(element, block) {
 				<textarea data-cont-index="${index}" class="${contentClass}">${contentText}</textarea>
 			</label>
 		`;
-		
+
 		root.appendChild(item);
 	});
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { cardBodyInput, typeBody } from "../body-picker.js";
 
 // Block-level operations (up/down move, type switch, add-content), each grounded
 // in src/ui/editor/block-renderer.js:
@@ -53,25 +54,24 @@ test("block move up/down swaps block order in the section", async ({ page }) => 
 	});
 });
 
-test("switching block type to implementation re-applies defaults and work path", async ({ page }) => {
+test("switching the body re-applies the code defaults and brings the work path back", async ({ page }) => {
 	await test.step("open the editor and seed one block in an enabled section", async () => {
 		await page.goto("/");
 		await seedBlock(page, page.locator("#sections .section").first(), { content: "int x;" });
 		await enableFirstSection(page);
 	});
 	const block = page.locator("#sections [data-block]").first();
-	await test.step("switch away to text: work-path field disappears", async () => {
-		await block.locator("[data-btype]").selectOption("text");
-		// implementation-only field (block-view.js:58-70) is not re-rendered for text.
-		await expect(block.locator("[data-work]")).toHaveCount(0);
+	await test.step("switch to the prose body: the work-path field disappears", async () => {
+		await typeBody(cardBodyInput(block), "只有文字");
+		await expect(page.locator("#sections [data-block]").first().locator("[data-work]")).toHaveCount(0);
 	});
-	await test.step("switch back to implementation: work path field reappears", async () => {
-		await block.locator("[data-btype]").selectOption("implementation");
-		await expect(block.locator("[data-work-fields]")).toBeVisible();
+	await test.step("switch back to a language: work path field reappears", async () => {
+		await typeBody(cardBodyInput(page.locator("#sections [data-block]").first()), "c");
+		await expect(page.locator("#sections [data-block]").first().locator("[data-work-fields]")).toBeVisible();
 	});
 	await test.step("applyDefaults + renderAll put the work path into #out", async () => {
-		// "{{collapse(work path)" … "(docker)$ pwd" (generator.js:197-207).
 		await expect(page.locator("#out")).toHaveValue(/\(docker\)\$ pwd/);
+		await expect(page.locator("#out")).toHaveValue(/<pre><code class="c">\nint x;/);
 	});
 });
 
