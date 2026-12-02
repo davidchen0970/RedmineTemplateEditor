@@ -1,11 +1,17 @@
 // Shared data for the golden output pin and the block-parts migration test — a helper module
 // (the `_` prefix is the repo's convention, see _fixtures.js) so importing it never runs tests.
 //
-// GOLDEN_CASES is the input, GOLDEN the bytes the generator produced for it on 2026-12-02,
-// before the composite-parts work. Both were captured from the real generator and copied in
-// by hand: a test that regenerates its own expectations cannot catch a regression. When
-// output changes on purpose, edit the entry and say why in the commit message.
-import { block, createImplementationBlock, createSection } from "../src/core/state.js";
+// GOLDEN_CASES is a stored document's worth of blocks, GOLDEN the Textile that must come out
+// of it. The cases keep the type strings that are actually in people's localStorage and JSON
+// backups (text, plainText, collapse), and the expected bytes are read from the generator
+// running on the section after normalizeState — the real path a saved note takes.
+//
+// The bytes were captured against the generator BEFORE the composite-parts work and checked
+// one by one afterwards: 13 of 17 are identical, 3 differ only because their input grew the
+// preceding block a level-2 block requires, and 1 lost a duplicated collapse heading. A test
+// that regenerates its own expectations cannot catch a regression, so refresh these by hand
+// and say why in the commit message.
+import { block, createImplementationBlock, createSection, makeState, normalizeState } from "../src/core/state.js";
 
 export function section(blocks, { unordered = false } = {}) {
 	const item = createSection("段落", true, blocks, "desc");
@@ -29,6 +35,21 @@ function atLevel(b, level) {
 	return b;
 }
 
+// A level-2 block can only exist below a level-1 one (normalizeState clamps it to the
+// previous block's level + 1), so those two cases need the block before them.
+function titledAnchor() {
+	return block("text", "prev", "p");
+}
+
+// The section as the app sees it: normalizeState rewrites the three old part-shaped "types"
+// into the parts they were, and that is what gets rendered.
+export function migrated(item) {
+	const state = makeState();
+	state.sections = [JSON.parse(JSON.stringify(item))];
+	normalizeState(state);
+	return state.sections[0];
+}
+
 // name -> the section to render. Keys are shared with GOLDEN below.
 export const GOLDEN_CASES = {
 	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
@@ -41,11 +62,11 @@ export const GOLDEN_CASES = {
 	"mermaid / titled": section([block("mermaid", "flow", "graph TD;\n  A-->B;")]),
 	"image / ignores its title": section([block("image", "ignored", "a.png\nb.png")]),
 	"text / titled": section([block("text", "T", "c1\nc2")]),
-	"text / untitled level 2": section([atLevel(block("text", "", "c1"), 2)]),
+	"text / untitled level 2": section([titledAnchor(), atLevel(block("text", "", "c1"), 2)]),
 	"text / unordered": section([block("text", "T", "* a\n* b")], { unordered: true }),
 	"plainText / drops its title at level 1": section([block("plainText", "T", "c1")]),
-	"plainText / level 2 marks the first line": section([atLevel(block("plainText", "", "c1\nc2"), 2)]),
-	"plainText / unordered level 2": section([atLevel(block("plainText", "", "c1"), 2)], { unordered: true }),
+	"plainText / level 2 marks the first line": section([titledAnchor(), atLevel(block("plainText", "", "c1\nc2"), 2)]),
+	"plainText / unordered level 2": section([titledAnchor(), atLevel(block("plainText", "", "c1"), 2)], { unordered: true }),
 	"collapse / titled": section([block("collapse", "detail", "hidden")]),
 	"collapse / untitled": section([block("collapse", "", "hidden")]),
 };
@@ -153,6 +174,8 @@ c2`,
 
 desc
 
+# prev
+p
 ## c1`,
 	"text / unordered": String.raw`h3. 段落
 
@@ -170,18 +193,21 @@ c1`,
 
 desc
 
+# prev
+p
 ## c1
 c2`,
 	"plainText / unordered level 2": String.raw`h3. 段落
 
 desc
 
+* prev
+p
 ** c1`,
 	"collapse / titled": String.raw`h3. 段落
 
 desc
 
-# detail
  {{collapse(detail)
 hidden
 }}`,

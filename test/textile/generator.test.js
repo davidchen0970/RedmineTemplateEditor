@@ -142,35 +142,28 @@ test("environment values with list markers and blank lines are cleaned", () => {
 });
 
 test("blockLevel below 1 or fractional is normalised to a real textile heading", () => {
-	const b = { type: "text", title: "t", contents: ["內文"], level: 1.9 };
+	const b = { type: "none", title: "t", contents: ["內文"], level: 1.9 };
 	const out = textile(stateWith([b]));
 	// the `# ` heading marker is produced from the floored level
 	assert.doesNotMatch(out, /undefined/);
 	assert.match(out, /内文|內文/);
 });
 
-test("plainText block at level 1 emits content untouched (not marker-prefixed)", () => {
-	const b = { type: "plainText", title: "", contents: ["第一行\n第二行"], level: 1 };
+test("showTitle false emits content untouched (not marker-prefixed)", () => {
+	const b = { type: "none", title: "", contents: ["第一行\n第二行"], level: 1, showTitle: false };
 	const out = textile(stateWith([b]));
 	assert.ok(out.includes("第一行\n第二行"));
 });
 
 test("section child blocks are ordered by default and switch when the section is unordered", () => {
-	const orderedState = stateWith([{ type: "text", title: "sub", contents: [], level: 1 }]);
+	const orderedState = stateWith([{ type: "none", title: "sub", contents: [], level: 1 }]);
 	assert.match(textile(orderedState), /(^|\n)# sub/);
-	const unorderedState = stateWith([{ type: "text", title: "sub", contents: [], level: 1 }]);
+	const unorderedState = stateWith([{ type: "none", title: "sub", contents: [], level: 1 }]);
 	unorderedState.sections[0].unordered = true;
-	assert.doesNotMatch(textile(unorderedState), /(^|\n)# sub/);
+	assert.doesNotMatch(textile(orderedState), /(^|\n)\* sub/);
 	assert.match(textile(unorderedState), /(^|\n)\* sub/);
 });
 
-
-test("collapse block with several contents numbers each pane", () => {
-	const b = { type: "collapse", title: "附錄", contents: ["A", "B"], level: 1 };
-	const out = textile(stateWith([b]));
-	assert.match(out, /{{collapse\(附錄 #1\)/);
-	assert.match(out, /{{collapse\(附錄 #2\)/);
-});
 
 test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	const b = { type: "image", title: "", contents: ["!http://a.png!\nhttp://b.png\n \n!c.png!"], level: 1 };
@@ -212,7 +205,7 @@ test("code spans (%{color:red}..%) inside a shell block are moved outside the co
 
 test("sectionsTextile renders only the given sections and their blocks", () => {
 	const keep = createSection("實作", true, [
-		{ type: "text", title: "子項目", contents: [], level: 1 },
+		{ type: "none", title: "子項目", contents: [], level: 1 },
 	]);
 	const skip = createSection("隱藏", false, [
 		{ type: "implementation", title: "a.c", contents: [], showWorkPath: false, level: 1 },

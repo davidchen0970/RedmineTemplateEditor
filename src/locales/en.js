@@ -82,9 +82,17 @@ export const en = {
 	"block.delText": "Are you sure you want to delete block “{name}”?",
 	"block.more": "More",
 	"block.untitled": "Untitled",
-	"block.type": "Block type",
+	"block.type": "Body",
 	"block.level": "Level",
 	"block.title": "Block title",
+	// the parts that wrap any body
+	"block.showTitle": "Show title line",
+	"block.intro": "Add a lead-in paragraph",
+	"block.outro": "Add a closing paragraph",
+	"block.fold": "Fold it away until the reader opens it",
+	"block.foldBadge": "folded",
+	"block.foldNa": "This body already carries a collapse box, so it cannot be boxed again",
+	"block.narrationHint": "Textile markup; leave empty to skip",
 	"block.addContent": "Add content",
 	"block.content": "Content",
 	"block.contentLabel": "Content",
@@ -129,33 +137,26 @@ export const en = {
 	"fmt.bgLightgreen": "Light-green background",
 	"fmt.clearBg": "Clear background",
 
-	// block type one-liners
+	// body one-liners
 	"blockdesc.implementation": "Working path + multi-language code",
-	"blockdesc.text": "Multi-section Textile content",
-	"blockdesc.plainText": "Untitled plain text",
 	"blockdesc.command": "A terminal command",
 	"blockdesc.diff": "Code diff",
 	"blockdesc.log": "Execution log",
 	"blockdesc.mermaid": "Mermaid flowchart",
 	"blockdesc.image": "Embed an image",
-	"blockdesc.collapse": "A collapsible block",
 	"blockdesc.none": "Prose only, no code body",
 
-	// block types
+	// bodies
 	"blocktype.implementation": "Code",
-	"blocktype.text": "Text",
-	"blocktype.plainText": "Plain Text",
 	"blocktype.command": "Command",
 	"blocktype.diff": "Diff",
 	"blocktype.log": "Log",
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
-	"blocktype.collapse": "Collapse",
 	"blocktype.none": "Text only",
 	"blocktitle.command": "Command",
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
-	"blocktitle.collapse": "Collapse",
 
 	// render status
 	"status.saveDefault": "Auto-saved --",

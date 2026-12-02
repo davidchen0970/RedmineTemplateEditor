@@ -238,7 +238,7 @@ test("createImplementationBlock keeps per-item lang and workPath flags", () => {
 });
 
 test("block builds contents as a string array for non-implementation types", () => {
-	const b = block("collapse", "更多", "detail body");
+	const b = block("log", "更多", "detail body");
 	assert.deepEqual(b.contents, ["detail body"]);
 	assert.equal(b.level, 1);
 });

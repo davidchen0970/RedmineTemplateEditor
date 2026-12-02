@@ -82,9 +82,17 @@ export const zh = {
 	"block.delText": "確定要刪除區塊「{name}」嗎？",
 	"block.more": "更多",
 	"block.untitled": "無標題",
-	"block.type": "區塊類型",
+	"block.type": "主體",
 	"block.level": "所在層級",
 	"block.title": "區塊標題",
+	// the parts that wrap any body
+	"block.showTitle": "顯示標題行",
+	"block.intro": "前面加一段說明",
+	"block.outro": "後面加一段說明",
+	"block.fold": "收合起來，讀者點開才看到",
+	"block.foldBadge": "收合",
+	"block.foldNa": "這個主體本身就帶收合框，不能再包一層",
+	"block.narrationHint": "支援 Textile 語法；留空等於不加",
 	"block.addContent": "新增內容",
 	"block.content": "內容",
 	"block.contentLabel": "內容",
@@ -129,33 +137,26 @@ export const zh = {
 	"fmt.bgLightgreen": "背景淺綠",
 	"fmt.clearBg": "清除背景",
 
-	// block type one-liners
+	// body one-liners
 	"blockdesc.implementation": "工作路徑 + 多語言程式碼",
-	"blockdesc.text": "多段 Textile 內文",
-	"blockdesc.plainText": "無標題純文字",
 	"blockdesc.command": "一段終端機指令",
 	"blockdesc.diff": "程式碼差異對照",
 	"blockdesc.log": "執行日誌 / 記錄",
 	"blockdesc.mermaid": "Mermaid 流程圖",
 	"blockdesc.image": "嵌入一張圖片",
-	"blockdesc.collapse": "可收合的一段內容",
 	"blockdesc.none": "沒有主體，只放一段說明",
 
-	// block types
+	// bodies
 	"blocktype.implementation": "程式碼",
-	"blocktype.text": "內文",
-	"blocktype.plainText": "純文字",
 	"blocktype.command": "終端指令",
 	"blocktype.diff": "程式碼差異",
 	"blocktype.log": "執行日誌",
 	"blocktype.mermaid": "流程圖",
 	"blocktype.image": "圖片",
-	"blocktype.collapse": "收合區塊",
 	"blocktype.none": "只有文字",
 	"blocktitle.command": "執行指令",
 	"blocktitle.log": "執行日誌",
 	"blocktitle.mermaid": "流程圖",
-	"blocktitle.collapse": "收合區段",
 
 	// render status
 	"status.saveDefault": "已自動儲存 --",

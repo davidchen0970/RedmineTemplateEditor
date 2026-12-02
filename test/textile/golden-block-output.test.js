@@ -6,12 +6,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sectionsTextile, textile } from "../../src/textile/generator.js";
 import { block, makeState } from "../../src/core/state.js";
-import { GOLDEN, GOLDEN_CASES, section } from "../_golden_blocks.js";
+import { GOLDEN, GOLDEN_CASES, migrated, section } from "../_golden_blocks.js";
 
-test("golden: every block type renders exactly the pinned Textile", () => {
+test("golden: a stored section renders exactly the pinned Textile", () => {
 	assert.deepEqual(Object.keys(GOLDEN_CASES), Object.keys(GOLDEN), "every case has a golden and vice versa");
 	for (const [name, item] of Object.entries(GOLDEN_CASES)) {
-		assert.equal(sectionsTextile([item]), GOLDEN[name] + "\n", `${name} changed its output`);
+		assert.equal(sectionsTextile([migrated(item)]), GOLDEN[name] + "\n", `${name} changed its output`);
 	}
 });
 

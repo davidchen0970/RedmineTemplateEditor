@@ -1,38 +1,42 @@
 import { escapeHtml } from "../../core/state.js";
 import { t } from "../../i18n.js";
-export const BLOCK_TYPES = ["implementation", "text", "plainText", "command", "diff", "log", "mermaid", "image", "collapse", "none"];
+
+// What a block is filled with. The rest of it — the title line, a lead-in and a closing
+// paragraph, whether the body is folded away — are parts every body can carry, so they are
+// switches here rather than extra entries in this list (see block-view's part rows below).
+export const BLOCK_TYPES = ["implementation", "command", "diff", "log", "mermaid", "image", "none"];
 
 export function label(type) {
 	const map = {
 		implementation: "blocktype.implementation",
-		text: "blocktype.text",
-		plainText: "blocktype.plainText",
 		command: "blocktype.command",
 		diff: "blocktype.diff",
 		log: "blocktype.log",
 		mermaid: "blocktype.mermaid",
 		image: "blocktype.image",
-		collapse: "blocktype.collapse",
 		none: "blocktype.none",
 	};
 	return map[type] ? t(map[type]) : type;
 }
 
-export function titleDisabled(type) {
-	return type === "plainText";
+// A collapse box is closed by the first "}}" it meets, so a body that already ends one — a
+// diagram, or code with its working-path box — cannot be wrapped in a second box. One rule,
+// used by the card, by the add-block dialog, and by the preview limitation test.
+export function canFold(block) {
+	if (block.type === "mermaid") return false;
+	if (block.type === "implementation") return block.showWorkPath === false;
+	return true;
 }
 
 export function defaultTitle(type) {
 	return ({
 		implementation: "api.c",
-		text: "",
-		plainText: "",
 		command: t("blocktitle.command"),
 		diff: "",
 		log: t("blocktitle.log"),
 		mermaid: t("blocktitle.mermaid"),
 		image: "",
-		collapse: t("blocktitle.collapse"),
+		none: "",
 	})[type] ?? "";
 }
 
@@ -75,6 +79,9 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 	const blockLevel = block.level || 1;
 	const blockTitle = escapeHtml(block.title || "");
 	const blockTypeLabel = label(block.type);
+	const intro = escapeHtml(block.intro || "");
+	const outro = escapeHtml(block.outro || "");
+	const foldable = canFold(block);
 	element.innerHTML = `
 		<div class="actions block-actions block-summary">
 			<button class="block-collapse-toggle" type="button" data-block-toggle aria-expanded="${String(open)}">
@@ -84,6 +91,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 					<span class="block-summary-separator" aria-hidden="true">|</span>
 					<span class="block-type-label">${escapeHtml(blockTypeLabel)}</span>
 				</span>
+				${block.fold ? `<span class="block-fold-label">${t("block.foldBadge")}</span>` : ""}
 				${showLevel ? `<span class="block-level-label">L${blockLevel}</span>` : ""}
 			</button>
 			<span>
@@ -97,10 +105,26 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<label class="field">${t("block.type")}<select data-btype>${blockTypeOptions}</select></label>
 			<label class="field block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
-		<label class="field">${t("block.title")}<input data-btitle value="${blockTitle}" ${titleDisabled(block.type) ? "disabled" : ""}></label>
+		<div class="field-header">
+			<span>${t("block.title")}</span>
+			<label class="inline-check"><input type="checkbox" data-b-showtitle ${block.showTitle !== false ? "checked" : ""}>${t("block.showTitle")}</label>
+		</div>
+		<label class="field"><input data-btitle value="${blockTitle}"></label>
+		<details class="block-part" ${intro ? "open" : ""}>
+			<summary class="field-collapse">${t("block.intro")}</summary>
+			<textarea data-b-intro class="content-editor" placeholder="${t("block.narrationHint")}">${intro}</textarea>
+		</details>
 		${implementation}
 		<div data-contents></div>
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
+		<label class="field block-part-switch">
+			<input type="checkbox" data-b-fold ${block.fold ? "checked" : ""} ${foldable ? "" : `disabled title="${escapeHtml(t("block.foldNa"))}"`}>
+			<span>${t("block.fold")}</span>
+		</label>
+		<details class="block-part" ${outro ? "open" : ""}>
+			<summary class="field-collapse">${t("block.outro")}</summary>
+			<textarea data-b-outro class="content-editor" placeholder="${t("block.narrationHint")}">${outro}</textarea>
+		</details>
 		</div>
 	`;
 

@@ -1,6 +1,6 @@
 import { createId, DEFAULT_CODE_LANG } from "../../core/state.js";
 import { ensureBlockContents } from "../../textile/generator.js";
-import { applyDefaults, createBlockElement, renderContents } from "./block-view.js";
+import { applyDefaults, canFold, createBlockElement, renderContents } from "./block-view.js";
 import { getMaxBlockLevel, normalizeBlockLevel } from "./ui-state.js";
 import { slideReorder } from "../motion/card-slide.js";
 import { markEntering, markLeaving } from "../motion/card-stage.js";
@@ -161,7 +161,7 @@ export function createBlockRenderer({
 		const copy = JSON.parse(JSON.stringify(source));
 		copy.id = createId();
 		if (getState().ui?.collapsed?.blocks) delete getState().ui.collapsed.blocks[copy.id];
-		if (copy.type !== "plainText") copy.title = (copy.title || "") + " copy";
+		if (copy.showTitle !== false && copy.type !== "image") copy.title = (copy.title || "") + " copy";
 		section.blocks.splice(index + 1, 0, copy);
 		changed();
 		renderAll();
@@ -173,6 +173,8 @@ export function createBlockRenderer({
 		element.querySelector("[data-btype]").onchange = (event) => {
 			block.type = event.target.value;
 			applyDefaults(block);
+			// Some bodies carry a collapse box of their own and cannot be wrapped in another.
+			if (!canFold(block)) block.fold = false;
 			changed();
 			renderAll({
 				openBlockId: block.id
@@ -180,6 +182,23 @@ export function createBlockRenderer({
 		};
 		element.querySelector("[data-btitle]").oninput = (event) => {
 			block.title = event.target.value;
+			changed();
+		};
+		element.querySelector("[data-b-showtitle]").onchange = (event) => {
+			block.showTitle = event.target.checked;
+			changed();
+		};
+		element.querySelector("[data-b-fold]").onchange = (event) => {
+			block.fold = event.target.checked;
+			changed();
+			renderAll({ openBlockId: block.id });
+		};
+		element.querySelector("[data-b-intro]").oninput = (event) => {
+			block.intro = event.target.value;
+			changed();
+		};
+		element.querySelector("[data-b-outro]").oninput = (event) => {
+			block.outro = event.target.value;
 			changed();
 		};
 		element.querySelector("[data-blevel]").oninput = (event) => {
@@ -198,9 +217,11 @@ export function createBlockRenderer({
 		const showWork = element.querySelector("[data-show-work]");
 		if (showWork) showWork.onchange = (event) => {
 			block.showWorkPath = event.target.checked;
-			const fields = element.querySelector("[data-work-fields]");
-			if (fields) fields.hidden = !event.target.checked;
+			// The working path is itself a collapse box, so bringing it back takes away the
+			// block's own fold — repaint so the switch is not left offering the impossible.
+			if (!canFold(block)) block.fold = false;
 			changed();
+			renderAll({ openBlockId: block.id });
 		};
 		element.querySelectorAll("[data-cont-index]").forEach((input) => input.oninput = (event) => {
 			const index = Number(input.dataset.contIndex);

@@ -238,10 +238,6 @@ function pushNarration(outputLines, text) {
 
 function showsTitleLine(blockData) {
 	if (blockData.showTitle === false) return false;
-	// "plainText" is the saved name of none + showTitle:false. The alias lets a document that
-	// has not been through normalizeState yet (a block the open dialog just made) render the
-	// way it always did; it leaves together with the add-block dialog.
-	if (blockData.type === "plainText") return false;
 	// Image blocks never headed their body, so they never take the switch.
 	return blockData.type !== "image";
 }
@@ -301,8 +297,7 @@ function pushTextBody(outputLines, blockData, contents, unordered) {
 }
 
 function pushBody(outputLines, blockData, unordered) {
-	const title = (blockData.title || "").trim(),
-		contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
+	const contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
 	if (blockData.type === "implementation") {
 		pushImplementationBody(outputLines, blockData, contents);
 		return;
@@ -329,19 +324,6 @@ function pushBody(outputLines, blockData, unordered) {
 	else if (blockData.type === "image")
 		contents.forEach((contentItem) =>
 			toNonEmptyTrimmedLines(contentItem).forEach((imageUrl) => outputLines.push("!" + imageUrl.replace(/^!|!$/g, "") + "!")),
-		);
-	// Legacy: normalizeState reads a saved "collapse" block as none + fold, so this branch
-	// only serves a block the still-open dialog just created; it leaves with the dialog.
-	else if (blockData.type === "collapse")
-		contents.forEach((contentItem, contentIndex) =>
-			outputLines.push(
-				" {{collapse(" +
-					(title || "detail") +
-					(contents.length > 1 ? ` #${contentIndex + 1}` : "") +
-					")",
-				contentItem,
-				"}}",
-			),
 		);
 	else pushTextBody(outputLines, blockData, contents, unordered);
 }

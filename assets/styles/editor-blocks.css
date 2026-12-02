@@ -250,3 +250,51 @@
 .more-items button.danger {
 	color: #dc2626;
 }
+
+/* --- the parts wrapped around a block's body: lead-in / fold / closing --- */
+.block-part {
+	margin: 8px 0;
+	padding: 0 10px;
+	border: 1px dashed var(--line);
+	border-radius: 10px
+}
+.block-part[open] {
+	padding-bottom: 10px;
+	background: var(--panel-2)
+}
+.block-part .field-collapse {
+	margin: 10px 0
+}
+.block-part textarea {
+	width: 100%
+}
+.block-part-switch {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0 0;
+	color: var(--muted);
+	font-size: 12px
+}
+.block-part-switch input {
+	flex: 0 0 auto
+}
+.block-part-switch input:disabled + span {
+	opacity: .55
+}
+.inline-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 400;
+	cursor: pointer
+}
+.block-fold-label {
+	padding: 1px 7px;
+	border: 1px solid var(--primary);
+	border-radius: 999px;
+	color: var(--primary);
+	font-size: 11px
+}
