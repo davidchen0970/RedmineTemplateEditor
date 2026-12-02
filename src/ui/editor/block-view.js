@@ -1,79 +1,87 @@
 import { escapeHtml } from "../../core/state.js";
+import { annotationWords, choiceOf } from "./body-choice.js";
+import { bodyComboField } from "./body-combo.js";
 import { t } from "../../i18n.js";
-export const BLOCK_TYPES = ["implementation", "text", "plainText", "command", "diff", "log", "mermaid", "image", "collapse"];
 
-export function label(type) {
-	const map = {
-		implementation: "blocktype.implementation",
-		text: "blocktype.text",
-		plainText: "blocktype.plainText",
-		command: "blocktype.command",
-		diff: "blocktype.diff",
-		log: "blocktype.log",
-		mermaid: "blocktype.mermaid",
-		image: "blocktype.image",
-		collapse: "blocktype.collapse",
-	};
-	return map[type] ? t(map[type]) : type;
+export function canFold(block) {
+	// A collapse box is closed by the first "}}" it meets, so a body that already ends one — a
+	// diagram, or code whose annotation box will print — cannot be wrapped in a second box.
+	if (block.type === "mermaid") return false;
+	if (block.type === "implementation") return !hasAnnotation(block);
+	return true;
 }
 
-export function titleDisabled(type) {
-	return type === "plainText";
+// Whether this block's annotation box reaches the output: it needs text, and a note saved with the
+// old "do not show" switch stays hidden until its owner clears or re-enables it.
+export function hasAnnotation(block) {
+	if (block.showWorkPath === false) return false;
+	return String(block.workPath || "").trim() !== "";
+}
+
+// The language of a code body's first segment, "" for bodies that have none. The help dialog needs
+// it so the example it generates is the language of the block being asked about.
+export function bodyLang(block) {
+	const first = block.contents?.[0];
+	return typeof first === "object" ? String(first.lang || "") : "";
 }
 
 export function defaultTitle(type) {
 	return ({
 		implementation: "api.c",
-		text: "",
-		plainText: "",
 		command: t("blocktitle.command"),
 		diff: "",
 		log: t("blocktitle.log"),
 		mermaid: t("blocktitle.mermaid"),
 		image: "",
-		collapse: t("blocktitle.collapse"),
+		none: "",
 	})[type] ?? "";
-}
-
-export function applyDefaults(block) {
-	if (block.type === "implementation") {
-		block.title ||= "api.c";
-		block.workPath ||= "(docker)$ pwd";
-		block.workPathTitle ||= t("block.workPath");
-	}
-}
-
-function options(selected) {
-	return BLOCK_TYPES.map((type) => 
-		`<option value="${type}" ${selected === type ? "selected" : ""}>${label(type)}</option>`
-	).join("");
 }
 
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
-	const showWorkChecked = block.showWorkPath !== false ? "checked" : "";
-	const workTitle = escapeHtml(block.workPathTitle || t("block.workPath"));
-	const workPath = escapeHtml(block.workPath || "(docker)$ pwd");
-	const description = escapeHtml(block.description || "");
+	// An empty heading is left empty: the field shows the word the outputer will print in its place,
+	// and only the author can decide to store a heading of their own. Baking the word in here used to
+	// mean a note carried a heading nobody typed, and that the same block printed different headings
+	// before and after its card was painted.
+	const words = annotationWords(block);
+	const workTitle = escapeHtml(block.workPathTitle || "");
+	const workPath = escapeHtml(block.workPath || "");
+	// Notes saved while the switch existed can hold text that is deliberately not printed. Those
+	// keep one visible way back; every other block has no switch, because typing text is what turns
+	// the box on and clearing it is what turns the box off.
+	const legacyHidden = block.showWorkPath === false;
 
+	// The annotation group, disclosed exactly like the two paragraphs around it: closed while there is
+	// nothing to show, open once there is, and named the same as it is in the add-block dialog. It sits
+	// where the Textile prints it — after the lead-in, before the body.
+	// Not a <label> around the group — as a label it swallowed the whole group, so clicking any
+	// caption toggled the checkbox — and no heading repeating the annotation's own title, because
+	// 附記標題 is the field two rows below.
+	// The hide switch only ever appears for a note that recorded showWorkPath:false, and it stays open
+	// for those: text that is deliberately not printed should not also be hidden behind a click.
+	const annotationShown = legacyHidden || String(block.workPath || "").trim() !== "";
 	const implementation = block.type === "implementation" ? `
-		<label class="field">
-			<div class="field-header">
-				<span data-work-label>${workTitle || "work path"}</span>
-				<input id="workPath" type="checkbox" data-show-work ${showWorkChecked}>
-			</div>
-			<div class="work-path-fields" data-work-fields ${block.showWorkPath === false ? "hidden" : ""}>
-				<input data-work-title value="${workTitle}">
-				<textarea data-work>${workPath}</textarea>
-			</div>
-		</label>
-		<label class="field">Description<textarea data-desc>${description}</textarea></label>
+		<details class="block-part" data-work-part ${annotationShown ? "open" : ""}>
+			<summary class="field-collapse">${t("block.moreFields")}</summary>
+			${legacyHidden ? `<label class="field checkbox-field"><input type="checkbox" data-show-work><span>${t(words.showKey)}</span></label>` : ""}
+			<label class="field"><span>${t(words.titleKey)}</span><input data-work-title value="${workTitle}" placeholder="${escapeHtml(t(words.headingKey))}"></label>
+			<label class="field"><span>${t(words.bodyKey)}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
+		</details>
 	` : "";
-	const blockTypeOptions = options(block.type);
+	// Folding is no longer offered: the box it produced is the same kind of box as the annotation's,
+	// and a body can carry one of the two. A note stored with fold set still gets this row, because a
+	// printed collapse box nobody can switch off is not a choice its author made.
+	const foldable = canFold(block);
+	const foldRow = block.fold ? `
+		<label class="field block-part-switch">
+			<input type="checkbox" data-b-fold checked ${foldable ? "" : `title="${escapeHtml(t("block.foldNa"))}"`}>
+			<span>${t("block.fold")}</span>
+		</label>` : "";
 	const blockLevel = block.level || 1;
 	const blockTitle = escapeHtml(block.title || "");
-	const blockTypeLabel = label(block.type);
+	const intro = escapeHtml(block.intro || "");
+	const outro = escapeHtml(block.outro || "");
 	element.innerHTML = `
 		<div class="actions block-actions block-summary">
 			<button class="block-collapse-toggle" type="button" data-block-toggle aria-expanded="${String(open)}">
@@ -81,8 +89,9 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 				<span class="block-summary-title" title="${blockTitle || t("block.untitled")}">${blockTitle || t("block.untitled")}</span>
 				<span class="block-summary-meta">
 					<span class="block-summary-separator" aria-hidden="true">|</span>
-					<span class="block-type-label">${escapeHtml(blockTypeLabel)}</span>
+					<span class="block-type-label">${escapeHtml(choiceOf(block))}</span>
 				</span>
+				${block.fold ? `<span class="block-fold-label">${t("block.foldBadge")}</span>` : ""}
 				${showLevel ? `<span class="block-level-label">L${blockLevel}</span>` : ""}
 			</button>
 			<span>
@@ -92,14 +101,28 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			</span>
 		</div>
 		<div class="block-collapsible" data-block-collapsible>
-		<div class="grid-2">
-			<label class="field">${t("block.type")}<select data-btype>${blockTypeOptions}</select></label>
-			<label class="field block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
+		<label class="field">
+			<span>${t("block.type")}</span>
+			${bodyComboField(choiceOf(block), "data-btype")}
+		</label>
+		<div class="field-header">
+			<span>${t("block.title")}</span>
+			<label class="inline-check"><input type="checkbox" data-b-showtitle ${block.showTitle !== false ? "checked" : ""}>${t("block.showTitle")}</label>
+			<label class="block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
-		<label class="field">${t("block.title")}<input data-btitle value="${blockTitle}" ${titleDisabled(block.type) ? "disabled" : ""}></label>
+		<label class="field"><input data-btitle value="${blockTitle}" placeholder="${escapeHtml(defaultTitle(block.type))}"></label>
+		<details class="block-part" ${intro ? "open" : ""}>
+			<summary class="field-collapse">${t("block.intro")}</summary>
+			<textarea data-b-intro class="content-editor" placeholder="${t("block.narrationHint")}">${intro}</textarea>
+		</details>
 		${implementation}
 		<div data-contents></div>
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
+		${foldRow}
+		<details class="block-part" ${outro ? "open" : ""}>
+			<summary class="field-collapse">${t("block.outro")}</summary>
+			<textarea data-b-outro class="content-editor" placeholder="${t("block.narrationHint")}">${outro}</textarea>
+		</details>
 		</div>
 	`;
 
@@ -131,7 +154,9 @@ export function renderContents(element, block) {
 		item.className = "block block-content";
 		const contentClass = isImpl ? "content-editor-large" : "content-editor";
 		const contentText = isImpl ? escapeHtml(content?.content ?? "") : escapeHtml(content);
-		const langField = isImpl
+		// The first segment's language is the body field above; later segments each keep
+		// their own ("新增內容" exists so one file can hold C and its header side by side).
+		const langField = isImpl && index > 0
 			? `<label class="field content-lang-field">${t("block.lang")}<input data-cont-lang="${index}" value="${escapeHtml(content?.lang || "")}"></label>`
 			: "";
 
@@ -149,7 +174,7 @@ export function renderContents(element, block) {
 				<textarea data-cont-index="${index}" class="${contentClass}">${contentText}</textarea>
 			</label>
 		`;
-		
+
 		root.appendChild(item);
 	});
 }

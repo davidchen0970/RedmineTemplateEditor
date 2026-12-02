@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sectionsTextile, textile } from "../../src/textile/generator.js";
+import { blocksTextile, sectionsTextile, textile } from "../../src/textile/generator.js";
 import {
 	createSection,
 	makeState,
@@ -35,14 +35,20 @@ test("textile emits the enabled section title (h3)", () => {
 
 test("textile emits a mermaid fence", () => {
 	const out = textile(stateWithMermaid());
-	assert.match(out, /{{mermaid/);
+	// One form for every diagram: a Redmine without the macro plugin printed {{mermaid … }} literally,
+	// which is how a flowchart arrived as text.
+	assert.match(out, /<pre><code class="mermaid">/);
+	assert.doesNotMatch(out, /{{mermaid/);
 	assert.match(out, /flowchart LR/);
-	assert.match(out, /\}\}/);
+	// Closes like every other code frame: glued to the last line of the source, which is what textile()
+	// does to </code></pre> and what the PNG exporter has to match.
+	assert.match(out, /A-->B<\/code><\/pre>/);
+	assert.doesNotMatch(out, /\}\}/, "no macro braces are left in the document");
 });
 
 test("textile embeds the classic frontmatter at the head of a mermaid frame", () => {
 	const out = textile(stateWithMermaid());
-	assert.match(out, /{{mermaid\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart LR/);
+	assert.match(out, /<pre><code class="mermaid">\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart LR/);
 });
 
 test("textile prepends classic to a mermaid-language code frame", () => {
@@ -77,12 +83,12 @@ test("textile renders a WIP status with a literal WIP span", () => {
 	assert.match(textile(s), /%\{color:orange\}WIP%/);
 });
 
-test("textile emits an implementation block with title, work path and per-content lang", () => {
+test("textile emits an implementation block with title, annotation and per-content lang", () => {
 	const out = textile(stateWithImplementation());
 	assert.match(out, /# api\.c/);
 	assert.match(out, /<pre><code class="c">/);
 	assert.match(out, /int x;/);
-	assert.match(out, /work path/);
+	assert.match(out, /file path/, "with no caller the outputer uses its own neutral label");
 });
 
 test("textile keeps the relatedRef line", () => {
@@ -142,35 +148,28 @@ test("environment values with list markers and blank lines are cleaned", () => {
 });
 
 test("blockLevel below 1 or fractional is normalised to a real textile heading", () => {
-	const b = { type: "text", title: "t", contents: ["內文"], level: 1.9 };
+	const b = { type: "none", title: "t", contents: ["內文"], level: 1.9 };
 	const out = textile(stateWith([b]));
 	// the `# ` heading marker is produced from the floored level
 	assert.doesNotMatch(out, /undefined/);
 	assert.match(out, /内文|內文/);
 });
 
-test("plainText block at level 1 emits content untouched (not marker-prefixed)", () => {
-	const b = { type: "plainText", title: "", contents: ["第一行\n第二行"], level: 1 };
+test("showTitle false emits content untouched (not marker-prefixed)", () => {
+	const b = { type: "none", title: "", contents: ["第一行\n第二行"], level: 1, showTitle: false };
 	const out = textile(stateWith([b]));
 	assert.ok(out.includes("第一行\n第二行"));
 });
 
 test("section child blocks are ordered by default and switch when the section is unordered", () => {
-	const orderedState = stateWith([{ type: "text", title: "sub", contents: [], level: 1 }]);
+	const orderedState = stateWith([{ type: "none", title: "sub", contents: [], level: 1 }]);
 	assert.match(textile(orderedState), /(^|\n)# sub/);
-	const unorderedState = stateWith([{ type: "text", title: "sub", contents: [], level: 1 }]);
+	const unorderedState = stateWith([{ type: "none", title: "sub", contents: [], level: 1 }]);
 	unorderedState.sections[0].unordered = true;
-	assert.doesNotMatch(textile(unorderedState), /(^|\n)# sub/);
+	assert.doesNotMatch(textile(orderedState), /(^|\n)\* sub/);
 	assert.match(textile(unorderedState), /(^|\n)\* sub/);
 });
 
-
-test("collapse block with several contents numbers each pane", () => {
-	const b = { type: "collapse", title: "附錄", contents: ["A", "B"], level: 1 };
-	const out = textile(stateWith([b]));
-	assert.match(out, /{{collapse\(附錄 #1\)/);
-	assert.match(out, /{{collapse\(附錄 #2\)/);
-});
 
 test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	const b = { type: "image", title: "", contents: ["!http://a.png!\nhttp://b.png\n \n!c.png!"], level: 1 };
@@ -181,10 +180,37 @@ test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	assert.ok(out.includes("!c.png!"));
 });
 
-test("implementation block hides work path when showWorkPath is false", () => {
+// The same rule the editor reads for its field captions: the box holds a path on a patch unit and a
+// remark everywhere else, and the heading must agree with the field that edits it.
+test("a patch unit's heading is the path word and a code unit's is the annotation word", () => {
+	const unit = (lang, extra) => Object.assign({ type: "implementation", title: "a.c", workPath: "src", level: 1, contents: [{ content: "x", lang }] }, extra);
+	const labels = { workPathLabel: "檔案路徑", workPathDiffLabel: "工作路徑" };
+	assert.match(blocksTextile([unit("diff")], undefined, labels), /\{\{collapse\(工作路徑\)/);
+	assert.match(blocksTextile([unit("c")], undefined, labels), /\{\{collapse\(檔案路徑\)/);
+	assert.match(blocksTextile([unit("DIFF")], undefined, labels), /\{\{collapse\(工作路徑\)/, "typed in caps, as people type languages");
+	// No caller, no language: the neutral word for both.
+	assert.match(blocksTextile([unit("diff")]), /\{\{collapse\(file path\)/);
+});
+
+// The heading the outputer invents is the one word that belongs to the reader's language, so the
+// caller says it: a Chinese document gets 檔案路徑, not an English label it never asked for.
+test("the annotation heading comes from the caller when one is given", () => {
+	const out = textile(stateWithImplementation(), { workPathLabel: "檔案路徑" });
+	assert.match(out, /\{\{collapse\(檔案路徑\)/);
+	assert.doesNotMatch(out, /file path/);
+	// A stored heading the user typed still wins over any label.
+	const titled = { type: "implementation", title: "a.c", workPath: "src", workPathTitle: "build dir", contents: [{ content: "x", lang: "c" }], level: 1 };
+	assert.match(textile(stateWith([titled]), { workPathLabel: "檔案路徑" }), /\{\{collapse\(build dir\)/);
+});
+
+test("an empty label falls back to the neutral one rather than an empty heading", () => {
+	assert.match(textile(stateWithImplementation(), { workPathLabel: "   " }), /\{\{collapse\(file path\)/);
+});
+
+test("implementation block prints no annotation box when showWorkPath is false", () => {
 	const b = { type: "implementation", title: "a.c", contents: [{ content: "x", lang: "c" }], showWorkPath: false, level: 1 };
 	const out = textile(stateWith([b]));
-	assert.doesNotMatch(out, /work path/);
+	assert.doesNotMatch(out, /\{\{collapse\(/, "no heading and no box at all");
 	assert.match(out, /<pre><code class="c">/);
 });
 
@@ -212,7 +238,7 @@ test("code spans (%{color:red}..%) inside a shell block are moved outside the co
 
 test("sectionsTextile renders only the given sections and their blocks", () => {
 	const keep = createSection("實作", true, [
-		{ type: "text", title: "子項目", contents: [], level: 1 },
+		{ type: "none", title: "子項目", contents: [], level: 1 },
 	]);
 	const skip = createSection("隱藏", false, [
 		{ type: "implementation", title: "a.c", contents: [], showWorkPath: false, level: 1 },

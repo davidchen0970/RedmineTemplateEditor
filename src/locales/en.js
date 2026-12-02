@@ -77,21 +77,35 @@ export const en = {
 	"block.before": "Insert Block Before",
 	"block.after": "Insert Block After",
 	"block.copy": "Copy Block",
-	"block.workPath": "Working Path",
+	"block.workPath": "Annotation",
+	"block.workPathLabel": "file path",
+	"block.workPathDiff": "working path",
+	"block.workPathTitleDiff": "Working path title",
+	"block.showWorkPathDiff": "Show working path",
 	"block.delete": "Delete Block",
 	"block.delText": "Are you sure you want to delete block “{name}”?",
 	"block.more": "More",
+	// the add-block dialog's collapsible group; block.more is the card's menu button, and the
+	// two are different things that used to share one word
+	"block.moreFields": "Collapsible items",
 	"block.untitled": "Untitled",
-	"block.type": "Block type",
+	"block.type": "Body / language",
 	"block.level": "Level",
 	"block.title": "Block title",
+	// the parts that wrap any body
+	"block.showTitle": "Show title",
+	"block.intro": "Add a lead-in paragraph",
+	"block.outro": "Add a closing paragraph",
+	"block.fold": "Collapse this block",
+	"block.foldBadge": "folded",
+	"block.foldNa": "This body already carries a collapse box, so it cannot be boxed again",
+	"block.narrationHint": "Textile markup; leave empty to skip",
 	"block.addContent": "Add content",
 	"block.content": "Content",
 	"block.contentLabel": "Content",
 	"block.lang": "Language",
-	"block.workPathTitle": "Working Path Title",
-	"block.showWorkPath": "Show working path",
-	"block.titleUnavailable": "Title unavailable",
+	"block.workPathTitle": "Annotation title",
+	"block.showWorkPath": "Show annotation",
 	"block.imageUrl": "Image URL",
 	"block.diffFile": "Upload diff / patch",
 	"block.diffFallback": "or paste content directly",
@@ -129,31 +143,52 @@ export const en = {
 	"fmt.bgLightgreen": "Light-green background",
 	"fmt.clearBg": "Clear background",
 
-	// block type one-liners
-	"blockdesc.implementation": "Working path + multi-language code",
-	"blockdesc.text": "Multi-section Textile content",
-	"blockdesc.plainText": "Untitled plain text",
-	"blockdesc.command": "A terminal command",
-	"blockdesc.diff": "Code diff",
-	"blockdesc.log": "Execution log",
-	"blockdesc.mermaid": "Mermaid flowchart",
-	"blockdesc.image": "Embed an image",
-	"blockdesc.collapse": "A collapsible block",
-
-	// block types
-	"blocktype.implementation": "Code",
-	"blocktype.text": "Text",
-	"blocktype.plainText": "Plain Text",
-	"blocktype.command": "Command",
-	"blocktype.diff": "Diff",
-	"blocktype.log": "Log",
+	// the three bodies that are not a language; code bodies are named by their language,
+	// which the picker types directly, so they need no label here
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
-	"blocktype.collapse": "Collapse",
+	"blocktype.none": "Text only",
+	// names for the bodies the picker does NOT spell out (a code body is called by its language):
+	// the help dialog's heading and its body switcher use these
+	"blocktype.implementation": "Code",
+	"blocktype.command": "Terminal command",
+	"blocktype.diff": "Code diff",
+	"blocktype.log": "Run log",
 	"blocktitle.command": "Command",
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
-	"blocktitle.collapse": "Collapse",
+
+	// the body picker's list: group headings, and a one-line note on the entries whose
+	// wording does not already say what they output (a language needs no note — its code
+	// box is what it says on the tin)
+	"bodysuggest.groupBody": "Body",
+	"bodysuggest.groupLang": "Language",
+	"bodysuggest.none": "Prose, no code box",
+	"bodysuggest.image": "Emits !filename!",
+	"bodysuggest.mermaid": "Mermaid, drawn in the preview",
+	"bodysuggest.shell": "A terminal command box",
+	"bodysuggest.diff": "Diff box, patch upload",
+	"bodysuggest.log": "A run-log box",
+	"bodysuggest.useWord": "Use \"{word}\" as the language",
+	"bodysuggest.openList": "List bodies and languages",
+
+	// the "?" beside the body/language field (the copy itself lives in src/content/block-help-*.js)
+	"blockhelp.open": "How does “{type}” work?",
+	"blockhelp.heading": "Using “{type}”",
+	// used when the field holds a language rather than a body name, so the heading does not leave
+	// the reader wondering whether python is yet another body
+	"blockhelp.headingBody": "Using “{word}” (the {body} body)",
+	"blockhelp.bodies": "Read about another body",
+	"blockhelp.partsNote": "Every body has the same three parts: Show title, a lead-in paragraph and a closing paragraph. A part left empty adds no line to the output. Folding a whole block is no longer offered.",
+	"blockhelp.why": "What belongs here",
+	"blockhelp.fields": "How to fill each field",
+	"blockhelp.output": "What it outputs",
+	"blockhelp.tips": "Good to know",
+	"blockhelp.outputSource": "The Textile behind it",
+	"blockhelp.mermaidNote": "A diagram is drawn by the chart library, which help does not load: this is its source, and the document preview draws it.",
+	"blockhelp.copySample": "Copy example",
+	"blockhelp.copied": "Example Textile copied",
+	"blockhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
 
 	// render status
 	"status.saveDefault": "Auto-saved --",
@@ -218,6 +253,7 @@ export const en = {
 	// preview / image replace
 	"preview.empty": "Nothing to preview yet",
 	"image.loadFailTitle": "Image failed to load; click to re-pick an image",
+	"image.pickHint": "click to select preview image",
 	// export toast
 	"toast.exportCopied": "Textile copied, and a JSON file was also saved",
 	// mermaid export / output stats

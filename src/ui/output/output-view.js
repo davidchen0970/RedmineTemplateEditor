@@ -1,4 +1,5 @@
 import { textile } from "../../textile/generator.js";
+import { textileOptions } from "../../textile/output-options.js";
 import { textileToPreviewHtml } from "../../textile/preview.js";
 import { exportMermaidPng } from "./mermaid-export.js";
 import { onPreviewReRender } from "../editor/preview-scroll-burst.js";
@@ -6,7 +7,7 @@ import { dismissOnBackdrop } from "../dialogs/dismiss-on-backdrop.js";
 import { t } from "../../i18n.js";
 
 export function renderOutput(state, view) {
-	const raw = textile(state);
+	const raw = textile(state, textileOptions());
 	const output = document.getElementById("out");
 	const preview = document.getElementById("preview");
 	output.value = view === "json" ? JSON.stringify(state, null, 2) : raw;

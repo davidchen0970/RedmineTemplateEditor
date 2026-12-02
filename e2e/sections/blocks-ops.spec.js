@@ -1,14 +1,19 @@
 import { test, expect } from "@playwright/test";
+import { cardBodyInput, typeBody } from "../body-picker.js";
 
 // Block-level operations (up/down move, type switch, add-content), each grounded
 // in src/ui/editor/block-renderer.js:
 //   [data-bup]/[data-bdown] -> move() (block-renderer.js:140-141), which does
 //        slideReorder() then renderAll(); the reorder lands in #out, so assert
 //        order via toHaveValue(RegExp) whose retries absorb the animation.
-//   [data-btype]             -> onchange (block-renderer.js:122-129):
-//        block.type=value; applyDefaults(block); changed(); renderAll({openBlockId}).
-//        Switching to implementation re-renders block-view.js:58-70 so the
-//        work-path field ([data-work-fields]) appears again.
+//   [data-btype]             -> onchange (block-renderer.js): applyChoice(block, value) then
+//        changed(); the card is rebuilt only when the choice actually changed the block.
+//        applyDefaults() used to sit between those two and write the interface's label into the
+//        annotation's heading, which is why painting a card could change #out; it is gone, and
+//        block-parts-card.test.js pins that rendering writes nothing.
+//        Switching back to a language re-renders the card so the annotation group
+//        ([data-work-part]) appears again, empty.
+//   [data-work-part]         -> the annotation disclosure on the card, closed while it holds nothing
 //   [data-add-content]       -> onclick (block-renderer.js:142-146) pushes one
 //        more content slot; fill the new [data-cont-index=N] textarea
 //        (block-view.js:146) so generator.js:209-217 echoes a second <pre>.
@@ -53,25 +58,33 @@ test("block move up/down swaps block order in the section", async ({ page }) => 
 	});
 });
 
-test("switching block type to implementation re-applies defaults and work path", async ({ page }) => {
+// The code body owns the annotation, the prose body does not: switching away removes the group,
+// switching back brings it empty — an annotation nobody typed must not reach the output, which is
+// what the placeholder path used to do here.
+test("switching the body re-applies the code defaults and brings an empty annotation back", async ({ page }) => {
 	await test.step("open the editor and seed one block in an enabled section", async () => {
 		await page.goto("/");
 		await seedBlock(page, page.locator("#sections .section").first(), { content: "int x;" });
 		await enableFirstSection(page);
 	});
 	const block = page.locator("#sections [data-block]").first();
-	await test.step("switch away to text: work-path field disappears", async () => {
-		await block.locator("[data-btype]").selectOption("text");
-		// implementation-only field (block-view.js:58-70) is not re-rendered for text.
-		await expect(block.locator("[data-work]")).toHaveCount(0);
+	await test.step("switch to the prose body: the annotation group disappears", async () => {
+		await typeBody(cardBodyInput(block), "只有文字");
+		await expect(page.locator("#sections [data-block]").first().locator("[data-work]")).toHaveCount(0);
 	});
-	await test.step("switch back to implementation: work path field reappears", async () => {
-		await block.locator("[data-btype]").selectOption("implementation");
-		await expect(block.locator("[data-work-fields]")).toBeVisible();
+	await test.step("switch back to a language: the annotation is there again, and empty", async () => {
+		await typeBody(cardBodyInput(page.locator("#sections [data-block]").first()), "c");
+		await expect(page.locator("#sections [data-block]").first().locator("[data-work]")).toHaveValue("");
 	});
-	await test.step("applyDefaults + renderAll put the work path into #out", async () => {
-		// "{{collapse(work path)" … "(docker)$ pwd" (generator.js:197-207).
-		await expect(page.locator("#out")).toHaveValue(/\(docker\)\$ pwd/);
+	await test.step("an empty annotation prints no box, typed text prints one", async () => {
+		await expect(page.locator("#out")).toHaveValue(/<pre><code class="c">\nint x;/);
+		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(/);
+		const card = page.locator("#sections [data-block]").first();
+		const group = card.locator("[data-work-part]");
+		if (!(await group.evaluate((el) => el.open))) await group.locator("summary").click();
+		const annotation = card.locator("[data-work]");
+		await annotation.fill("/home/work/build");
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
 	});
 });
 

@@ -22,26 +22,32 @@ export function block(type, title, content = "") {
 	};
 }
 
+// An empty workPath means the block has no annotation, so the defaults hold nothing: a block made
+// by a caller that passes no annotation prints no box. workPathTitle is likewise left to the
+// caller — the generator falls back to its own literal for notes saved before that was true.
 export function createImplementationBlock(
 	title = "api.c",
-	workPath = "(docker)$ pwd",
+	workPath = "",
 	lang = DEFAULT_CODE_LANG,
 	content = "",
 	description = "",
-	workPathTitle = "work path",
+	workPathTitle = "",
 	showWorkPath = true,
 ) {
-	return {
+	const unit = {
 		id: createId(),
 		type: "implementation",
 		title,
 		workPath,
 		workPathTitle,
-		showWorkPath,
 		description,
 		contents: content ? [{ content, lang }] : [{ content: "", lang }],
 		level: 1,
 	};
+	// Only a hidden annotation needs recording: an annotation prints unless a saved note says it
+	// must not, so a block made from now on carries no field the editor has no control for.
+	if (showWorkPath === false) unit.showWorkPath = false;
+	return unit;
 }
 
 export function createSection(title, enabled, blocks = [], description = "") {
@@ -184,6 +190,27 @@ function migrateImplementationBlock(block) {
 	delete block.codeLang;
 }
 
+// A block is four parts around a body: title line, lead-in (`intro`), body (`type`), closing
+// (`outro`), plus `fold` for a Redmine collapse box. Older documents stored two of those
+// parts as if they were bodies — text vs plainText only differed in "does the title line
+// show", and collapse was just a body in a box — so they are read back as parts.
+function migrateBlockParts(block) {
+	if (block.type === "text") block.type = "none";
+	else if (block.type === "plainText") {
+		block.type = "none";
+		block.showTitle = false;
+	} else if (block.type === "collapse") {
+		block.type = "none";
+		block.showTitle = false;
+		block.fold = true;
+	}
+	block.showTitle = block.showTitle !== false;
+	block.fold = Boolean(block.fold);
+	block.intro = String(block.intro ?? "");
+	block.outro = String(block.outro ?? "");
+	if (block.type === "implementation") migrateImplementationBlock(block);
+}
+
 export function normalizeState(state) {
 	if (!state) return state;
 	state.environment = normalizeEnvironment(state.environment);
@@ -200,7 +227,7 @@ export function normalizeState(state) {
 			const maxLevel = index > 0 ? previousLevel + 1 : 1;
 			const rawLevel = Number(block.level || 1);
 			block.level = Math.max(1, Math.min(Number.isFinite(rawLevel) ? Math.floor(rawLevel) : 1, maxLevel));
-			if (block.type === "implementation") migrateImplementationBlock(block);
+			migrateBlockParts(block);
 		});
 	});
 	return state;

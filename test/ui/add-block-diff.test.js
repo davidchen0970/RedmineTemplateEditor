@@ -16,5 +16,10 @@ test("buildDiffUnits turns each selected patch file into an implementation block
 	assert.equal(units[0].level, 2);
 	assert.equal(units[0].contents[0].lang, "diff");
 	assert.equal(units[0].contents[0].content, "diff src");
+	// The collapsed frame keeps its generic heading: the path is what the block *is*, and repeating it
+	// above the directory it is in reads as the same line twice. Asked for and then given back on
+	// 2026-12-02, so it is pinned here rather than rediscovered.
+	assert.equal(units[0].workPathTitle, "");
 	assert.equal(units[1].workPath, ".");
+	assert.equal(units[1].workPathTitle, "");
 });

@@ -1,4 +1,5 @@
 import { textile } from "../textile/generator.js";
+import { textileOptions } from "../textile/output-options.js";
 import { exportMermaidPng } from "../ui/output/mermaid-export.js";
 import { t } from "../i18n.js";
 
@@ -23,18 +24,27 @@ export function screenshotPngName(index, names, now = () => new Date()) {
 	return name;
 }
 
-// Replace every "{{mermaid ... }}" block in the generated textile with "!name!",
-// one name per block in order. Leaves everything outside mermaid untouched.
+// The two spellings a diagram arrives in: the code frame the outputer writes, and the {{mermaid macro
+// it used to write -- still accepted so a note whose text carries one cannot leave a screenshot behind
+// with its block intact (exportMermaidAndCopy pairs hosts to blocks by order, so an unswapped block
+// would shift every later name by one).
+const MERMAID_OPENS = new Set(["{{mermaid", '<pre><code class="mermaid">']);
+
+// Replace every diagram block in the generated textile with "!name!", one name per block in order.
+// Leaves everything outside a diagram untouched.
 export function replaceMermaidBlocks(textileText, fileNames) {
 	const lines = String(textileText || "").split("\n");
 	const names = [...fileNames];
 	const out = [];
 	let inMermaid = false;
+	let macroForm = false;
 	let pendingName = "";
 	for (const line of lines) {
 		const trimmed = line.trim();
 		if (!inMermaid) {
-			if (trimmed === "{{mermaid") {
+			if (MERMAID_OPENS.has(trimmed)) {
+				inMermaid = true;
+				macroForm = trimmed === "{{mermaid";
 				inMermaid = true;
 				pendingName = names.shift() ?? "";
 				continue;
@@ -42,9 +52,17 @@ export function replaceMermaidBlocks(textileText, fileNames) {
 			out.push(line);
 			continue;
 		}
-		if (trimmed === "}}" || trimmed.endsWith("}}")) {
+		// The macro closes with "}}"; the frame closes with its own </code></pre> -- which the outputer
+		// glues onto the last line of the diagram (applyPreCodeWorkarounds), so "ends with" is the real
+		// case, not the tidy one. It only counts while inside a frame: every other code block ends with
+		// the same tag and has to pass through untouched.
+		const closed = macroForm
+			? trimmed === "}}" || trimmed.endsWith("}}")
+			: trimmed === "</code></pre>" || trimmed.endsWith("</code></pre>");
+		if (closed) {
 			out.push(`!${pendingName}!`);
 			inMermaid = false;
+			continue;
 		}
 	}
 	if (inMermaid) out.push(`!${pendingName}!`);
@@ -59,7 +77,7 @@ export function setupKeyboardShortcuts({ getState, renderer, setExportStatus }) 
 		event.preventDefault();
 		try {
 			if (event.code === "KeyC") {
-				await navigator.clipboard.writeText(textile(getState()));
+				await navigator.clipboard.writeText(textile(getState(), textileOptions()));
 				renderer.toast(t("toast.copied"));
 			} else if (event.code === "KeyJ") {
 				await navigator.clipboard.writeText(JSON.stringify(getState(), null, 2));
@@ -85,7 +103,7 @@ async function exportMermaidAndCopy(state) {
 		names.push(name);
 		await exportMermaidPng(svg, name);
 	}
-	let text = textile(state);
+	let text = textile(state, textileOptions());
 	if (names.length) text = replaceMermaidBlocks(text, names);
 	await navigator.clipboard.writeText(text);
 }

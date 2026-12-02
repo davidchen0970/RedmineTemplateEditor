@@ -20,12 +20,18 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 ### `src/textile/` — Redmine Textile output & preview (may depend on core)
 
 - `src/textile/generator.js`: Redmine Textile output generation and code-block normalization.
+- `src/textile/output-options.js`: `textileOptions()`, the words the outputer is allowed to invent (the annotation box's heading, in both its spellings) in the language the app is showing. Every call site in `src/app/` and `src/ui/` passes it into `textile()` / `sectionsTextile()` / `blocksTextile()`, which is what keeps `i18n.js` out of `generator.js`.
 - `src/textile/preview.js`: Textile-to-HTML preview parsing and inline rendering.
 - `src/textile/preview-inline.js` / `preview-style.js`: inline/token rendering and CSS-style sanitization.
 
 ### `src/ui/` — DOM rendering and browser controls (may depend on core and Textile)
 
 - `src/ui/editor/…`: editor controls and DOM rendering; `renderer.js` here is a small facade.
+- `src/ui/editor/body-choice.js`: the one mapping between the body/language the user types (`c`, `shell`, `dts`, 「只有文字」…) and the stored `type` + first-segment language. Pure data, so the round trip every stored block must survive is unit-tested without a DOM.
+- `src/content/…`: prose, not UI chrome — the per-body articles behind the body picker's `?` (`block-help-zh.js` / `block-help-en.js`) and the sample block each article demonstrates with (`block-samples.js`). They stay out of the `t()` dictionaries whose key parity the locale test guards, but they reference fields *by dictionary key*, so renaming a button cannot leave the articles describing a label that no longer exists.
+- `src/ui/dialogs/block-help-dialog.js`: renders one of those articles and generates its example through `blocksTextile()`, so "what it outputs" is the outputer's real answer rather than a hand-copied snippet.
+- `src/ui/editor/body-combo.js`: the free-text field's suggestion list (bodies and languages, with a one-line note on the entries whose name does not say what they emit). Deliberately not a `<datalist>`: the browser positions that popup itself, and filters it by the value already in the field.
+- `src/ui/dom/anchored-popup.js`: the shared placement for popups mounted outside their owner (re-anchor on scroll, flip above when the viewport edge is close, clamp horizontally, and mount inside the `<dialog>` that hosts the anchor — a modal dialog paints over anything outside it).
 - `src/ui/dialogs/…`: block picker, new-doc dialog, image-replace picker.
 - `src/ui/motion/…`: card slide / stage DOM animations (`card-slide.js`, `card-stage.js`, `timing.js`).
 - `src/ui/io/…`: file download (`download.js`) and file/image read (`read.js`).

@@ -1,25 +1,32 @@
 import { block, createImplementationBlock, DEFAULT_CODE_LANG } from "../../core/state.js";
-import { BLOCK_TYPES, defaultTitle, label } from "../editor/block-view.js";
+import { applyChoice, bodyName, parseChoice } from "../editor/body-choice.js";
+import { attachBodyCombo, bodyComboField, closeBodyCombo, labelHelpButton } from "../editor/body-combo.js";
+import { openBlockHelp } from "./block-help-dialog.js";
+import { defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { blockCard } from "../dom/card.js";
-import { splitPatch } from "../../app/import-actions.js";
+import { patchItemPath, splitPatch } from "../../app/import-actions.js";
 import { applyStaticText, t } from "../../i18n.js";
 
+// The collapsible group. Description is gone from the editor: the paragraph it produced sits
+// between the annotation box and the code, which is what 前面加一段說明 is for — and a field nobody
+// sees is worse than a field nobody has. The generator still emits `description` for notes saved
+// while it existed (see the byte-compatibility pin), so no stored text disappears.
+// "Show annotation" is gone with it: leaving the field empty is what means "no annotation" now.
 const IMPL_EXTRAS = [
-	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "work path" },
-	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "(docker)$ pwd" },
-	{ n: "description", label: "Description", kind: "textarea", def: "" },
-	{ n: "showWorkPath", label: "block.showWorkPath", kind: "checkbox", def: true },
+	// The placeholder is the word the outputer prints when the field is left empty, so the reader sees
+	// what empty means instead of typing a heading to find out.
+	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "", ph: "block.workPathLabel" },
+	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "" },
 ];
 
-// Per type: `main` fields render fully, `extra` folds behind a "block.more" collapsible.
+// Per body: `main` fields render fully, `extra` folds behind a "block.more" collapsible. A
+// code body has no language field of its own — the body picker IS the first segment's
+// language, and only later segments (added with "新增內容") carry one each.
 const TYPE_FIELDS = {
 	implementation: {
-		main: [
-			{ n: "lang", label: "block.lang", kind: "text", def: DEFAULT_CODE_LANG },
-			{ n: "content", label: "block.content", kind: "textarea", def: "" },
-		],
+		main: [{ n: "content", label: "block.content", kind: "textarea", def: "" }],
 		extra: IMPL_EXTRAS,
 	},
 	image: {
@@ -40,17 +47,9 @@ const DEFAULT_FIELDS = {
 	extra: [],
 };
 
-const DESCRIPTIONS = {
-	implementation: "blockdesc.implementation",
-	text: "blockdesc.text",
-	plainText: "blockdesc.plainText",
-	command: "blockdesc.command",
-	diff: "blockdesc.diff",
-	log: "blockdesc.log",
-	mermaid: "blockdesc.mermaid",
-	image: "blockdesc.image",
-	collapse: "blockdesc.collapse",
-};
+// What the picker holds when the dialog opens. Not "shell": that word resolves to the
+// command body, and the default block has always been a code unit.
+const DEFAULT_CHOICE = "c";
 
 function fieldsFor(type) {
 	return TYPE_FIELDS[type] || DEFAULT_FIELDS;
@@ -59,8 +58,12 @@ function fieldsFor(type) {
 export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	let pendingSectionId = null;
 	let pendingIndex;
-	let selectedType = "implementation";
+	let selectedChoice = DEFAULT_CHOICE;
 	let pendingDiffFiles = [];
+
+	function selectedType() {
+		return (parseChoice(selectedChoice) || { type: "implementation" }).type;
+	}
 
 	function insertionIndex(section) {
 		if (typeof pendingIndex !== "number") return section.blocks.length;
@@ -69,7 +72,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 
 	function makeField(field) {
 		const wrapper = document.createElement("label");
-		wrapper.className = "field";
+		// .field alone would give a checkbox display:block; width:100% (forms-components.css:14),
+		// which is what made the switch float on a row of its own, far from the words it belongs to.
+		wrapper.className = field.kind === "checkbox" ? "field checkbox-field" : "field";
 		const caption = document.createElement("span");
 		caption.textContent = t(field.label);
 		const control = document.createElement(field.kind === "textarea" ? "textarea" : "input");
@@ -83,6 +88,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			control.type = "text";
 		}
 		if (field.kind !== "checkbox" && field.kind !== "file") control.value = field.def || "";
+		if (field.ph) control.placeholder = t(field.ph);
 		if (field.kind === "textarea") control.className = "content-editor";
 		control.setAttribute("data-ab", field.n);
 		wrapper.appendChild(caption);
@@ -97,13 +103,27 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		return control.value.trim();
 	}
 
+	// The parts that wrap any body. Text areas are read untrimmed: a paragraph's own line
+	// breaks are part of what the user wrote.
+	function readParts(dialog) {
+		return {
+			showTitle: dialog.querySelector("#abShowTitle").checked,
+			intro: dialog.querySelector("#abIntro").value,
+			outro: dialog.querySelector("#abOutro").value,
+		};
+	}
+
+	function resetParts(dialog) {
+		dialog.querySelector("#abShowTitle").checked = true;
+		dialog.querySelector("#abIntro").value = "";
+		dialog.querySelector("#abOutro").value = "";
+		dialog.querySelector("#abIntroWrap").open = false;
+		dialog.querySelector("#abOutroWrap").open = false;
+		dialog.querySelector("#abExtraWrap").open = false;
+	}
+
 	function renderFields(dialog) {
-		const fields = fieldsFor(selectedType);
-		const title = dialog.querySelector("#abTitle");
-		const isPlain = selectedType === "plainText";
-		title.disabled = isPlain;
-		title.placeholder = isPlain ? t("block.titleUnavailable") : "";
-		title.value = isPlain ? "" : defaultTitle(selectedType);
+		const fields = fieldsFor(selectedType());
 
 		const mainRoot = dialog.querySelector("#abMain");
 		mainRoot.replaceChildren();
@@ -114,6 +134,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		extraRoot.replaceChildren();
 		extraWrap.hidden = fields.extra.length === 0;
 		for (const field of fields.extra) extraRoot.appendChild(makeField(field));
+
+		// renderFields runs on open, on a locale change and on every body change, which is exactly
+		// when the ? needs re-naming.
+		labelHelpButton(dialog.querySelector("[data-body-help]"), dialog.querySelector("#abBody").value.trim() || bodyName(selectedType()));
 
 		const fileInput = dialog.querySelector('[data-ab="diffFile"]');
 		if (fileInput) {
@@ -132,17 +156,38 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		renderDiffPreview(dialog);
 	}
 
+	// The picker drives the fields and the title hint. Only on
+	// change: the control is free text, and repainting while someone types "dts" would throw
+	// away their caret mid-word.
+	function applyBodyChoice(dialog) {
+		const input = dialog.querySelector("#abBody");
+		const next = input.value.trim().toLowerCase();
+		// Committing the word that is already chosen changes nothing, and rebuilding the fields
+		// around them throws away what was typed into them. Browsers fire change on blur even when
+		// the value only moved because a pick in the list set it, so this happens on the normal
+		// path, not only by accident.
+		if (next === selectedChoice.trim().toLowerCase()) return;
+		selectedChoice = input.value;
+		const type = selectedType();
+		const title = dialog.querySelector("#abTitle");
+		// A body's usual name is a hint, not an answer: filling the field threw away whatever was
+		// typed the moment someone corrected "c" to "cpp".
+		title.placeholder = defaultTitle(type);
+		input.value = type === "implementation" ? selectedChoice.trim().toLowerCase() : input.value;
+		renderFields(dialog);
+	}
+
 	function renderDiffPreview(dialog) {
 		const root = dialog.querySelector("#abDiffPreview");
 		if (!root) return;
-		const show = selectedType === "diff" && pendingDiffFiles.length > 0;
+		const show = selectedType() === "diff" && pendingDiffFiles.length > 0;
 		root.hidden = !show;
 		if (!show) { root.replaceChildren(); return; }
 		root.replaceChildren();
 		for (const item of pendingDiffFiles) {
 			const row = document.createElement("div");
 			row.className = "note" + (item.selected ? "" : " nd-unused");
-			row.dataset.abDiff = item.folder === "." ? item.name : `${item.folder}/${item.name}`;
+			row.dataset.abDiff = patchItemPath(item);
 			const pick = document.createElement("label");
 			pick.className = "pick";
 			const box = document.createElement("input");
@@ -158,31 +203,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			pick.append(box, path);
 			const body = document.createElement("div");
 			body.className = "diff-body";
-			body.textContent = item.folder === "." ? item.name : `${item.folder}/${item.name}`;
+			body.textContent = patchItemPath(item);
 			body.title = item.content;
 			row.append(pick, body);
 			root.appendChild(row);
-		}
-	}
-
-	function renderTypeCards(typeRoot, dialog) {
-		typeRoot.replaceChildren();
-		for (const type of BLOCK_TYPES) {
-			const card = document.createElement("div");
-			card.className = "card" + (type === selectedType ? " active" : "");
-			card.dataset.abType = type;
-			const strong = document.createElement("strong");
-			strong.textContent = label(type);
-			const caption = document.createElement("span");
-			caption.textContent = DESCRIPTIONS[type] ? t(DESCRIPTIONS[type]) : "";
-			card.appendChild(strong);
-			card.appendChild(caption);
-			card.onclick = () => {
-				selectedType = type;
-				renderFields(dialog);
-				renderTypeCards(typeRoot, dialog);
-			};
-			typeRoot.appendChild(card);
 		}
 	}
 
@@ -190,12 +214,15 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		if (type === "implementation") {
 			return createImplementationBlock(
 				title,
-				reads(dialog, "workPath") || "(docker)$ pwd",
+				// an empty annotation means no box, so no placeholder path is invented here
+				reads(dialog, "workPath") || "",
 				reads(dialog, "lang") || DEFAULT_CODE_LANG,
 				reads(dialog, "content") || "",
-				reads(dialog, "description") || "",
-				reads(dialog, "workPathTitle") || "work path",
-				reads(dialog, "showWorkPath") !== false,
+				"", // description: no longer editable here — see IMPL_EXTRAS
+				// Stored only when the author typed it. Anything written here instead of leaving it
+				// empty is a heading the note carries forever, and the word would come from whichever
+				// language the interface happened to be in at the moment the block was added.
+				reads(dialog, "workPathTitle"),
 			);
 		}
 		return block(type, title, reads(dialog, "content") || "");
@@ -207,20 +234,37 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog = document.createElement("dialog");
 		dialog.id = "abDialog";
 		dialog.className = "add-block-dialog";
+		// The questions, in the order the parts come out in the Textile: what fills the block,
+		// whether it is headed, what leads into it and what closes it. Folding is not asked here any
+		// more — see the card's fold switch for why a stored fold still has one.
 		dialog.innerHTML = `
 			<form method="dialog" id="abForm">
 				<div class="dialog-head" data-i18n="section.addBlock"></div>
 				<div class="dialog-body">
-					<div class="section-label" data-i18n="block.type"></div>
-					<div class="template-list" id="abTypes"></div>
-					<label class="field" id="abTitleWrap"><span data-i18n="block.title"></span><input id="abTitle" type="text"></label>
-					<div id="abMain"></div>
-					<div id="abDiffPreview" hidden></div>
-					<details id="abExtraWrap">
-						<summary class="field-collapse" data-i18n="block.more"></summary>
+					<label class="field">
+						<span data-i18n="block.type"></span>
+						${bodyComboField(DEFAULT_CHOICE, 'id="abBody"')}
+					</label>
+					<div class="field-header">
+						<span data-i18n="block.title"></span>
+						<label class="inline-check"><input type="checkbox" id="abShowTitle" checked><span data-i18n="block.showTitle"></span></label>
+						<label class="block-level-field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
+					</div>
+					<label class="field"><input id="abTitle" type="text"></label>
+					<details class="block-part" id="abIntroWrap">
+						<summary class="field-collapse" data-i18n="block.intro"></summary>
+						<textarea id="abIntro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
+					</details>
+					<details class="block-part" id="abExtraWrap">
+						<summary class="field-collapse" data-i18n="block.moreFields"></summary>
 						<div id="abExtra"></div>
 					</details>
-					<label class="field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
+					<div id="abMain"></div>
+					<div id="abDiffPreview" hidden></div>
+					<details class="block-part" id="abOutroWrap">
+						<summary class="field-collapse" data-i18n="block.outro"></summary>
+						<textarea id="abOutro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
+					</details>
 				</div>
 				<div class="dialog-actions">
 					<button type="button" id="abCancel" data-i18n="cancel"></button>
@@ -228,15 +272,25 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				</div>
 			</form>`;
 		document.body.appendChild(dialog);
+		// The list hangs off this dialog rather than the page (see anchored-popup.js: a modal
+		// dialog paints over everything outside it), so closing the dialog has to close the list
+		// with it — otherwise it stays "open" on a hidden field and the next ▾ click only wastes
+		// itself closing something already out of sight.
+		attachBodyCombo(dialog.querySelector("#abBody"), dialog.querySelector(".combo-toggle"));
+		dialog.addEventListener("close", closeBodyCombo);
+		// The ? explains the body currently in the field, so asking about "c" and asking about
+		// 「只有文字」 are visibly two different questions.
+		dialog.querySelector("[data-body-help]").onclick = (event) => {
+			const field = dialog.querySelector("#abBody");
+			openBlockHelp(selectedType(), { word: field.value.trim(), trigger: event.currentTarget });
+		};
 		// Keep a live dialog localised even if the language is toggled while it is open.
 		document.addEventListener("i18n:change", () => {
 			if (!dialog.open) return;
 			applyStaticText(dialog);
-			renderTypeCards(dialog.querySelector("#abTypes"), dialog);
 			renderFields(dialog);
 		});
-		const typeRoot = dialog.querySelector("#abTypes");
-		selectedType = "implementation";
+		dialog.querySelector("#abBody").onchange = () => applyBodyChoice(dialog);
 		dialog.querySelector("#abCancel").onclick = () => {
 			pendingSectionId = null;
 			dialog.close();
@@ -248,15 +302,24 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog.querySelector("#abForm").onsubmit = (event) => {
 			event.preventDefault();
 			if (!pendingSectionId) return;
-			const type = selectedType;
-			const title = dialog.querySelector("#abTitle").value || defaultTitle(type);
+			const choice = dialog.querySelector("#abBody").value || DEFAULT_CHOICE;
+			const type = (parseChoice(choice) || { type: "implementation" }).type;
+			const title = dialog.querySelector("#abTitle").value;
 			const section = findSection(pendingSectionId);
 			const level = Math.max(1, Math.floor(Number(dialog.querySelector("#abLevel").value) || 1));
+			const parts = readParts(dialog);
 			const chosen = pendingDiffFiles.filter((item) => item.selected);
 			if (type === "diff" && chosen.length) {
 				let target = insertionIndex(section);
 				let openId = null;
-				for (const unit of buildDiffUnits(chosen, level)) {
+				// One body per file, while the lead-in and the closing paragraph belong to the group,
+				// so they go on the first body only.
+				const units = buildDiffUnits(chosen, level).map((unit, index) => Object.assign(unit, {
+					showTitle: parts.showTitle,
+					intro: index === 0 ? parts.intro : "",
+					outro: index === 0 ? parts.outro : "",
+				}));
+				for (const unit of units) {
 					section.blocks.splice(target, 0, unit);
 					target += 1;
 					openId = unit.id;
@@ -270,7 +333,8 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				markEntering(openId, blockCard);
 				return;
 			}
-			const newBlock = buildBlock(dialog, type, title);
+			const newBlock = Object.assign(buildBlock(dialog, type, title), parts);
+			applyChoice(newBlock, choice);
 			newBlock.level = level;
 			const target = insertionIndex(section);
 			section.blocks.splice(target, 0, newBlock);
@@ -281,7 +345,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			renderAll({ openBlockId: newBlock.id });
 			markEntering(newBlock.id, blockCard);
 		};
-		renderTypeCards(typeRoot, dialog);
 		renderFields(dialog);
 		return dialog;
 	}
@@ -290,13 +353,15 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		pendingIndex = typeof atIndex === "number" ? atIndex : undefined;
 		pendingDiffFiles = [];
 		if (typeof HTMLDialogElement === "undefined") {
-			const type = prompt(`${t("block.type")}：${BLOCK_TYPES.join(" / ")}`, "implementation") || "text";
+			const choice = prompt(`${t("block.type")}（c / shell / diff / log / ${t("blocktype.image")} / ${t("blocktype.mermaid")} / ${t("blocktype.none")}）`, DEFAULT_CHOICE) || DEFAULT_CHOICE;
+			const type = (parseChoice(choice) || { type: "implementation" }).type;
 			const title = prompt(t("block.title"), defaultTitle(type)) || "";
 			const content = prompt(t("block.content")) || "";
 			const targetSection = findSection(sectionId);
 			const newBlock = type === "implementation"
 				? createImplementationBlock(title || "api.c", undefined, DEFAULT_CODE_LANG, content)
 				: block(type, title, content);
+			applyChoice(newBlock, choice);
 			newBlock.level = 1;
 			const target = insertionIndex(targetSection);
 			targetSection.blocks.splice(target, 0, newBlock);
@@ -307,14 +372,22 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		pendingSectionId = sectionId;
 		const dialog = ensure();
 		applyStaticText(dialog);
+		selectedChoice = DEFAULT_CHOICE;
+		const bodyInput = dialog.querySelector("#abBody");
+		bodyInput.value = DEFAULT_CHOICE;
+		// No title is invented for a new block; the placeholder names the body's usual file. The
+		// dialog is a singleton, so clearing is still on the open path — it used to be implicit in
+		// assigning the default title, and dropping that without this left the last block's name in
+		// the field.
+		const titleField = dialog.querySelector("#abTitle");
+		titleField.value = "";
+		titleField.placeholder = defaultTitle("implementation");
 		renderFields(dialog);
+		resetParts(dialog);
 		dialog.querySelector("#abLevel").value = 1;
 		dialog.showModal();
-		const titleInput = dialog.querySelector("#abTitle");
-		if (!titleInput.disabled) {
-			titleInput.focus();
-			titleInput.select();
-		}
+		bodyInput.focus();
+		bodyInput.select();
 	}
 
 	return { add };

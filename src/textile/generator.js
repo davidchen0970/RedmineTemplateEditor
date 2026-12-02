@@ -93,7 +93,33 @@ function envTextileLines(label, value) {
 	return result;
 }
 
-export function textile(state) {
+/*
+ * The one word the outputer may still invent, and it invents it in the note: the heading of the
+ * collapsed annotation. `options.workPathLabel` / `workPathDiffLabel` let the caller say it in the
+ * language the document is written in (see output-options.js); with no caller -- tests, a bare export
+ * -- the neutral default below keeps the outputer usable on its own.
+ */
+export const DEFAULT_WORK_PATH_LABEL = "file path";
+
+const labelWord = (value) => String(value ?? "").trim() || DEFAULT_WORK_PATH_LABEL;
+
+function resolveLabels(options) {
+	return {
+		workPathLabel: labelWord(options?.workPathLabel),
+		// Two words, not one, because the box holds two different things: a patch import files its
+		// units under the directory the diff came from, which is a path; a code block's is a remark.
+		workPathDiffLabel: labelWord(options?.workPathDiffLabel),
+	};
+}
+
+// The rule that tells those two apart, written down once: the editor's field captions and this
+// heading both read it, so they cannot disagree about which block gets which word.
+export function isDiffUnit(blockData) {
+	return String(itemLang(blockData?.contents?.[0], "")).trim().toLowerCase() === "diff";
+}
+
+export function textile(state, options) {
+	const labels = resolveLabels(options);
 	const outputLines = [];
 	outputLines.push("h2. " + (state.title || ""));
 
@@ -138,7 +164,7 @@ export function textile(state) {
 			if ((section.description || "").trim()) {
 				outputLines.push(section.description, "");
 			}
-			(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered));
+			(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered, labels));
 			outputLines.push("");
 		});
 
@@ -153,16 +179,33 @@ export function textile(state) {
 // Render only the given sections as Textile, without the document header
 // (title / conclusion / environment). Used by the "copy specified sections" button; the caller
 // passes exactly the sections the user selected, so no `enabled` filter is applied.
-export function sectionsTextile(sections = []) {
+export function sectionsTextile(sections = [], options) {
+	const labels = resolveLabels(options);
 	const outputLines = [];
 	sections.forEach((section) => {
 		addH3(outputLines, section.title);
 		if ((section.description || "").trim()) {
 			outputLines.push(section.description, "");
 		}
-		(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered));
+		pushBlocks(outputLines, section.blocks, section.unordered, labels);
 		outputLines.push("");
 	});
+	return joinTextile(outputLines);
+}
+
+// Render blocks only — no `h3.` heading, no document header. The add-block help dialog feeds one
+// sample block through this so the example it shows is the outputer's real answer for that body,
+// not a hand-written snippet that goes stale the next time the outputer changes.
+export function blocksTextile(blocks = [], unordered, options) {
+	return joinTextile(pushBlocks([], blocks, unordered, resolveLabels(options)));
+}
+
+function pushBlocks(outputLines, blocks = [], unordered, labels) {
+	(blocks || []).forEach((blockData) => push(outputLines, blockData, unordered, labels));
+	return outputLines;
+}
+
+function joinTextile(outputLines) {
 	return outputLines
 		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
@@ -208,38 +251,109 @@ function codeContentForTextile(content, codeLang) {
 	);
 }
 
-function push(outputLines, blockData, unordered) {
+// A block is up to four parts around one body: a title line, a lead-in paragraph (`intro`),
+// the body itself, and a closing paragraph (`outro`). `fold` puts the body inside a Redmine
+// collapse box so the reader opens it; `showTitle` is what used to be the plainText type.
+//
+// Each part is built into its own array before it is joined, because folding has to wrap
+// the whole body and a body builder should not have to know whether it ends up in a box.
+function push(outputLines, blockData, unordered, labels) {
 	ensureBlockContents(blockData);
-	const marker = blockMarker(blockData, unordered);
-	const title = (blockData.title || "").trim(),
-		contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
+	pushTitleLine(outputLines, blockData, unordered);
+	pushNarration(outputLines, blockData.intro);
+	outputLines.push(...buildBody(blockData, unordered, labels));
+	pushNarration(outputLines, blockData.outro);
+}
+
+// The block's body, wrapped in a collapse box when it asks for one. An empty body stays
+// empty — a box with nothing in it is only noise in the note.
+function buildBody(blockData, unordered, labels) {
+	const body = [];
+	pushBody(body, blockData, unordered, labels);
+	if (!body.length || !blockData.fold) return body;
+	const heading = (blockData.title || "").trim() || "detail";
+	return [" {{collapse(" + heading + ")", ...body, "}}"];
+}
+
+function pushNarration(outputLines, text) {
+	if (String(text ?? "").trim()) outputLines.push(text);
+}
+
+function showsTitleLine(blockData) {
+	if (blockData.showTitle === false) return false;
+	// Image blocks never headed their body, so they never take the switch.
+	return blockData.type !== "image";
+}
+
+function pushTitleLine(outputLines, blockData, unordered) {
+	if (!showsTitleLine(blockData)) return;
+	const title = (blockData.title || "").trim();
 	if (blockData.type === "implementation") {
-		outputLines.push(marker + (title || "api.c"));
-		if (blockData.showWorkPath !== false) {
-			outputLines.push(
-				" {{collapse(" + (blockData.workPathTitle || "work path") + ")",
-				'<pre><code class="shell">',
-				blockData.workPath || "(docker)$ pwd",
-				"</code></pre>",
-				"}}",
-			);
-		}
-		if ((blockData.description || "").trim()) outputLines.push(blockData.description);
-		(contents.length ? contents : [{ content: "", lang: DEFAULT_CODE_LANG }]).forEach((contentItem) => {
-			const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
-			outputLines.push(
-				' <pre><code class="' + codeLang + '">',
-				...(codeLang === "mermaid" ? [MERMAID_CLASSIC_FRONTMATTER] : []),
-				codeContentForTextile(itemContent(contentItem), codeLang),
-				"</code></pre>",
-			);
-		});
+		// A code block is its file name: an unnamed unit still needs a list item.
+		outputLines.push(blockMarker(blockData, unordered) + (title || "api.c"));
 		return;
 	}
-	if (title && !["image", "plainText"].includes(blockData.type)) outputLines.push(marker + title);
-	if (blockData.type === "plainText") {
-		(contents.length ? contents : [""]).forEach((contentItem) => pushPlainText(outputLines, blockData, contentItem, unordered));
-	} else if (["command", "diff", "log"].includes(blockData.type))
+	if (title) outputLines.push(blockMarker(blockData, unordered) + title);
+}
+
+function pushImplementationBody(outputLines, blockData, contents, labels) {
+	// The annotation box exists when it has something to say: an empty annotation emits nothing,
+	// where it used to print a box around a placeholder path nobody typed. showWorkPath === false is
+	// still honoured so notes saved under the old switch come out unchanged; the editor no longer
+	// offers that switch to anyone who has not used it.
+	const annotation = String(blockData.workPath || "").trim();
+	if (annotation && blockData.showWorkPath !== false) {
+		outputLines.push(
+			" {{collapse(" + (blockData.workPathTitle || (isDiffUnit(blockData) ? labels.workPathDiffLabel : labels.workPathLabel)) + ")",
+			'<pre><code class="shell">',
+			blockData.workPath,
+			"</code></pre>",
+			"}}",
+		);
+	}
+	if ((blockData.description || "").trim()) outputLines.push(blockData.description);
+	// Same rule as every other body, applied one level down: pushBody already dropped segments with
+	// no text, so a code block whose content was never typed prints no frame. The old fallback here
+	// invented an empty <pre> the way it used to invent a placeholder path.
+	contents.forEach((contentItem) => {
+		const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
+		outputLines.push(
+			' <pre><code class="' + codeLang + '">',
+			...(codeLang === "mermaid" ? [MERMAID_CLASSIC_FRONTMATTER] : []),
+			codeContentForTextile(itemContent(contentItem), codeLang),
+			"</code></pre>",
+		);
+	});
+}
+
+// "none" is the old text / plainText pair: whether the title line shows decides how the
+// content is indented. A folded body stays verbatim — a list marker inside a collapse box
+// would only be noise.
+function pushTextBody(outputLines, blockData, contents, unordered) {
+	const title = (blockData.title || "").trim();
+	if (blockData.fold) {
+		contents.forEach((contentItem) => outputLines.push(contentItem));
+		return;
+	}
+	if (!showsTitleLine(blockData)) {
+		(contents.length ? contents : [""]).forEach((contentItem) =>
+			pushPlainText(outputLines, blockData, contentItem, unordered),
+		);
+		return;
+	}
+	contents.forEach((contentItem) => {
+		if (!title && blockLevel(blockData) > 1) pushPlainText(outputLines, blockData, contentItem, unordered);
+		else outputLines.push(contentItem);
+	});
+}
+
+function pushBody(outputLines, blockData, unordered, labels) {
+	const contents = blockData.contents.filter((contentItem) => itemContent(contentItem).trim());
+	if (blockData.type === "implementation") {
+		pushImplementationBody(outputLines, blockData, contents, labels);
+		return;
+	}
+	if (["command", "diff", "log"].includes(blockData.type))
 		contents.forEach((contentItem) => {
 			const codeLang = blockData.type === "command" ? "shell" : blockData.type;
 			const content =
@@ -251,33 +365,23 @@ function push(outputLines, blockData, unordered) {
 		});
 	else if (blockData.type === "mermaid")
 		contents.forEach((contentItem) => {
-			outputLines.push(" {{mermaid");
+			// The same frame a content segment written in mermaid produces -- one output form for a
+			// diagram. Deliberately not the "{{mermaid … }}" macro: that needs a Redmine plugin which the
+			// sites these notes go to do not have, so every flowchart arrived as literal text. The form
+			// that does render is the one client-side mermaid.js picks up, and the one this app's own
+			// preview has always drawn.
+			outputLines.push(' <pre><code class="mermaid">');
 			outputLines.push(MERMAID_CLASSIC_FRONTMATTER);
-			String(contentItem ?? "")
+			itemContent(contentItem)
 				.split("\n")
 				.forEach((line) => outputLines.push(line));
-			outputLines.push("}}");
+			outputLines.push("</code></pre>");
 		});
 	else if (blockData.type === "image")
 		contents.forEach((contentItem) =>
 			toNonEmptyTrimmedLines(contentItem).forEach((imageUrl) => outputLines.push("!" + imageUrl.replace(/^!|!$/g, "") + "!")),
 		);
-	else if (blockData.type === "collapse")
-		contents.forEach((contentItem, contentIndex) =>
-			outputLines.push(
-				" {{collapse(" +
-					(title || "detail") +
-					(contents.length > 1 ? ` #${contentIndex + 1}` : "") +
-					")",
-				contentItem,
-				"}}",
-			),
-		);
-	else
-		contents.forEach((contentItem) => {
-			if (!title && blockLevel(blockData) > 1) pushPlainText(outputLines, blockData, contentItem, unordered);
-			else outputLines.push(contentItem);
-		});
+	else pushTextBody(outputLines, blockData, contents, unordered);
 }
 
 function applyPreCodeWorkarounds(text) {

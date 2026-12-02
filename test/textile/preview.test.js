@@ -2,6 +2,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { textileToPreviewHtml } from "../../src/textile/preview.js";
 
+// A <code class="mermaid"> inside a <pre> matches the host query the diagram renderer uses, but it
+// carries no source attribute: the height cache, the download button and the sizing all read that
+// attribute, and the diagram came out 21px tall inside a code frame. So the preview turns the frame
+// into the same host the macro form always produced.
+test("a mermaid code frame becomes a diagram host, not a code frame", () => {
+	const html = textileToPreviewHtml(
+		' <pre><code class="mermaid">\n---\nconfig:\n  layout: dagre\n---\ngraph TD;\n  A-->B;\n</code></pre>',
+	);
+	assert.match(html, /<div class="mermaid" data-mermaid-source="/, "the host mermaid.js draws into");
+	assert.doesNotMatch(html, /<pre><code class="mermaid">/, "not left as a code frame");
+	assert.match(html, /data-mermaid-source="[^"]*graph TD;/, "carrying its own source for the cache and the PNG export");
+});
+
+test("a mermaid frame written on one line is a host too, and other languages are left alone", () => {
+	const html = textileToPreviewHtml(' <pre><code class="mermaid">graph LR; C-->D;</code></pre>');
+	assert.match(html, /<div class="mermaid"[^>]*data-mermaid-source="graph LR; C--&gt;D;"/);
+	const code = textileToPreviewHtml(' <pre><code class="c">int x;</code></pre>');
+	assert.match(code, /<pre><code class="c">/, "a C frame is still a C frame");
+	assert.doesNotMatch(code, /class="mermaid"/);
+});
+
 test("h2 heading renders an <h2>", () => {
 	const html = textileToPreviewHtml("h2. 標題\n\n內文\n");
 	assert.match(html, /<h2>/);

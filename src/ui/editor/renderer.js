@@ -6,7 +6,6 @@ import { renderOutput } from "../output/output-view.js";
 import { toast, showPatchProgress, hidePatchProgress } from "../shell/notifications.js";
 import { addVerificationSnippet as appendVerificationSnippet } from "../formatting/verification-snippets.js";
 import { t } from "../../i18n.js";
-export { label } from "./block-view.js";
 
 export function createRenderer(context) {
 	const {

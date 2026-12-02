@@ -1,223 +1,185 @@
-# Redmine Textile 輸出器
+# Redmine Textile 輸出器 (Redmine Template Editor)
 
-Redmine Textile 輸出器是一個以 Redmine 筆記輸出為核心的前端工具。  
-它提供表單化編輯、模板套用、段落管理、區塊編排、即時預覽、匯入匯出與本機儲存功能，協助快速整理測試紀錄、修改說明、Debug note、Porting note 與硬體檢查紀錄。
+[繁體中文](README.md) | [English](README.en.md) | [架構說明](docs/ARCHITECTURE.md) | [E2E 規範](e2e/README.md)
 
-## 主要功能
+[![CI](https://img.shields.io/github/actions/workflow/status/davidchen0970/RedmineTemplateEditor/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/davidchen0970/RedmineTemplateEditor/actions)
+[![Architecture](https://img.shields.io/badge/Architecture-Zero--Build-brightgreen?style=flat-square)](docs/ARCHITECTURE.md)
+[![Node Version](https://img.shields.io/badge/Node-%3E%3D22%20LTS-blue?style=flat-square)](package.json)
+[![E2E](https://img.shields.io/badge/E2E-Playwright-orange?style=flat-square)](e2e/README.md)
 
-### Redmine Textile 內容產生
+**線上展示：** <https://davidchen0970.github.io/RedmineTemplateEditor/>
 
-使用者可以透過表單輸入標題、執行狀態、簡要說明、修改目標、結論補充與測試環境資訊，系統會自動轉成 Redmine 可用的 Textile 格式。
+Redmine Textile 輸出器是一個以產出結構化 Redmine 筆記為核心的純前端工具。透過表單化編輯、模板套用、區塊化排版與即時預覽，協助工程師快速整理 Porting Note、Debug 紀錄、硬體線路檢查與系統驗證報告，避免繁瑣的手動 Textile 格式排版。
 
-支援的輸出內容包含：
+## 目錄
 
-- `h2.` 標題
-- `h3.` 段落標題
-- 結論與執行狀態
-- 測試環境資訊
-- 條列式補充說明
-- 程式區塊
-- Command / Diff / Log 區塊
-- Collapse 摺疊區塊
-- Mermaid 圖表區塊
-- Image 圖片語法
-- 純文字段落
+- [快速開始](#快速開始)
+- [核心功能](#核心功能)
+- [模板系統](#模板系統)
+- [區塊管理與排版規格](#區塊管理與排版規格)
+- [快速片段 (Snippets)](#快速片段-snippets)
+- [快捷鍵](#快捷鍵)
+- [資料儲存與備份](#資料儲存與備份)
+- [開發與自動化測試](#開發與自動化測試)
+- [模組架構](#模組架構)
+- [注意事項](#注意事項)
+
+## 快速開始
+
+### 1. 線上使用
+
+直接開啟正式部署版本：<https://davidchen0970.github.io/RedmineTemplateEditor/>  
+程式碼合併至 `main` 分支後由 GitHub Actions 自動部署，無須安裝額外軟體。
+
+### 2. 本機執行（零建置依賴）
+
+本專案採 Zero-Build 設計，不依賴 Webpack、Vite 或其他 Bundler，瀏覽器直接原生載入 `src/` 中的 ES Modules。啟動任一靜態伺服器即可運行：
+
+```bash
+# 使用專案內建的靜態伺服器
+node e2e/serve.mjs          # 預設路徑: http://127.0.0.1:4173/
+
+# 或使用 Python 內建伺服器
+python3 -m http.server 8000 # 預設路徑: http://localhost:8000/
+```
+
+> **環境限制說明**
+> 
+> - **禁止使用 `file://` 協定開啟 `index.html`**：ES Modules 受瀏覽器 CORS 安全政策限制，直接透過本機檔案協定載入會導致空白，必須使用 HTTP 伺服器提供服務。
+> - **Node.js 版本限制**：本機單純執行網頁不需 Node；執行單元測試時需使用 Node 22 LTS 以上（以符合 `jsdom@30` 的執行期規範）。
+> - **Mermaid 載入方式**：Mermaid 圖表解析器由 jsDelivr CDN 載入。完全離線環境下圖表無法動態渲染，但其他文本輸出不受影響。
+
+## 核心功能
+
+- **Textile 格式自動生成**：支援自動產生標題（`h2.` / `h3.`）、執行狀態（PASS/FAILED）、測試環境、程式碼框、摺疊區塊（`{{collapse}}`）與表格。
+- **即時預覽與 JSON 檢視**：提供 Textile、即時預覽與 JSON 三種模式切換，預覽模式可即時呈現排版、圖片、代碼框與 Mermaid 圖表。
+- **Patch / Diff 自動解析**：支援上傳或貼上 `.patch` 與 `.diff`，自動根據 `diff --git` 標記拆分對應的 Implementation Unit 區塊。
+- **富文本輔助標記**：純文字區塊支援右鍵選單，可快速套用文字色彩、背景標記與內嵌程式碼語法（`@code@`）。
+- **雙語系支援**：內建繁體中文與英文介面，切換後設定會自動保存，連動調整預設標題與系統文字。
 
 ## 模板系統
 
-內建多種常用模板，可快速建立不同用途的筆記架構：
+新建文件時可選擇內建模板，系統會自動套用預設的標題、狀態與常見段落：
 
-- Hardware Check
-- Porting
-- Debug
+| 模板名稱 | 預設狀態 | 預設段落結構 | 適用情境 |
+|---|---|---|---|
+| **Porting** | `PASS` | 修改內容 / 實作流程 / 驗證結果 | 軟韌體移植、驅動整合、環境架設 |
+| **Debug** | `FAILED` | 問題現象 / 原因分析 / 修正內容 | 問題追蹤、Root Cause 分析與修復紀錄 |
+| **Hardware Check** | `PASS` | 檢查項目 / 檢查結果 / 線路 / 示意圖 | 硬體線路排查、打件量測、訊號比對 |
+| **空白模板** | `N/A` | 無段落（全自訂） | 自由撰寫一般技術討論或客製化報告 |
 
-每個模板會自動帶入對應的預設標題、狀態、修改目標與常用段落，方便快速開始撰寫 Redmine note。
+> **說明**：
+> 1. 為保持輸出簡潔，模板帶入的段落預設為「未啟用」狀態，勾選啟用後才會列入輸出結果。
+> 2. 當介面語系切換為英文時，新建文件的段落標題與提示文字會同步轉為英文對應內容。
 
-## 段落與區塊管理
+## 區塊管理與排版規格
 
-工具支援彈性的段落與區塊編排，適合整理較長或結構較複雜的技術紀錄。
+段落內部由單一或多個區塊（Block）組成，結構採「主體搭配前後說明」的標準化排版：
 
-可用功能包含：
+```mermaid
+flowchart LR
+    classDef opt fill:#f1f5f9,stroke:#94a3b8,stroke-width:1px,stroke-dasharray: 4 4,color:#475569;
+    classDef core fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1,font-weight:bold;
 
-- 新增段落
-- 啟用或停用段落
-- 修改段落標題
-- 填寫段落說明
-- 上移 / 下移段落
-- 複製段落
-- 刪除段落
-- 在段落內新增多種區塊
-- 上移 / 下移區塊
-- 複製區塊
-- 刪除區塊
-- 調整區塊所在層級
-- 同一區塊內新增多筆 content
+    A["前段說明 (選用)<br/>Textile 語法 / 樣式標記"]:::opt
+    B["核心主體 (必填)<br/>程式碼 / Shell / Log / Diff / 純文字 / 圖表 / 圖片<br/><i>支援多段內容各自指定語言</i>"]:::core
+    C["附記區塊 (選用)<br/>輸出為 {{collapse}} 折疊框"]:::opt
+    D["後段說明 (選用)<br/>Textile 語法 / 樣式標記"]:::opt
 
-## 支援的區塊類型
+    A --> B
+    B --> C
+    C --> D
+```
 
-目前支援以下區塊類型：
+### 主體類型
 
-- 程式碼（Implementation Unit）
-- 內文（Text / Textile）
-- 純文字
-- 終端指令（Command Block）
-- 程式碼差異（Diff Block）
-- 執行日誌（Log Block）
-- 流程圖（Mermaid Block）
-- 圖片（Image）
-- 收合區塊（Collapse）
+- **程式碼 (Code Block)**：支援 `c`、`cpp`、`python`、`json`、`yaml` 等多種常見語言，亦可自行輸入非預設標籤（如 `dts`、`cfg`）。
+- **終端與日誌 (Shell / Log)**：適用於指令執行流程或系統 Log 輸出。
+- **差異比對 (Diff)**：呈現程式碼異動，可手動輸入或由 Patch 檔案直接解析生成。
+- **純文字 (Text)**：輸出無程式碼框包覆的標準 Textile 內文。
+- **流程圖 (Mermaid)**：撰寫 Mermaid 語法後於預覽區動態成圖。輸出格式採用 `<pre><code class="mermaid">` 並自動帶入 frontmatter，確保與未安裝 Mermaid plugin 的站台相容。
+- **圖片語法 (Image)**：輸出 `!filename.png!` 語法；支援將圖片檔案拖曳至區塊直接帶入檔名。
 
-新增區塊時，對話框會依所選類型帶出對應欄位：程式碼會先填語言與內容（工作路徑、Description 等摺在「其他」）；程式碼差異可直接上傳 `.diff / .patch / .txt` 檔，或直接貼內容；圖片填圖檔網址；純文字沒有標題。
+## 快速片段 (Snippets)
 
-其中程式碼（Implementation Unit）可額外記錄：
+工具內建常見 Linux / BMC 驗證指令範本，點擊即可於「結果驗證」段落中自動新增 Shell 指令區塊：
 
-- 檔案或單元名稱
-- work path
-- work path 標題
-- Description
-- 多筆內容區塊（每筆各自記錄語言）
+- `journalctl`：系統服務日誌過濾指令
+- `systemctl`：服務狀態與單元查詢指令
+- `i2cget` / `i2cset`：硬體 I2C 暫存器讀寫指令
 
-## 即時輸出與預覽
+## 快捷鍵
 
-工具提供三種檢視模式：
+支援 `Ctrl`（macOS 為 `Command`）+ `Shift` 組合鍵：
 
-- Textile
-- 預覽
-- JSON
+| 快捷鍵 | 功能描述 |
+|---|---|
+| `Ctrl/Cmd + Shift + C` | 複製完整的 Redmine Textile 內容至剪貼簿 |
+| `Ctrl/Cmd + Shift + J` | 複製當前表單狀態 JSON |
+| `Ctrl/Cmd + Shift + S` | 匯出 Mermaid 圖表為 PNG 並複製對應 Textile |
 
-使用者可以直接查看產生後的 Redmine Textile，也可以切換成預覽模式確認大致排版，或切換 JSON 模式查看目前表單狀態。
+## 資料儲存與備份
 
-預覽模式支援：
+- **本機自動存檔**：編輯內容即時儲存於瀏覽器 `localStorage`，重新整理頁面不會造成內容遺失。
+- **多份命名儲存**：可針對不同 Issue 或任務各自命名存檔，並透過選單切換工作進度。
+- **JSON 匯入與匯出**：提供完整狀態的 JSON 匯出與匯入功能，適用於長期存檔、跨電腦搬移資料或分享編輯狀態。
 
-- 標題
-- 段落
-- 條列內容
-- 表格
-- 程式區塊
-- Collapse
-- Mermaid 圖表
-- 圖片占位預覽
+## 開發與自動化測試
 
-## 複製與下載
+### 1. 單元測試 (Unit Tests)
 
-可將產生的 Redmine Textile 直接複製到剪貼簿，也可以下載成 `.textile` 檔案。
+基於 Node.js 內建測試執行器（`node --test`），DOM 測試環境由 `jsdom` 提供：
 
-另外也支援將目前內容匯出成 JSON，方便備份、版本保存或移到其他環境繼續編輯。
+```bash
+npm ci
+npm test
+```
 
-## JSON 匯入與匯出
+測試涵蓋範圍：
 
-使用者可以將目前編輯狀態匯出為 JSON，之後再透過匯入功能讀回。
+| 目錄 | 涵蓋範疇 |
+|---|---|
+| `test/core/` | State 正規化、Presets 模板定義、儲存索引與文字處理工具 |
+| `test/textile/` | Generator 生成器輸出、各主體輸出驗證、預覽解析邏輯 |
+| `test/ui/` | 區塊卡片、主體選單、對話框、Mermaid 匯出、右鍵格式化選單 |
+| `test/app/` | 跨模組狀態協調、Patch 匯入流程、全域快捷鍵 |
+| `test/content/` | 主體說明文章與輸出樣本驗證 |
+| `test/i18n/` | 多語系動態切換、繁體中文與英文字典鍵值一致性檢驗 |
 
-適合以下情境：
+### 2. 端到端測試 (E2E Tests)
 
-- 保存尚未完成的筆記
-- 分享筆記模板給其他人
-- 在不同瀏覽器或電腦間轉移資料
-- 建立多份不同 issue / task 的撰寫內容
+使用 Playwright 進行跨瀏覽器（Chromium / Firefox / WebKit）自動化測試：
 
-## Patch 匯入
+```bash
+npx playwright install --with-deps   # 首次執行需安裝瀏覽器核心
+npm run test:ui                      # 執行 E2E 測試
+```
 
-工具支援匯入 `.patch` 或 `.diff` 內容，並自動解析 `diff --git` 區塊。
+詳細規範與測試編寫慣例請參考 [`e2e/README.md`](e2e/README.md)。
 
-匯入後會依照 patch 中的檔案路徑建立對應的 Implementation Unit，方便將修改內容快速整理成 Redmine note。
+### 3. CI 流程
 
-## 快速片段
+GitHub Actions 自動化工作流程（`.github/workflows/ci.yml`）：
 
-內建常用驗證片段，可快速加入結果驗證內容：
+1. **`test`**：在 Node 22 與 24 環境下執行 `node --test`。
+2. **`syntax`**：對 `src/` 與 `test/` 所有模組執行 `node --check` 語法掃描。
+3. **`e2e`**：於三種主流瀏覽器執行完整 UI 功能測試。
+4. **`pages`**：當前置檢查均通過且目標分支為 `main` 時，自動發布至 GitHub Pages。
 
-- `journalctl`
-- `systemctl`
-- `i2c`
+## 模組架構
 
-這些片段會自動加入到結果驗證段落，適合整理 BMC、service 狀態或硬體通訊相關測試紀錄。
+專案嚴格維持單向相依原則，詳細模組職責請參閱 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：
 
-## 本機自動儲存
-
-工具會將目前編輯內容自動儲存在瀏覽器 localStorage 中，降低重新整理頁面後內容遺失的風險。
-
-目前支援：
-
-- 自動儲存目前表單狀態
-- 依不同網頁路徑分開儲存
-- 同一網頁內建立多份儲存
-- 為每份儲存設定名稱
-- 從下拉選單讀取指定儲存
-- 重新命名儲存
-- 刪除指定儲存
-- 重設目前儲存內容
-
-這讓不同頁面、不同任務或不同 Redmine issue 可以各自保存編輯進度。
-
-## 版面與使用體驗
-
-工具採用左右工作區設計：
-
-- 側邊區域負責表單、模板與段落設定
-- 主要區域負責 Textile 輸出、預覽與 JSON 檢視
-
-其他使用體驗功能包含：
-
-- 深色模式 / 淺色模式切換
-- 工作區寬度調整
-- 手機與窄螢幕下的頁首收合
-- 自動顯示儲存狀態
-- 顯示輸出字元數與行數
-- Toast 提示訊息
-
-## 適合使用情境
-
-此工具適合用於：
-
-- Redmine issue 回覆整理
-- Porting note 撰寫
-- Debug 過程記錄
-- 硬體線路檢查紀錄
-- BMC / BIOS / CPLD 測試紀錄
-- Patch 修改內容整理
-- 測試結果驗證紀錄
-- 技術分析與結論彙整
-
-## 基本使用流程
-
-1. 選擇合適的模板。
-2. 填寫標題、狀態、修改目標與測試環境。
-3. 啟用需要的段落。
-4. 在段落內加入 Implementation Unit、Command、Diff、Log 或其他區塊。
-5. 切換預覽確認內容。
-6. 複製 Redmine Textile 或下載 `.textile` 檔案。
-7. 如需備份，可匯出 JSON。
-8. 如需保留多份內容，可使用 localStorage 命名儲存功能。
-
-## 資料保存說明
-
-資料主要保存在瀏覽器 localStorage 中。  
-localStorage 屬於瀏覽器本機資料，不會自動同步到其他瀏覽器或裝置。
-
-建議在以下情況額外匯出 JSON 備份：
-
-- 更換電腦
-- 更換瀏覽器
-- 清除瀏覽器資料前
-- 內容較重要或尚未貼到 Redmine 前
-- 需要與其他人共享目前編輯狀態時
+```text
+src/
+├── core/      # 純資料模型、狀態計算與業務邏輯（禁止依賴 UI 模組）
+├── textile/   # Textile 語法生成器與解析器（可依賴 core）
+├── ui/        # DOM 渲染、元件控制項與事件監聽（可依賴 core, textile）
+└── app/       # 應用程式進入點與跨模組協調調度
+```
 
 ## 注意事項
 
-- Redmine Textile 預覽僅用於輔助檢查，實際顯示仍以 Redmine 平台解析結果為準。
-- Mermaid 圖表需瀏覽器可載入對應資源才會正常顯示。
-- localStorage 資料可能因瀏覽器清除資料、隱私模式或站台資料重設而消失。
-- 若內容非常重要，建議同時使用 JSON 匯出備份。
-
-## 專案目標
-
-它只是一個把表單輸入轉成 Redmine Textile 的輸出器，幫你把技術 / 測試紀錄快速整理成可貼到 Redmine 的格式。
-
-## 開發（測試）
-
-- 純邏輯（`src/core/state.js`、`src/textile/*`）用 Node 內建測試：`npm test`（即 `node --test`）。
-- 測試檔在 `test/`，目前涵蓋 state、generator、preview 與 preview-inline。
-- 修改 parser 前先跑 `npm test`，全綠後再發。
-
-## Source structure
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for module responsibilities and dependency direction.
+1. **平台渲染差異**：本工具的預覽結果僅供排版校對參考，實際顯示樣式仍依特定 Redmine 站台的主題 CSS 與所安裝外掛為準。
+2. **圖檔上傳流程**：工具輸出之圖片語法為 `!filename.png!` 參照，圖檔本體仍須手動上傳至 Redmine 該筆 Issue。
+3. **資料保存限制**：`localStorage` 資料在清除瀏覽器快取、使用私密瀏覽模式或重設站台資料時可能遺失，重要進度請定期匯出 JSON 備份。
