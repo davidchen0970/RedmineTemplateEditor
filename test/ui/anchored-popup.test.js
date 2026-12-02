@@ -1,11 +1,12 @@
-// The anchored popup's geometry rules, asserted rather than eyeballed: below the anchor when
-// there is room, flipped above when the bottom edge is close, clamped inside the viewport, and
-// re-anchored on scroll because a popup hanging on body does not move with its owner.
+// The anchored popup's geometry rules, asserted rather than eyeballed: below the anchor when there
+// is room, flipped above when the bottom of its box is close, clamped inside that box (the viewport
+// on a page, the dialog when opened from one), and re-anchored on scroll because a popup hanging
+// outside its owner does not move with it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 
-const { w } = makeDom();
+const { w, errors } = makeDom();
 const { createAnchoredPopup } = await import("../../src/ui/dom/anchored-popup.js");
 
 // jsdom reports every rect as 0×0, so measurements are fed in explicitly: the module reads the
@@ -28,9 +29,17 @@ function viewport(height, width = 1000) {
 	Object.defineProperty(w, "innerWidth", { configurable: true, value: width });
 }
 
-function anchorAt(top, { left = 100, height = 24 } = {}) {
+// A dialog the popup can be mounted in, and asked to stay inside of.
+function dialogAt({ top = 100, left = 50, width = 400, height = 600 } = {}) {
+	const box = w.document.createElement("dialog");
+	w.document.body.appendChild(box);
+	rects.set(box, { top, left, bottom: top + height, right: left + width, width, height });
+	return box;
+}
+
+function anchorAt(top, { left = 100, height = 24, in: parent } = {}) {
 	const anchor = w.document.createElement("button");
-	w.document.body.appendChild(anchor);
+	(parent || w.document.body).appendChild(anchor);
 	rects.set(anchor, { top, left, bottom: top + height, right: left + 60, width: 60, height });
 	return anchor;
 }
@@ -136,4 +145,42 @@ test("scroll tracking stops when it closes", () => {
 	rects.get(anchor).bottom = 74;
 	w.dispatchEvent(new w.Event("scroll"));
 	assert.equal(box.current.style.top, before, "no listener left behind");
+});
+
+// A popup opened from inside a modal dialog is mounted in that dialog (it is the only arrangement
+// that paints above a modal dialog), so the dialog — not the window — is the box it must fit in.
+test("opened from a dialog, it mounts in the dialog and stays inside it", () => {
+	viewport(1000);
+	const box = popup();
+	const host = dialogAt({ top: 100, left: 50, width: 400, height: 600 });
+	const anchor = anchorAt(620, { left: 540, in: host });
+	box.show(anchor);
+	assert.equal(box.current.parentElement, host, "mounted inside the dialog");
+	assert.equal(box.current.style.top, "516px", "flipped at the dialog's bottom edge, 694, not the window's 994");
+	assert.ok(box.current.classList.contains("flip"));
+	assert.equal(box.current.style.left, "244px", "and clamped to the dialog's right edge, not the window's");
+});
+
+test("a popup will not be placed above its dialog", () => {
+	viewport(1000);
+	const box = popup();
+	const host = dialogAt({ top: 100, left: 50, width: 400, height: 120 });
+	const anchor = anchorAt(150, { left: 100, in: host });
+	box.show(anchor);
+	assert.equal(box.current.style.top, "106px", "the dialog's top edge plus the margin");
+});
+
+test("a popup whose anchor was re-rendered away closes itself", () => {
+	viewport(1000);
+	const box = popup();
+	const anchor = anchorAt(200);
+	box.show(anchor);
+	anchor.remove();
+	w.dispatchEvent(new w.Event("scroll"));
+	assert.equal(box.current.hidden, true, "no menu left hanging where a card used to be");
+});
+
+// Last on purpose: the geometry above is driven through listeners, and jsdom hides one that throws.
+test("placing the popup never threw", () => {
+	assert.deepEqual(errors, []);
 });

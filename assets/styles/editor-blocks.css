@@ -232,6 +232,110 @@
 	color: #dc2626;
 }
 
+/* The body/language picker: a free-text field plus a ▾ that opens the shared list
+   (src/ui/editor/body-combo.js). The row exists because .field gives every input
+   width:100%, which inside a flex row leaves nothing for the toggle beside it. */
+.combo {
+	display: flex;
+	gap: 4px;
+	/* .field puts this margin on the input; the row carries it now. */
+	margin-top: 5px
+}
+
+.combo input {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto;
+	margin-top: 0
+}
+
+.combo-toggle {
+	flex: 0 0 auto;
+	width: auto;
+	/* same box as the field's input (forms-components.css:19) so the two line up */
+	padding: 9px 10px;
+	color: var(--muted)
+}
+
+.combo-toggle[aria-expanded="true"] {
+	border-color: var(--primary);
+	color: var(--primary)
+}
+
+/* The list itself. It is mounted on document.body, or on the <dialog> it was opened from —
+   a modal dialog paints over anything outside it, whatever the z-index. --combo-host is the width
+   of the box it has to stay inside, set by anchored-popup.js when it opens. */
+.body-combo {
+	position: fixed;
+	z-index: 999;
+	max-width: min(400px, var(--combo-host, 100vw));
+	max-height: min(320px, calc(100vh - 24px));
+	overflow-y: auto;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+	animation: mo-pop var(--mo) var(--mo-ease) both
+}
+
+.body-combo[hidden] {
+	display: none
+}
+
+.body-combo.flip {
+	animation: mo-float-up var(--mo) var(--mo-ease) both
+}
+
+.combo-group {
+	padding: 7px 8px 3px;
+	color: var(--muted);
+	font-size: 11px
+}
+
+.combo-option {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	padding: 6px 8px;
+	border-radius: 7px;
+	cursor: pointer;
+	color: var(--text)
+}
+
+.combo-option:hover,
+.combo-option.is-active {
+	background: var(--soft)
+}
+
+.combo-value {
+	flex: 0 1 auto;
+	min-width: 0;
+	font-weight: 600;
+	/* A typed word can be as long as the user likes; wrapping it beats a scrollbar in the list. */
+	overflow-wrap: anywhere
+}
+
+.combo-hint {
+	flex: 1 1 auto;
+	min-width: 0;
+	color: var(--muted);
+	font-size: 11px;
+	text-align: right
+}
+
+/* The row that offers the word just typed, when the list has never heard of it. */
+.combo-custom {
+	margin-top: 4px;
+	border-top: 1px solid var(--line);
+	border-radius: 0 0 7px 7px
+}
+
+.combo-custom .combo-value {
+	font-weight: 400;
+	color: var(--primary)
+}
+
 .more-items button {
 	border: none;
 	background: transparent;
@@ -301,6 +405,29 @@
 }
 .block-part-switch input:disabled + span {
 	opacity: .55
+}
+/* 所在層級 goes at the right end of the title row, on the card and in the dialog alike: it decides
+   how deep the heading below it prints, so it belongs with the heading rather than in a row of its
+   own at the bottom. Outside .field, so it has to carry the input's box itself. */
+.block-level-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	/* the row's other items sit left; this one answers from the right edge */
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 400
+}
+
+.block-level-field input {
+	width: 62px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--field);
+	color: var(--text);
+	padding: 3px 6px;
+	text-align: center
 }
 .inline-check {
 	display: inline-flex;

@@ -86,10 +86,10 @@ export const zh = {
 	"block.level": "所在層級",
 	"block.title": "區塊標題",
 	// the parts that wrap any body
-	"block.showTitle": "顯示標題行",
+	"block.showTitle": "顯示標題",
 	"block.intro": "前面加一段說明",
 	"block.outro": "後面加一段說明",
-	"block.fold": "收合起來，讀者點開才看到",
+	"block.fold": "可收闔區塊",
 	"block.foldBadge": "收合",
 	"block.foldNa": "這個主體本身就帶收合框，不能再包一層",
 	"block.narrationHint": "支援 Textile 語法；留空等於不加",
@@ -144,6 +144,20 @@ export const zh = {
 	"blocktitle.command": "執行指令",
 	"blocktitle.log": "執行日誌",
 	"blocktitle.mermaid": "流程圖",
+
+	// the body picker's list: group headings, and a one-line note on the entries whose
+	// wording does not already say what they output (a language needs no note — its code
+	// box is what it says on the tin)
+	"bodysuggest.groupBody": "主體",
+	"bodysuggest.groupLang": "語言",
+	"bodysuggest.none": "不包程式碼框的內文",
+	"bodysuggest.image": "輸出 !檔名!",
+	"bodysuggest.mermaid": "Mermaid 語法，預覽出圖",
+	"bodysuggest.shell": "終端指令框",
+	"bodysuggest.diff": "差異框，可上傳 patch",
+	"bodysuggest.log": "執行日誌框",
+	"bodysuggest.useWord": "用「{word}」當語言",
+	"bodysuggest.openList": "列出主體與語言",
 
 	// render status
 	"status.saveDefault": "已自動儲存 --",

@@ -1,5 +1,6 @@
 import { escapeHtml } from "../../core/state.js";
-import { choiceOf, ensureBodyChoiceList } from "./body-choice.js";
+import { choiceOf } from "./body-choice.js";
+import { bodyComboField } from "./body-combo.js";
 import { t } from "../../i18n.js";
 
 export function canFold(block) {
@@ -33,7 +34,6 @@ export function applyDefaults(block) {
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
-	ensureBodyChoiceList();
 	const showWorkChecked = block.showWorkPath !== false ? "checked" : "";
 	const workTitle = escapeHtml(block.workPathTitle || t("block.workPath"));
 	const workPath = escapeHtml(block.workPath || "(docker)$ pwd");
@@ -76,16 +76,14 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			</span>
 		</div>
 		<div class="block-collapsible" data-block-collapsible>
-		<div class="grid-2">
-			<label class="field">
-				<span>${t("block.type")}</span>
-				<input data-btype value="${escapeHtml(choiceOf(block))}" list="bodyChoiceList" autocomplete="off" spellcheck="false" />
-			</label>
-			<label class="field block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
-		</div>
+		<label class="field">
+			<span>${t("block.type")}</span>
+			${bodyComboField(choiceOf(block), "data-btype")}
+		</label>
 		<div class="field-header">
 			<span>${t("block.title")}</span>
 			<label class="inline-check"><input type="checkbox" data-b-showtitle ${block.showTitle !== false ? "checked" : ""}>${t("block.showTitle")}</label>
+			<label class="block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
 		<label class="field"><input data-btitle value="${blockTitle}"></label>
 		<details class="block-part" ${intro ? "open" : ""}>

@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 
-const { w } = makeDom('<div id="sections"><div class="section"><div data-blocks></div></div></div>');
+const { w, errors } = makeDom('<div id="sections"><div class="section"><div data-blocks></div></div></div>');
 const { createBlockRenderer } = await import("../../src/ui/editor/block-renderer.js");
 
 const parts = { showTitle: true, fold: false, intro: "", outro: "" };
@@ -63,6 +63,17 @@ test("a prose card becomes a command body when the field says shell", () => {
 	commit(element, "[data-btype]", "shell");
 	assert.equal(block.type, "command");
 	assert.equal(block.contents[0], "ls", "a prose body keeps its text when it becomes a code box");
+});
+
+// The list fires change even when the word is the one already chosen, and a browser fires it on
+// blur for the same reason. Rebuilding the card for it would discard the caret and any half-typed
+// text in the card's other fields, so the handler compares what the block was with what it became.
+test("committing the body the card already has repaints nothing", () => {
+	const { calls, element } = harness(codeBlock());
+	const control = commit(element, "[data-btype]", "c");
+	assert.ok(calls.includes("changed"), "the document is still marked dirty");
+	assert.ok(!calls.includes("renderAll"), "but the card is not rebuilt");
+	assert.equal(control.value, "c", "and the field states the body in the same shape it stores it");
 });
 
 test("clearing the field leaves the block alone and puts the old word back", () => {
@@ -146,4 +157,27 @@ test("the more menu opens from its toggle and closes on an outside click", () =>
 	w.document.body.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
 	assert.equal(popup.hidden, true, "clicking away dismisses it");
 	assert.equal(block.type, "implementation", "dismissing runs no action");
+});
+
+// The picker and the card meet here: the list is shared, the card is rebuilt by the commit, and
+// focus has to end up in the field that replaces the one that was thrown away.
+test("picking a body from the list on a card changes the block", () => {
+	const { block, calls, element } = harness({ id: "b", type: "none", title: "note", level: 1, ...parts, contents: ["ls"] });
+	const field = element.querySelector("[data-btype]");
+	field.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+	const list = w.document.querySelector(".body-combo");
+	assert.ok(list, "the shared list opened from the card's field");
+	const shell = [...list.querySelectorAll(".combo-option")]
+		.find((el) => el.querySelector(".combo-value").textContent === "shell");
+	shell.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(block.type, "command", "the block became a command body");
+	assert.ok(calls.includes("renderAll"), "and the card was repainted");
+	assert.equal(list.hidden, true, "the list closed itself");
+	assert.equal(w.document.activeElement, field, "focus stayed with the field the user was using");
+});
+
+// Last on purpose: every test above drives handlers, and jsdom hides a handler that throws — which
+// is how a missing import in this file's own subject once looked like a UI that merely did nothing.
+test("no handler threw while driving the card", () => {
+	assert.deepEqual(errors, []);
 });

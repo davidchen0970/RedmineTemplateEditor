@@ -1,9 +1,8 @@
-// The body/language picker as it appears on a block card: one free-text field backed by a
-// single shared datalist, plus the part switches around it.
+// The body/language picker as it appears on a block card: one free-text field with a ▾ that opens
+// the shared list, plus the part switches around it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canFold, createBlockElement, defaultTitle, renderContents } from "../../src/ui/editor/block-view.js";
-import { CODE_LANGUAGES } from "../../src/ui/editor/body-choice.js";
 import { t } from "../../src/i18n.js";
 import { makeDom } from "../_dom.js";
 
@@ -19,18 +18,17 @@ test("the body field is one picker that also carries the language", () => {
 	const picker = element.querySelector("[data-btype]");
 	assert.equal(picker.tagName, "INPUT", "free text, not a closed list");
 	assert.equal(picker.value, "c", "the code body is named by its language");
-	assert.equal(picker.getAttribute("list"), "bodyChoiceList", "with suggestions attached");
+	assert.equal(picker.getAttribute("role"), "combobox", "and says so before its behaviour is wired up");
+	assert.ok(element.querySelector(".combo-toggle"), "with a toggle beside it");
 });
 
-test("the suggestion list is created once and offers the languages", () => {
-	makeDom();
-	createBlockElement({ id: "a", type: "command", title: "", contents: ["ls"], level: 1, ...parts }, 1, {});
-	const second = createBlockElement({ id: "b", type: "log", title: "", contents: ["x"], level: 1, ...parts }, 1, {});
-	assert.ok(second.querySelector("[data-btype]"), "a second card renders");
-	const lists = document.querySelectorAll("datalist#bodyChoiceList");
-	assert.equal(lists.length, 1, "one shared datalist, not one per card");
-	const offered = [...lists[0].options].map((option) => option.value);
-	for (const language of CODE_LANGUAGES) assert.ok(offered.includes(language), `${language} is suggested`);
+// <datalist> is what this was before: its popup is positioned by the browser (which put it in the
+// top-left corner of the viewport when the field was inside a modal dialog), and it filters by the
+// value already in the field. Nothing here should grow one back.
+test("no datalist is left behind", () => {
+	const element = card({ type: "implementation", contents: [{ content: "int x;", lang: "c" }] });
+	assert.equal(element.querySelector("[data-btype]").hasAttribute("list"), false, "the field points at nothing native");
+	assert.equal(document.querySelectorAll("datalist").length, 0, "and no shared option list is appended");
 });
 
 test("only the second content segment onward carries its own language", () => {
@@ -76,6 +74,16 @@ test("the card shows the parts, opening only the ones with text", () => {
 	assert.equal(element.querySelector("[data-b-intro]").value, "先確認服務在跑");
 	assert.equal(element.querySelector("[data-b-intro]").closest("details").open, true, "a part with text starts open");
 	assert.equal(element.querySelector("[data-b-outro]").closest("details").open, false, "an empty part stays folded away");
+});
+
+test("the level field rides the title row rather than a row of its own", () => {
+	const element = card({ type: "command", title: "run", contents: ["ls"] });
+	const level = element.querySelector("[data-blevel]");
+	const header = element.querySelector(".field-header");
+	assert.equal(level.closest(".field-header"), header, "所在層級 belongs with the heading it deepens");
+	assert.ok(header.querySelector("[data-b-showtitle]"), "beside the title-line switch");
+	assert.ok(header.textContent.includes(t("block.level")));
+	assert.equal(element.querySelectorAll(".grid-2").length, 0, "which frees the body field to a full row");
 });
 
 test("default titles still follow the resolved body", () => {

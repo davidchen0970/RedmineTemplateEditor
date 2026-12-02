@@ -27,6 +27,8 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 
 - `src/ui/editor/…`: editor controls and DOM rendering; `renderer.js` here is a small facade.
 - `src/ui/editor/body-choice.js`: the one mapping between the body/language the user types (`c`, `shell`, `dts`, 「只有文字」…) and the stored `type` + first-segment language. Pure data, so the round trip every stored block must survive is unit-tested without a DOM.
+- `src/ui/editor/body-combo.js`: the free-text field's suggestion list (bodies and languages, with a one-line note on the entries whose name does not say what they emit). Deliberately not a `<datalist>`: the browser positions that popup itself, and filters it by the value already in the field.
+- `src/ui/dom/anchored-popup.js`: the shared placement for popups mounted outside their owner (re-anchor on scroll, flip above when the viewport edge is close, clamp horizontally, and mount inside the `<dialog>` that hosts the anchor — a modal dialog paints over anything outside it).
 - `src/ui/dialogs/…`: block picker, new-doc dialog, image-replace picker.
 - `src/ui/motion/…`: card slide / stage DOM animations (`card-slide.js`, `card-stage.js`, `timing.js`).
 - `src/ui/io/…`: file download (`download.js`) and file/image read (`read.js`).

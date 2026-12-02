@@ -86,10 +86,10 @@ export const en = {
 	"block.level": "Level",
 	"block.title": "Block title",
 	// the parts that wrap any body
-	"block.showTitle": "Show title line",
+	"block.showTitle": "Show title",
 	"block.intro": "Add a lead-in paragraph",
 	"block.outro": "Add a closing paragraph",
-	"block.fold": "Fold it away until the reader opens it",
+	"block.fold": "Collapse this block",
 	"block.foldBadge": "folded",
 	"block.foldNa": "This body already carries a collapse box, so it cannot be boxed again",
 	"block.narrationHint": "Textile markup; leave empty to skip",
@@ -144,6 +144,20 @@ export const en = {
 	"blocktitle.command": "Command",
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
+
+	// the body picker's list: group headings, and a one-line note on the entries whose
+	// wording does not already say what they output (a language needs no note — its code
+	// box is what it says on the tin)
+	"bodysuggest.groupBody": "Body",
+	"bodysuggest.groupLang": "Language",
+	"bodysuggest.none": "Prose, no code box",
+	"bodysuggest.image": "Emits !filename!",
+	"bodysuggest.mermaid": "Mermaid, drawn in the preview",
+	"bodysuggest.shell": "A terminal command box",
+	"bodysuggest.diff": "Diff box, patch upload",
+	"bodysuggest.log": "A run-log box",
+	"bodysuggest.useWord": "Use \"{word}\" as the language",
+	"bodysuggest.openList": "List bodies and languages",
 
 	// render status
 	"status.saveDefault": "Auto-saved --",

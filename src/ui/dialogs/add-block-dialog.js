@@ -1,5 +1,6 @@
 import { block, createImplementationBlock, DEFAULT_CODE_LANG } from "../../core/state.js";
-import { applyChoice, ensureBodyChoiceList, parseChoice } from "../editor/body-choice.js";
+import { applyChoice, parseChoice } from "../editor/body-choice.js";
+import { attachBodyCombo, bodyComboField, closeBodyCombo } from "../editor/body-combo.js";
 import { canFold, defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
@@ -163,6 +164,12 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	// away their caret mid-word.
 	function applyBodyChoice(dialog) {
 		const input = dialog.querySelector("#abBody");
+		const next = input.value.trim().toLowerCase();
+		// Committing the word that is already chosen changes nothing, and rebuilding the fields
+		// around them throws away what was typed into them. Browsers fire change on blur even when
+		// the value only moved because a pick in the list set it, so this happens on the normal
+		// path, not only by accident.
+		if (next === selectedChoice.trim().toLowerCase()) return;
 		selectedChoice = input.value;
 		const type = selectedType();
 		const title = dialog.querySelector("#abTitle");
@@ -233,11 +240,12 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				<div class="dialog-body">
 					<label class="field">
 						<span data-i18n="block.type"></span>
-						<input id="abBody" type="text" list="bodyChoiceList" autocomplete="off" spellcheck="false" />
+						${bodyComboField(DEFAULT_CHOICE, 'id="abBody"')}
 					</label>
 					<div class="field-header">
 						<span data-i18n="block.title"></span>
 						<label class="inline-check"><input type="checkbox" id="abShowTitle" checked><span data-i18n="block.showTitle"></span></label>
+						<label class="block-level-field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
 					</div>
 					<label class="field"><input id="abTitle" type="text"></label>
 					<details class="block-part" id="abIntroWrap">
@@ -250,12 +258,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 						<summary class="field-collapse" data-i18n="block.more"></summary>
 						<div id="abExtra"></div>
 					</details>
-					<div class="grid-2">
-						<label class="field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
-						<label class="field block-part-switch" id="abFoldWrap">
-							<input type="checkbox" id="abFold"><span data-i18n="block.fold"></span>
-						</label>
-					</div>
+					<label class="field block-part-switch" id="abFoldWrap">
+						<input type="checkbox" id="abFold"><span data-i18n="block.fold"></span>
+					</label>
 					<details class="block-part" id="abOutroWrap">
 						<summary class="field-collapse" data-i18n="block.outro"></summary>
 						<textarea id="abOutro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
@@ -267,7 +272,12 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				</div>
 			</form>`;
 		document.body.appendChild(dialog);
-		ensureBodyChoiceList();
+		// The list hangs off this dialog rather than the page (see anchored-popup.js: a modal
+		// dialog paints over everything outside it), so closing the dialog has to close the list
+		// with it — otherwise it stays "open" on a hidden field and the next ▾ click only wastes
+		// itself closing something already out of sight.
+		attachBodyCombo(dialog.querySelector("#abBody"), dialog.querySelector(".combo-toggle"));
+		dialog.addEventListener("close", closeBodyCombo);
 		// Keep a live dialog localised even if the language is toggled while it is open.
 		document.addEventListener("i18n:change", () => {
 			if (!dialog.open) return;

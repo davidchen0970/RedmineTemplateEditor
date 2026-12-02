@@ -73,6 +73,23 @@ test("a code block keeps being code when its language happens to name another bo
 	assert.equal(shellUnit.type, "implementation", "shell on code stays a code block");
 });
 
+test("a diagram is not a language, so its word is never sticky on a code card", () => {
+	// shell / diff / log legitimately appear as a code block's language (every patch import
+	// produces one), so re-typing them keeps the code body. "mermaid" never does — typing it on a
+	// code card means "turn this into a diagram", which is also what the list offers.
+	const unit = createImplementationBlock("flow.mmd", "/app", "mermaid", "graph TD;");
+	unit.fold = true;
+	applyChoice(unit, "mermaid");
+	assert.equal(unit.type, "mermaid");
+	assert.equal(unit.fold, false, "and a diagram cannot be wrapped in a collapse box of its own");
+	const first = unit.contents[0];
+	assert.equal(typeof first === "object" ? first.content : first, "graph TD;", "the source text comes with it");
+
+	const sticky = createImplementationBlock("sol.c", "src", "diff", "+x");
+	applyChoice(sticky, "diff");
+	assert.equal(sticky.type, "implementation", "diff, by contrast, stays a language");
+});
+
 test("only the first segment follows the picker", () => {
 	const unit = createImplementationBlock("api.c", "/app", "c", "int x;");
 	unit.contents.push({ content: "#include", lang: "h" });

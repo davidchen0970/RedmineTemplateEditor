@@ -8,6 +8,7 @@ import { t } from "../../src/i18n.js";
 
 const { w } = makeDom();
 const { createAddBlockDialog } = await import("../../src/ui/dialogs/add-block-dialog.js");
+const { closeBodyCombo } = await import("../../src/ui/editor/body-combo.js");
 
 const section = { id: "section-1", title: "段落", enabled: true, blocks: [] };
 const addDialog = createAddBlockDialog({
@@ -17,6 +18,8 @@ const addDialog = createAddBlockDialog({
 });
 
 function openDialog() {
+	// A list left open by an earlier test would be closed rather than opened by the next ▾ click.
+	closeBodyCombo();
 	section.blocks.length = 0;
 	addDialog.add("section-1");
 	return w.document.getElementById("abDialog");
@@ -105,4 +108,62 @@ test("the parts are attached whatever the body is", () => {
 	assert.equal(created.showTitle, false);
 	assert.equal(created.intro, "重試前");
 	assert.equal(created.outro, "重試後");
+});
+
+// The screenshot that started this: with <datalist>, the popup the browser drew was not under the
+// field. Inside a modal dialog the app cannot place anything outside the dialog at all — it paints
+// over it — so the list belongs to the dialog, and these assert that rather than how it looks.
+test("the dialog's list opens inside the dialog and lists everything", () => {
+	const dialog = openDialog();
+	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	const list = w.document.querySelector(".body-combo");
+	assert.ok(list && !list.hidden, "the list is up");
+	assert.equal(list.parentElement, dialog, "mounted inside the open dialog, not on the page behind it");
+	const offered = [...list.querySelectorAll(".combo-option .combo-value")].map((el) => el.textContent);
+	assert.ok(offered.includes("c"), "everything is offered, not only what matches the value in the field");
+	assert.ok(offered.includes("yaml") && offered.includes(t("blocktype.image")));
+});
+
+test("picking a language from the dialog's list fills the field and the block", () => {
+	const dialog = openDialog();
+	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	const python = [...w.document.querySelectorAll(".combo-option")]
+		.find((el) => el.querySelector(".combo-value").textContent === "python");
+	python.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(dialog.querySelector("#abBody").value, "python");
+	assert.equal(w.document.querySelector(".body-combo").hidden, true, "and closes");
+	dialog.querySelector("#abMain textarea").value = "print(1)";
+	const created = submit(dialog);
+	assert.equal(created.contents[0].lang, "python");
+	assert.equal(created.contents[0].content, "print(1)");
+});
+
+// The reason the dialog ignores a commit that changes nothing: change also arrives from the
+// browser on blur after a pick, and rebuilding the fields here wipes what was just filled in. The
+// e2e suite lost half a day to exactly this, so it is pinned at the handler too.
+test("re-committing the body already chosen leaves the filled fields alone", () => {
+	const dialog = openDialog();
+	choose(dialog, "log");
+	dialog.querySelector("#abMain textarea").value = "obmc-console[412]: client connected";
+	dialog.querySelector("#abTitle").value = "重試前";
+	choose(dialog, "log");
+	assert.equal(dialog.querySelector("#abMain textarea").value, "obmc-console[412]: client connected", "content survives");
+	assert.equal(dialog.querySelector("#abTitle").value, "重試前", "and so does the title that was typed");
+});
+
+test("the level field rides the title row in the dialog too", () => {
+	const dialog = openDialog();
+	const header = dialog.querySelector("#abLevel").closest(".field-header");
+	assert.ok(header, "same row as 區塊標題, as on the card");
+	assert.ok(header.querySelector("#abShowTitle"), "with the title-line switch beside it");
+	assert.equal(dialog.querySelector("#abFold").closest(".grid-2"), null, "and folding is a row of its own now");
+});
+
+test("closing the dialog takes the list with it", () => {
+	const dialog = openDialog();
+	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(w.document.querySelector(".body-combo").hidden, false);
+	// jsdom's polyfilled close() only drops the attribute, so the event is what the app hooks into.
+	dialog.dispatchEvent(new w.Event("close"));
+	assert.equal(w.document.querySelector(".body-combo").hidden, true, "otherwise the next ▾ click only closes what nobody can see");
 });

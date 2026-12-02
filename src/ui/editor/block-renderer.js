@@ -1,7 +1,8 @@
 import { createId, DEFAULT_CODE_LANG } from "../../core/state.js";
 import { ensureBlockContents } from "../../textile/generator.js";
 import { applyDefaults, canFold, createBlockElement, renderContents } from "./block-view.js";
-import { applyChoice, choiceOf } from "./body-choice.js";
+import { applyChoice, choiceOf, choiceSignature } from "./body-choice.js";
+import { attachBodyCombo } from "./body-combo.js";
 import { getMaxBlockLevel, normalizeBlockLevel } from "./ui-state.js";
 import { slideReorder } from "../motion/card-slide.js";
 import { markEntering, markLeaving } from "../motion/card-stage.js";
@@ -128,15 +129,29 @@ export function createBlockRenderer({
 
 	function bind(element, sectionId, block, maxLevel, index = 0) {
 		element.querySelector("[data-block-more]").onclick = (event) => openMore(event.currentTarget, sectionId, block.id);
+		const bodyField = element.querySelector("[data-btype]");
+		attachBodyCombo(bodyField, element.querySelector(".combo-toggle"), {
+			// Choosing a body rebuilds this card, so the field worth focusing is the one in the
+			// card that replaces it — not the node being thrown away.
+			refocus: () => blockCard(block.id)?.querySelector("[data-btype]"),
+		});
 		// change, not input: the field is free text, and rebuilding the card on every
 		// keystroke while someone types "dts" would throw away their caret and half-typed word.
-		element.querySelector("[data-btype]").onchange = (event) => {
+		bodyField.onchange = (event) => {
+			const before = choiceSignature(block);
 			if (!applyChoice(block, event.target.value)) {
 				event.target.value = choiceOf(block);
 				return;
 			}
 			applyDefaults(block);
 			changed();
+			if (choiceSignature(block) === before) {
+				// The same body, only written differently ("C" for c): the block and the field
+				// should agree, and that is all that has to happen. Rebuilding the card here would
+				// discard the caret and any half-typed text in its other fields.
+				event.target.value = choiceOf(block);
+				return;
+			}
 			renderAll({
 				openBlockId: block.id
 			});

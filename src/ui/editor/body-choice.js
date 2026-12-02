@@ -11,9 +11,9 @@ import { LOCALES, t } from "../../i18n.js";
 export const CODE_LANGUAGES = ["c", "cpp", "python", "shell", "diff", "log", "json", "yaml"];
 
 const SPECIAL_BODIES = [
-	{ key: "blocktype.none", type: "none" },
-	{ key: "blocktype.image", type: "image" },
-	{ key: "blocktype.mermaid", type: "mermaid" },
+	{ key: "blocktype.none", type: "none", hintKey: "bodysuggest.none" },
+	{ key: "blocktype.image", type: "image", hintKey: "bodysuggest.image" },
+	{ key: "blocktype.mermaid", type: "mermaid", hintKey: "bodysuggest.mermaid" },
 ];
 
 // Languages that are really a body of their own in the output.
@@ -49,15 +49,29 @@ export function parseChoice(text) {
 	return { type: "implementation", lang: value };
 }
 
+// What the picker shows for a block, and what it would become: the two callers compare this
+// before and after applying a choice so that re-picking the word that is already there does not
+// rebuild the fields around the picker and throw away what was typed into them.
+export function choiceSignature(block) {
+	const first = block.contents?.[0];
+	const lang = typeof first === "object" ? String(first.lang || "") : "";
+	return `${block.type}/${lang}`;
+}
+
+// A language may well be a code block's own language (every patch import produces
+// lang="diff"), so re-picking it keeps the code body. A diagram never is one — typing its word
+// on a code card means "make this a diagram", which is also what the list offers.
+const STICKY_LANGUAGES = { shell: true, diff: true, log: true };
+
 // Apply a choice to a block. Only the FIRST content segment follows the picker — later
 // segments keep the language they were given ("新增內容" exists for exactly that).
 export function applyChoice(block, text) {
 	const parsed = parseChoice(text);
 	if (!parsed) return false;
-	// A code block is sticky about its language: an Implementation Unit whose lang is "diff"
-	// (every patch import produces one) must stay a code block with its file name and
-	// working path, not silently collapse into a bare diff box.
-	const dedicatedAsLanguage = parsed.lang && block.type === "implementation" && DEDICATED_BODIES[parsed.lang];
+	// Sticky: an Implementation Unit whose lang is "diff" (every patch import produces one)
+	// must stay a code block with its file name and working path, not silently collapse into a
+	// bare diff box.
+	const dedicatedAsLanguage = parsed.lang && block.type === "implementation" && STICKY_LANGUAGES[parsed.lang];
 	block.type = dedicatedAsLanguage ? "implementation" : parsed.type;
 	if (block.type === "mermaid") block.fold = false;
 	if (block.type !== "implementation") return true;
@@ -68,26 +82,22 @@ export function applyChoice(block, text) {
 	return true;
 }
 
-// The shared option list. Every card and the dialog point at this one element by id, so
-// the list never appears twice in the document.
-const LIST_ID = "bodyChoiceList";
+// One-line note on the entries whose name does not say what they emit. A language needs none:
+// "c" already means "a code box tagged c", and repeating that eight times would be noise.
+const LANG_HINTS = { shell: "bodysuggest.shell", diff: "bodysuggest.diff", log: "bodysuggest.log" };
 
-export function ensureBodyChoiceList() {
-	if (typeof document === "undefined") return null;
-	let list = document.getElementById(LIST_ID);
-	if (list) return list;
-	list = document.createElement("datalist");
-	list.id = LIST_ID;
-	document.body.appendChild(list);
-	const fill = () => list.replaceChildren(
-		...[...SPECIAL_BODIES.map((item) => t(item.key)), ...CODE_LANGUAGES].map((value) => {
-			const option = document.createElement("option");
-			option.value = value;
-			return option;
-		}),
-	);
-	fill();
-	// Cards and the dialog reference this list by id, so its wording has to follow the locale.
-	document.addEventListener("i18n:change", fill);
-	return list;
+export const CHOICE_GROUPS = { body: "bodysuggest.groupBody", lang: "bodysuggest.groupLang" };
+
+// The list's rows, in display order: the bodies that have no language, then the suggested
+// languages. A function, not a constant, because three of the values are translated words and
+// the list is rebuilt every time it opens.
+export function bodyChoices() {
+	return [
+		...SPECIAL_BODIES.map((item) => ({ group: "body", value: t(item.key), hint: t(item.hintKey) })),
+		...CODE_LANGUAGES.map((value) => ({
+			group: "lang",
+			value,
+			hint: LANG_HINTS[value] ? t(LANG_HINTS[value]) : "",
+		})),
+	];
 }
