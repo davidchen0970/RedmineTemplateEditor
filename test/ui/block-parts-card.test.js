@@ -10,6 +10,8 @@ import { makeDom } from "../_dom.js";
 
 const { w, errors } = makeDom('<div id="sections"><div class="section"><div data-blocks></div></div></div>');
 const { createBlockRenderer } = await import("../../src/ui/editor/block-renderer.js");
+const { t } = await import("../../src/i18n.js");
+
 
 const parts = { showTitle: true, fold: false, intro: "", outro: "" };
 
@@ -28,6 +30,8 @@ function harness(block) {
 	w.document.querySelector("[data-blocks]").replaceChildren(element);
 	return { block, calls, element };
 }
+
+const click = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
 
 function commit(element, selector, value) {
 	const control = element.querySelector(selector);
@@ -174,6 +178,25 @@ test("picking a body from the list on a card changes the block", () => {
 	assert.ok(calls.includes("renderAll"), "and the card was repainted");
 	assert.equal(list.hidden, true, "the list closed itself");
 	assert.equal(w.document.activeElement, field, "focus stayed with the field the user was using");
+});
+
+test("the card's ? asks about the body this block has", () => {
+	const { element } = harness(codeBlock());
+	const help = element.querySelector("[data-body-help]");
+	assert.ok(help, "the ? sits in the picker's row");
+	assert.equal(help.getAttribute("aria-haspopup"), "dialog");
+	assert.ok(help.getAttribute("aria-label").includes("c"), "and names the language in the field");
+	click(help);
+	const dialog = w.document.getElementById("blockHelpDialog");
+	assert.ok(dialog && dialog.open, "it opens the help dialog");
+	assert.ok(dialog.querySelector(".dialog-head").textContent.includes("c"));
+	dialog.dispatchEvent(new w.Event("close"));
+});
+
+test("a prose body's ? asks a different question", () => {
+	const { element } = harness({ id: "b", type: "none", title: "note", level: 1, ...parts, contents: ["ls"] });
+	const help = element.querySelector("[data-body-help]");
+	assert.ok(help.getAttribute("aria-label").includes(t("blocktype.none")), "named by the body, not by the block type string");
 });
 
 // Last on purpose: every test above drives handlers, and jsdom hides a handler that throws — which

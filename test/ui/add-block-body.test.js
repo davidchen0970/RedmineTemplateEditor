@@ -159,6 +159,21 @@ test("the level field rides the title row in the dialog too", () => {
 	assert.equal(dialog.querySelector("#abFold").closest(".grid-2"), null, "and folding is a row of its own now");
 });
 
+test("the dialog's ? explains the body currently in the field", () => {
+	const dialog = openDialog();
+	const help = dialog.querySelector("[data-body-help]");
+	assert.ok(help.getAttribute("aria-label").includes("c"), "opens named after the default language");
+	choose(dialog, "log");
+	assert.ok(help.getAttribute("aria-label").includes("log"), "and follows the choice");
+	help.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	const helpDialog = w.document.getElementById("blockHelpDialog");
+	assert.ok(helpDialog.open, "it opens over the add-block dialog");
+	assert.ok(helpDialog.querySelector(".dialog-head").textContent.includes("log"));
+	assert.ok(helpDialog.querySelector(".block-help-output").textContent.includes('<pre><code class="log">'));
+	helpDialog.dispatchEvent(new w.Event("close"));
+	assert.ok(dialog.querySelector("#abMain textarea"), "the add-block dialog is still there behind it");
+});
+
 test("closing the dialog takes the list with it", () => {
 	const dialog = openDialog();
 	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));

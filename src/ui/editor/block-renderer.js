@@ -2,7 +2,9 @@ import { createId, DEFAULT_CODE_LANG } from "../../core/state.js";
 import { ensureBlockContents } from "../../textile/generator.js";
 import { applyDefaults, canFold, createBlockElement, renderContents } from "./block-view.js";
 import { applyChoice, choiceOf, choiceSignature } from "./body-choice.js";
-import { attachBodyCombo } from "./body-combo.js";
+import { bodyLang } from "./block-view.js";
+import { attachBodyCombo, labelHelpButton } from "./body-combo.js";
+import { openBlockHelp } from "../dialogs/block-help-dialog.js";
 import { getMaxBlockLevel, normalizeBlockLevel } from "./ui-state.js";
 import { slideReorder } from "../motion/card-slide.js";
 import { markEntering, markLeaving } from "../motion/card-stage.js";
@@ -134,6 +136,15 @@ export function createBlockRenderer({
 			// Choosing a body rebuilds this card, so the field worth focusing is the one in the
 			// card that replaces it — not the node being thrown away.
 			refocus: () => blockCard(block.id)?.querySelector("[data-btype]"),
+		});
+		// The ? explains the body this block has, not a generic category: the same button on two
+		// cards reads "怎麼用「c」？" and "怎麼用「只有文字」？".
+		const help = element.querySelector("[data-body-help]");
+		labelHelpButton(help, choiceOf(block));
+		help.onclick = () => openBlockHelp(block.type, {
+			word: choiceOf(block),
+			lang: bodyLang(block),
+			trigger: help,
 		});
 		// change, not input: the field is free text, and rebuilding the card on every
 		// keystroke while someone types "dts" would throw away their caret and half-typed word.

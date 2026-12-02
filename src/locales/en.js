@@ -141,6 +141,12 @@ export const en = {
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
 	"blocktype.none": "Text only",
+	// names for the bodies the picker does NOT spell out (a code body is called by its language):
+	// the help dialog's heading and its body switcher use these
+	"blocktype.implementation": "Code",
+	"blocktype.command": "Terminal command",
+	"blocktype.diff": "Code diff",
+	"blocktype.log": "Run log",
 	"blocktitle.command": "Command",
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
@@ -158,6 +164,22 @@ export const en = {
 	"bodysuggest.log": "A run-log box",
 	"bodysuggest.useWord": "Use \"{word}\" as the language",
 	"bodysuggest.openList": "List bodies and languages",
+
+	// the "?" beside the body/language field (the copy itself lives in src/content/block-help-*.js)
+	"blockhelp.open": "How does “{type}” work?",
+	"blockhelp.heading": "Using “{type}”",
+	// used when the field holds a language rather than a body name, so the heading does not leave
+	// the reader wondering whether python is yet another body
+	"blockhelp.headingBody": "Using “{word}” (the {body} body)",
+	"blockhelp.bodies": "Read about another body",
+	"blockhelp.partsNote": "Every body has the same four switches: Show title, a lead-in paragraph, Collapse this block, a closing paragraph. A part left empty adds no line to the output.",
+	"blockhelp.why": "What belongs here",
+	"blockhelp.fields": "How to fill each field",
+	"blockhelp.output": "What it outputs",
+	"blockhelp.tips": "Good to know",
+	"blockhelp.copySample": "Copy example",
+	"blockhelp.copied": "Example Textile copied",
+	"blockhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
 
 	// render status
 	"status.saveDefault": "Auto-saved --",

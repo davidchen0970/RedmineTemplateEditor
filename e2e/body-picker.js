@@ -37,3 +37,37 @@ export async function pickBody(page, scope, word) {
 		.click();
 	await expect(list).toBeHidden();
 }
+
+// Wait until the section's More menu has stopped moving. It is positioned by CSS inside its
+// section and flips above its toggle when the bottom edge is close (main.js's anchorMoreItems), so
+// the scroll Playwright performs to reach an item can itself move the item — and at a short
+// viewport the button spends a frame under the sticky header, which reads as an intercepted click.
+// Measured: at rest nothing overlaps it, so the fix is to wait for it to settle, not to force.
+async function settleSectionMenu(page) {
+	const menu = page.locator("[data-more] .more-items:not([hidden])").first();
+	await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => true));
+	let last = null;
+	await expect.poll(async () => {
+		const box = await menu.boundingBox();
+		const key = box ? `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.height)}` : "none";
+		const still = key === last;
+		last = key;
+		return still;
+	}, { timeout: 5_000 }).toBe(true);
+}
+
+// Open the add-block dialog the way a user reaches it: a section's 更多選單 → 新增區塊. Every spec
+// that adds a block starts here, so the menu plumbing lives in one place.
+export async function openAddBlock(page) {
+	await page.goto("/");
+	const section = page.locator("#sections .section").first();
+	// Reach the section before opening its menu, so the flip is decided from where the click will
+	// actually happen instead of changing its mind while the click is in flight.
+	await section.scrollIntoViewIfNeeded();
+	await section.locator("[data-more-toggle]").first().click();
+	await settleSectionMenu(page);
+	await section.locator("[data-more]").first().locator("[data-add]").click();
+	const dialog = page.locator("dialog#abDialog");
+	await expect(dialog).toBeVisible();
+	return dialog;
+}

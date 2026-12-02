@@ -1,6 +1,7 @@
 import { block, createImplementationBlock, DEFAULT_CODE_LANG } from "../../core/state.js";
-import { applyChoice, parseChoice } from "../editor/body-choice.js";
-import { attachBodyCombo, bodyComboField, closeBodyCombo } from "../editor/body-combo.js";
+import { applyChoice, bodyName, parseChoice } from "../editor/body-choice.js";
+import { attachBodyCombo, bodyComboField, closeBodyCombo, labelHelpButton } from "../editor/body-combo.js";
+import { openBlockHelp } from "./block-help-dialog.js";
 import { canFold, defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
@@ -141,6 +142,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		const workSwitch = dialog.querySelector('[data-ab="showWorkPath"]');
 		if (workSwitch) workSwitch.onchange = () => applyFoldAvailability(dialog);
 		applyFoldAvailability(dialog);
+		// renderFields runs on open, on a locale change and on every body change, which is exactly
+		// when the ? needs re-naming.
+		labelHelpButton(dialog.querySelector("[data-body-help]"), dialog.querySelector("#abBody").value.trim() || bodyName(selectedType()));
 
 		const fileInput = dialog.querySelector('[data-ab="diffFile"]');
 		if (fileInput) {
@@ -278,6 +282,12 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		// itself closing something already out of sight.
 		attachBodyCombo(dialog.querySelector("#abBody"), dialog.querySelector(".combo-toggle"));
 		dialog.addEventListener("close", closeBodyCombo);
+		// The ? explains the body currently in the field, so asking about "c" and asking about
+		// 「只有文字」 are visibly two different questions.
+		dialog.querySelector("[data-body-help]").onclick = (event) => {
+			const field = dialog.querySelector("#abBody");
+			openBlockHelp(selectedType(), { word: field.value.trim(), trigger: event.currentTarget });
+		};
 		// Keep a live dialog localised even if the language is toggled while it is open.
 		document.addEventListener("i18n:change", () => {
 			if (!dialog.open) return;

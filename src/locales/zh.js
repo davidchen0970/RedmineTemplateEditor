@@ -141,6 +141,12 @@ export const zh = {
 	"blocktype.mermaid": "流程圖",
 	"blocktype.image": "圖片",
 	"blocktype.none": "只有文字",
+	// names for the bodies the picker does NOT spell out (a code body is called by its language):
+	// the help dialog's heading and its body switcher use these
+	"blocktype.implementation": "程式碼",
+	"blocktype.command": "終端指令",
+	"blocktype.diff": "程式碼差異",
+	"blocktype.log": "執行日誌",
 	"blocktitle.command": "執行指令",
 	"blocktitle.log": "執行日誌",
 	"blocktitle.mermaid": "流程圖",
@@ -158,6 +164,22 @@ export const zh = {
 	"bodysuggest.log": "執行日誌框",
 	"bodysuggest.useWord": "用「{word}」當語言",
 	"bodysuggest.openList": "列出主體與語言",
+
+	// the "?" beside the body/language field (the copy itself lives in src/content/block-help-*.js)
+	"blockhelp.open": "怎麼用「{type}」？",
+	"blockhelp.heading": "「{type}」怎麼用",
+	// used when the field holds a language rather than a body name, so the heading does not leave
+	// the reader wondering whether python is yet another body
+	"blockhelp.headingBody": "「{word}」怎麼用（{body}主體）",
+	"blockhelp.bodies": "改看別個主體",
+	"blockhelp.partsNote": "這四個開關每個主體都有：顯示標題、前面加一段說明、可收闔區塊、後面加一段說明。留空的部分不會在輸出裡留下任何一行。",
+	"blockhelp.why": "適合放什麼",
+	"blockhelp.fields": "各欄位怎麼填",
+	"blockhelp.output": "會輸出成什麼",
+	"blockhelp.tips": "小提醒",
+	"blockhelp.copySample": "複製範例",
+	"blockhelp.copied": "已複製範例 Textile",
+	"blockhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
 
 	// render status
 	"status.saveDefault": "已自動儲存 --",

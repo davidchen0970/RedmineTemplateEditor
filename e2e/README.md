@@ -27,6 +27,7 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `blocks-ops.spec.js` | block 上/下移、主體／語言切換（程式碼↔只有文字的欄位增減）、新增內容多 § |
 | `blocks-collapse.spec.js` | 「折疊所有區塊」、單 block 摺疊 reload 保留 |
 | `blocks-env.spec.js` | block 層級上限被夾到前塊+1、`#envEnabled` 開關環境清單 |
+| `block-help.spec.js` | 主體欄／卡片的 `?`：標題跟著欄位裡的語言、範例由輸出器現算（python 就出現 `class="python"`）、點其他主體 chips 換說明、關閉後焦點回 `?` 且不改變已選的主體 |
 | `block-body-picker.spec.js` | 主體下拉：打 `dts` 出 `class="dts"`、點 ▾ 開清單（全部列出、位置在欄位下方且不超出對話框、打字縮減、Esc 只關清單、點列不提交表單）、卡片改語言重新上標、「可收闔區塊」開關的出沒、前後敘述與 fold 進 `#out` 的順序 |
 | `images.spec.js` | 拖圖進 block → `!name.png!` → 預覽 `<img>`、broken 圖開 replace picker |
 

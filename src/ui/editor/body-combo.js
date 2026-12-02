@@ -196,15 +196,28 @@ function move(state, delta) {
 const refocusers = new WeakMap();
 
 // The markup, in one place, so a card and the dialog cannot drift apart: a free-text field that
-// carries the ARIA combobox pattern itself, plus the ▾ that opens the shared list. The role and its
-// relations live here rather than in attachBodyCombo so a field is correctly described even before
-// its behaviour is wired up. `attributes` holds the caller's own attributes (its id or data hook).
+// carries the ARIA combobox pattern itself, the ▾ that opens the shared list, and the `?` that
+// explains the body. The `?` sits in the same row rather than in the field's caption because the
+// caption is what names the input — moving it out of the <label> would leave the field unnamed.
+// The role and its relations live here rather than in attachBodyCombo so a field is correctly
+// described even before its behaviour is wired up. `attributes` holds the caller's own attributes
+// (its id or data hook).
 export function bodyComboField(value, attributes) {
 	const label = escapeHtml(t("bodysuggest.openList"));
 	return `<span class="combo">
 	<input type="text" ${attributes} value="${escapeHtml(value)}" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-controls="${LIST_ID}" aria-autocomplete="list" autocomplete="off" spellcheck="false">
 	<button type="button" class="combo-toggle" aria-expanded="false" aria-label="${label}" title="${label}" data-i18n-aria="bodysuggest.openList" data-i18n-title="bodysuggest.openList">▾</button>
+	<button type="button" class="body-help-btn" data-body-help aria-haspopup="dialog">?</button>
 </span>`;
+}
+
+// The `?`'s accessible name names the body it explains, so it has to be set where the current
+// choice is known — and refreshed whenever that choice changes.
+export function labelHelpButton(button, word) {
+	if (!button) return;
+	const text = t("blockhelp.open", { type: word });
+	button.title = text;
+	button.setAttribute("aria-label", text);
 }
 
 export function attachBodyCombo(input, toggle, { refocus = null } = {}) {

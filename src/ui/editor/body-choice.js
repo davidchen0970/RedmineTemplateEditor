@@ -19,6 +19,24 @@ const SPECIAL_BODIES = [
 // Languages that are really a body of their own in the output.
 const DEDICATED_BODIES = { shell: "command", diff: "diff", log: "log", mermaid: "mermaid" };
 
+// What a body is called as a thing, for prose (the help dialog's heading, its body switcher). The
+// picker itself never shows these for code bodies — it calls them by their language — which is why
+// they are not part of the dropdown's rows.
+const BODY_NAMES = {
+	implementation: "blocktype.implementation",
+	command: "blocktype.command",
+	diff: "blocktype.diff",
+	log: "blocktype.log",
+	none: "blocktype.none",
+	image: "blocktype.image",
+	mermaid: "blocktype.mermaid",
+};
+
+export function bodyName(type) {
+	const key = BODY_NAMES[type];
+	return key ? t(key) : String(type ?? "");
+}
+
 // A saved note is read back with whatever language the browser is in now, and the list is
 // localised; accept the wording of every bundled locale so switching language with the
 // dialog open does not make a chosen body unreadable.

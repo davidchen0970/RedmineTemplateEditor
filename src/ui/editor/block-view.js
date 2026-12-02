@@ -11,6 +11,13 @@ export function canFold(block) {
 	return true;
 }
 
+// The language of a code body's first segment, "" for bodies that have none. The help dialog needs
+// it so the example it generates is the language of the block being asked about.
+export function bodyLang(block) {
+	const first = block.contents?.[0];
+	return typeof first === "object" ? String(first.lang || "") : "";
+}
+
 export function defaultTitle(type) {
 	return ({
 		implementation: "api.c",

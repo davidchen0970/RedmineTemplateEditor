@@ -262,6 +262,23 @@
 	color: var(--primary)
 }
 
+/* The ? that explains the body in this field. Same box as the ▾ so the row reads as one control
+   group; quieter until hovered, because it is never the thing being filled in. */
+.body-help-btn {
+	flex: 0 0 auto;
+	width: auto;
+	padding: 9px 10px;
+	color: var(--muted);
+	font-weight: 700;
+	opacity: .7
+}
+
+.body-help-btn:hover,
+.body-help-btn:focus-visible {
+	opacity: 1;
+	color: var(--primary)
+}
+
 /* The list itself. It is mounted on document.body, or on the <dialog> it was opened from —
    a modal dialog paints over anything outside it, whatever the z-index. --combo-host is the width
    of the box it has to stay inside, set by anchored-popup.js when it opens. */

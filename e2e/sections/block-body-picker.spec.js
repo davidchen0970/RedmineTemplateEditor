@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { bodyList, cardBodyInput, dialogBodyInput, openBodyList, pickBody, typeBody } from "../body-picker.js";
+import { bodyList, cardBodyInput, dialogBodyInput, openAddBlock, openBodyList, pickBody, typeBody } from "../body-picker.js";
 
 // The single body/language picker and the four parts around it. Conventions from
-// e2e/README.md: seed through [data-more] → [data-add], and text-match #out only with
-// toHaveValue (it is a readonly textarea). The picker accepts the non-language bodies'
-// labels in any bundled locale, so 「只有文字」 works whichever language the app booted in.
+// e2e/README.md: seed through [data-more] → [data-add] (shared as openAddBlock), and text-match
+// #out only with toHaveValue (it is a readonly textarea). The picker accepts the non-language
+// bodies' labels in any bundled locale, so 「只有文字」 works whichever language the app booted in.
 
 // The list opens with the app's pop-in animation, which scales it; measure it once settled.
 async function settled(page, selector) {
@@ -12,16 +12,6 @@ async function settled(page, selector) {
 		const el = document.querySelector(target);
 		return el && el.getAnimations().every((animation) => animation.playState === "finished");
 	}, selector);
-}
-
-async function openAddBlock(page) {
-	await page.goto("/");
-	const section = page.locator("#sections .section").first();
-	await section.locator("[data-more-toggle]").first().click();
-	await section.locator("[data-more]").first().locator("[data-add]").click();
-	const dialog = page.locator("dialog#abDialog");
-	await expect(dialog).toBeVisible();
-	return dialog;
 }
 
 async function submit(dialog) {

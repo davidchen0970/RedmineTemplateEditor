@@ -160,9 +160,25 @@ export function sectionsTextile(sections = []) {
 		if ((section.description || "").trim()) {
 			outputLines.push(section.description, "");
 		}
-		(section.blocks || []).forEach((blockData) => push(outputLines, blockData, section.unordered));
+		pushBlocks(outputLines, section.blocks, section.unordered);
 		outputLines.push("");
 	});
+	return joinTextile(outputLines);
+}
+
+// Render blocks only — no `h3.` heading, no document header. The add-block help dialog feeds one
+// sample block through this so the example it shows is the outputer's real answer for that body,
+// not a hand-written snippet that goes stale the next time the outputer changes.
+export function blocksTextile(blocks = [], unordered) {
+	return joinTextile(pushBlocks([], blocks, unordered));
+}
+
+function pushBlocks(outputLines, blocks = [], unordered) {
+	(blocks || []).forEach((blockData) => push(outputLines, blockData, unordered));
+	return outputLines;
+}
+
+function joinTextile(outputLines) {
 	return outputLines
 		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
