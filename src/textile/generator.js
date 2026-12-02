@@ -285,7 +285,10 @@ function pushImplementationBody(outputLines, blockData, contents) {
 		);
 	}
 	if ((blockData.description || "").trim()) outputLines.push(blockData.description);
-	(contents.length ? contents : [{ content: "", lang: DEFAULT_CODE_LANG }]).forEach((contentItem) => {
+	// Same rule as every other body, applied one level down: pushBody already dropped segments with
+	// no text, so a code block whose content was never typed prints no frame. The old fallback here
+	// invented an empty <pre> the way it used to invent a placeholder path.
+	contents.forEach((contentItem) => {
 		const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
 		outputLines.push(
 			' <pre><code class="' + codeLang + '">',

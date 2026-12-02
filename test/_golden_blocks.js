@@ -61,6 +61,12 @@ export const GOLDEN_CASES = {
 	"implementation / an empty annotation prints no box": section([
 		createImplementationBlock("api.c", "", "c", "int x;"),
 	]),
+	// Same rule one level down, and the one the generator used to break for code only: a block with
+	// no code prints no frame. The invented segment also carried DEFAULT_CODE_LANG, so the box it
+	// produced was labelled "shell" no matter what language the block was set to.
+	"implementation / no code at all prints no frame": section([
+		createImplementationBlock("api.c", "", "c", ""),
+	]),
 	"command / titled": section([block("command", "run", "ls -l")]),
 	"command / several contents": section([withContents(block("command", "run", ""), ["ls", "pwd"])]),
 	"diff / titled": section([block("diff", "D", "+added line")]),
@@ -126,6 +132,11 @@ desc
  <pre><code class="c">
 int x;
 </code></pre>`,
+	"implementation / no code at all prints no frame": String.raw`h3. 段落
+
+desc
+
+# api.c`,
 	"command / titled": String.raw`h3. 段落
 
 desc
