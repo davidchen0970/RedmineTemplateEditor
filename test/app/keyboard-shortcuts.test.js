@@ -35,6 +35,55 @@ test("shortcut: swaps a mermaid block for its png in order", () => {
 	assert.deepEqual(out.split("\n"), ["h3. Flow", "!Screenshot_1.png!", "end."]);
 });
 
+// The form the outputer writes now, in the shape textile() actually returns: applyPreCodeWorkarounds
+// glues </code></pre> onto the diagram's last line, so matching only a tag on its own line would never
+// close a block -- and every later name would land on the wrong diagram. A neighbouring C frame ends
+// with the same tag and has to pass through untouched.
+test("shortcut: swaps a mermaid code frame for its png, and leaves other frames alone", () => {
+	const text = [
+		"h3. Flow",
+		' <pre><code class="mermaid">',
+		"---",
+		"flowchart LR",
+		"A-->B</code></pre>",
+		"between.",
+		' <pre><code class="c">',
+		"int x;</code></pre>",
+	].join("\n");
+	const out = replaceMermaidBlocks(text, ["Screenshot_1.png"]);
+	assert.deepEqual(out.split("\n"), [
+		"h3. Flow",
+		"!Screenshot_1.png!",
+		"between.",
+		' <pre><code class="c">',
+		"int x;</code></pre>",
+	]);
+});
+
+// Two frames, in order, with the document's own lines in between.
+test("shortcut: maps mermaid frames to names in order", () => {
+	const text = [
+		' <pre><code class="mermaid">',
+		"flowchart LR",
+		"a",
+		"</code></pre>",
+		"text in between",
+		' <pre><code class="mermaid">',
+		"flowchart LR",
+		"b",
+		"</code></pre>",
+	].join("\n");
+	const out = replaceMermaidBlocks(text, ["Screenshot_1.png", "Screenshot_2.png"]);
+	assert.deepEqual(out.split("\n"), ["!Screenshot_1.png!", "text in between", "!Screenshot_2.png!"]);
+});
+
+// A note whose pasted text still holds the old macro must swap too: the screenshot was already taken,
+// and skipping the block would hand every later name to the wrong diagram.
+test("shortcut: still swaps a pasted {{mermaid macro block", () => {
+	const text = [" {{mermaid", "flowchart LR", "a", "}}"].join("\n");
+	assert.equal(replaceMermaidBlocks(text, ["Screenshot_1.png"]), "!Screenshot_1.png!");
+});
+
 test("shortcut: maps multiple mermaid blocks to names in order", () => {
 	const text = [
 		" {{mermaid",

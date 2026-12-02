@@ -110,9 +110,22 @@ export function textileToPreviewHtml(text) {
 		closeFlowBlocks();
 		html.push(`<p>${renderInlineTextile(body)}</p>`);
 	};
+	// One shape for a diagram, whoever wrote it: the host mermaid.js draws into, with the source kept
+	// in an attribute so the height cache and the PNG download can still find the text after the SVG
+	// replaces it. A <code class="mermaid"> left inside its <pre> would match the host query but carry
+	// no source, and came out 21px tall -- a diagram rendered into a code frame.
+	const isMermaidLang = (lang) => String(lang ?? "").trim().toLowerCase() === "mermaid";
+	const mermaidHost = (source) =>
+		'<div class="mermaid" data-mermaid-source="' +
+		escapeHtml(source) +
+		'">' +
+		escapePreviewHtml(source) +
+		"</div>";
 	const pushPreBlock = (content, lang = "", isCode = false) => {
 		closeFlowBlocks();
-		if (isCode && String(lang).toLowerCase() === "diff") {
+		if (isCode && isMermaidLang(lang)) {
+			html.push(mermaidHost(content));
+		} else if (isCode && String(lang).toLowerCase() === "diff") {
 			html.push(renderDiffPreview(content));
 		} else if (isCode) {
 			html.push(
@@ -144,7 +157,9 @@ export function textileToPreviewHtml(text) {
 	};
 	const flushPre = () => {
 		const preContent = preLines.join("\n");
-		if (inPreCode && String(preLang).toLowerCase() === "diff") {
+		if (inPreCode && isMermaidLang(preLang)) {
+			html.push(mermaidHost(preContent));
+		} else if (inPreCode && String(preLang).toLowerCase() === "diff") {
 			html.push(renderDiffPreview(preContent));
 		} else if (inPreCode) {
 			html.push(
@@ -158,15 +173,11 @@ export function textileToPreviewHtml(text) {
 		preLang = "";
 		preLines = [];
 	};
+	// Still read, because a pasted {{mermaid block is a thing people carry around in old notes; the
+	// outputer has stopped writing it.
 	const flushMermaid = () => {
 		const mermaidSource = mermaidLines.join("\n");
-		html.push(
-			'<div class="mermaid" data-mermaid-source="' +
-				escapeHtml(mermaidSource) +
-				'">' +
-				escapePreviewHtml(mermaidSource) +
-				"</div>",
-		);
+		html.push(mermaidHost(mermaidSource));
 
 		inMermaid = false;
 		mermaidLines = [];

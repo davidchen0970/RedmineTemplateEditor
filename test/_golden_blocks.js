@@ -191,7 +191,7 @@ line1</code></pre>`,
 desc
 
 # flow
- {{mermaid
+ <pre><code class="mermaid">
 ---
 config:
   layout: dagre
@@ -200,7 +200,7 @@ config:
 ---
 graph TD;
   A-->B;
-}}`,
+</code></pre>`,
 	"image / ignores its title": String.raw`h3. 段落
 
 desc

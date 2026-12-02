@@ -45,7 +45,9 @@ test("the dialog's ? explains the body in the field, and offers the rest", async
 		const chips = help(page).locator(".block-help-body");
 		await expect(chips).toHaveCount(7);
 		await help(page).locator('[data-body-help-type="mermaid"]').click();
-		await expect(help(page).locator(".block-help-output")).toContainText("{{mermaid");
+		// A frame, not the {{mermaid macro: a Redmine without that plugin printed the whole block as
+		// text, which is the reason this form exists.
+		await expect(help(page).locator(".block-help-output")).toContainText('<pre><code class="mermaid">');
 		await expect(help(page).locator('[data-body-help-type="mermaid"]')).toHaveAttribute("aria-pressed", "true");
 		await expect(help(page).locator('[data-body-help-type="implementation"]')).toHaveAttribute("aria-pressed", "false");
 	});

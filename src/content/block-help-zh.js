@@ -39,9 +39,9 @@ export const blockHelpZh = {
         sample: { content: "sol-uart-routing.png" },
     },
     mermaid: {
-        why: "以 Mermaid 語法繪製流程圖。切換至預覽即可即時出圖，輸出為 Redmine 相容的 {{mermaid … }} 巨集區塊。",
+        why: "以 Mermaid 語法繪製流程圖。切換至預覽即可即時出圖，輸出為 <pre><code class=\"mermaid\"> 區塊，由 Redmine 頁面端的 Mermaid 元件負責繪製。",
         fields: [
-            { key: "block.content", hint: "直接貼入 Mermaid 原始碼（如 graph TD; …），無需手動外包 {{mermaid 標籤。" },
+            { key: "block.content", hint: "直接貼入 Mermaid 原始碼（如 graph TD; …），外層的 code 標籤與設定頭由輸出器自動補上，不必自己包。" },
             { key: "block.title", hint: "標題留白時不會輸出標題行，欄位裡的「流程圖」只是提示。圖表數量較多時，建議改為「SOL 啟動流程」等具體名稱便於檢索。" },
         ],
         tips: [

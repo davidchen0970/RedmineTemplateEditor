@@ -365,12 +365,17 @@ function pushBody(outputLines, blockData, unordered, labels) {
 		});
 	else if (blockData.type === "mermaid")
 		contents.forEach((contentItem) => {
-			outputLines.push(" {{mermaid");
+			// The same frame a content segment written in mermaid produces -- one output form for a
+			// diagram. Deliberately not the "{{mermaid … }}" macro: that needs a Redmine plugin which the
+			// sites these notes go to do not have, so every flowchart arrived as literal text. The form
+			// that does render is the one client-side mermaid.js picks up, and the one this app's own
+			// preview has always drawn.
+			outputLines.push(' <pre><code class="mermaid">');
 			outputLines.push(MERMAID_CLASSIC_FRONTMATTER);
-			String(contentItem ?? "")
+			itemContent(contentItem)
 				.split("\n")
 				.forEach((line) => outputLines.push(line));
-			outputLines.push("}}");
+			outputLines.push("</code></pre>");
 		});
 	else if (blockData.type === "image")
 		contents.forEach((contentItem) =>

@@ -35,14 +35,20 @@ test("textile emits the enabled section title (h3)", () => {
 
 test("textile emits a mermaid fence", () => {
 	const out = textile(stateWithMermaid());
-	assert.match(out, /{{mermaid/);
+	// One form for every diagram: a Redmine without the macro plugin printed {{mermaid … }} literally,
+	// which is how a flowchart arrived as text.
+	assert.match(out, /<pre><code class="mermaid">/);
+	assert.doesNotMatch(out, /{{mermaid/);
 	assert.match(out, /flowchart LR/);
-	assert.match(out, /\}\}/);
+	// Closes like every other code frame: glued to the last line of the source, which is what textile()
+	// does to </code></pre> and what the PNG exporter has to match.
+	assert.match(out, /A-->B<\/code><\/pre>/);
+	assert.doesNotMatch(out, /\}\}/, "no macro braces are left in the document");
 });
 
 test("textile embeds the classic frontmatter at the head of a mermaid frame", () => {
 	const out = textile(stateWithMermaid());
-	assert.match(out, /{{mermaid\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart LR/);
+	assert.match(out, /<pre><code class="mermaid">\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart LR/);
 });
 
 test("textile prepends classic to a mermaid-language code frame", () => {

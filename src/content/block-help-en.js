@@ -40,9 +40,9 @@ export const blockHelpEn = {
 		sample: { content: "sol-uart-routing.png" },
 	},
 	mermaid: {
-		why: "A Mermaid flowchart. The preview draws it live; the output is the {{mermaid … }} block Redmine understands.",
+		why: "A Mermaid flowchart. The preview draws it live; the output is a <pre><code class=\"mermaid\"> block, which the Mermaid script in the page turns into a diagram.",
 		fields: [
-			{ key: "block.content", hint: "Paste Mermaid source (graph TD; …). Do not add the {{mermaid wrapper yourself." },
+			{ key: "block.content", hint: "Paste Mermaid source (graph TD; …). The code wrapper and the config header are added on output; do not wrap it yourself." },
 			{ key: "block.title", hint: "Left empty, no title line is printed — “Flowchart” in the field is only the hint. With several diagrams, name them (“SOL bring-up flow”)." },
 		],
 		tips: [

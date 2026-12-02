@@ -21,7 +21,7 @@ const DICTIONARIES = { zh: blockHelpZh, en: blockHelpEn };
 const OUTPUT_MARKERS = {
 	none: "* Check the UART routing first",
 	image: "!sol-uart-routing.png!",
-	mermaid: "{{mermaid",
+	mermaid: '<pre><code class="mermaid">',
 	command: '<pre><code class="shell">',
 	diff: '<pre><code class="diff">',
 	log: '<pre><code class="log">',
