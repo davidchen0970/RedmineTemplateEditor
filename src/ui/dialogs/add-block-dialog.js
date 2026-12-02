@@ -2,7 +2,7 @@ import { block, createImplementationBlock, DEFAULT_CODE_LANG } from "../../core/
 import { applyChoice, bodyName, parseChoice } from "../editor/body-choice.js";
 import { attachBodyCombo, bodyComboField, closeBodyCombo, labelHelpButton } from "../editor/body-combo.js";
 import { openBlockHelp } from "./block-help-dialog.js";
-import { canFold, defaultTitle } from "../editor/block-view.js";
+import { defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { blockCard } from "../dom/card.js";
@@ -107,7 +107,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			showTitle: dialog.querySelector("#abShowTitle").checked,
 			intro: dialog.querySelector("#abIntro").value,
 			outro: dialog.querySelector("#abOutro").value,
-			fold: dialog.querySelector("#abFold").checked,
 		};
 	}
 
@@ -115,22 +114,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog.querySelector("#abShowTitle").checked = true;
 		dialog.querySelector("#abIntro").value = "";
 		dialog.querySelector("#abOutro").value = "";
-		dialog.querySelector("#abFold").checked = false;
 		dialog.querySelector("#abIntroWrap").open = false;
 		dialog.querySelector("#abOutroWrap").open = false;
-	}
-
-	// Whether the chosen body can be wrapped in a collapse box at all. A body that already
-	// ends one — a diagram, or code with its working path — would be closed by its own "}}".
-	function applyFoldAvailability(dialog) {
-		// The annotation is a collapse box too, so one that will actually print takes the block's own
-		// fold away — and it is the text in the field that decides, not a switch.
-		const annotation = dialog.querySelector('[data-ab="workPath"]');
-		const foldable = canFold({ type: selectedType(), workPath: annotation ? annotation.value : "" });
-		const foldWrap = dialog.querySelector("#abFoldWrap");
-		foldWrap.hidden = !foldable;
-		foldWrap.title = foldable ? "" : t("block.foldNa");
-		if (!foldable) dialog.querySelector("#abFold").checked = false;
+		dialog.querySelector("#abExtraWrap").open = false;
 	}
 
 	function renderFields(dialog) {
@@ -146,9 +132,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		extraWrap.hidden = fields.extra.length === 0;
 		for (const field of fields.extra) extraRoot.appendChild(makeField(field));
 
-		const annotation = dialog.querySelector('[data-ab="workPath"]');
-		if (annotation) annotation.oninput = () => applyFoldAvailability(dialog);
-		applyFoldAvailability(dialog);
 		// renderFields runs on open, on a locale change and on every body change, which is exactly
 		// when the ? needs re-naming.
 		labelHelpButton(dialog.querySelector("[data-body-help]"), dialog.querySelector("#abBody").value.trim() || bodyName(selectedType()));
@@ -170,7 +153,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		renderDiffPreview(dialog);
 	}
 
-	// The picker drives the fields, the default title and the fold availability. Only on
+	// The picker drives the fields and the title hint. Only on
 	// change: the control is free text, and repainting while someone types "dts" would throw
 	// away their caret mid-word.
 	function applyBodyChoice(dialog) {
@@ -184,7 +167,9 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		selectedChoice = input.value;
 		const type = selectedType();
 		const title = dialog.querySelector("#abTitle");
-		title.value = defaultTitle(type);
+		// A body's usual name is a hint, not an answer: filling the field threw away whatever was
+		// typed the moment someone corrected "c" to "cpp".
+		title.placeholder = defaultTitle(type);
 		input.value = type === "implementation" ? selectedChoice.trim().toLowerCase() : input.value;
 		renderFields(dialog);
 	}
@@ -246,7 +231,8 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog.id = "abDialog";
 		dialog.className = "add-block-dialog";
 		// The questions, in the order the parts come out in the Textile: what fills the block,
-		// whether it is headed, what leads into it, what closes it, and whether to fold it.
+		// whether it is headed, what leads into it and what closes it. Folding is not asked here any
+		// more — see the card's fold switch for why a stored fold still has one.
 		dialog.innerHTML = `
 			<form method="dialog" id="abForm">
 				<div class="dialog-head" data-i18n="section.addBlock"></div>
@@ -261,7 +247,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 						<label class="block-level-field"><span data-i18n="block.level"></span><input id="abLevel" type="number" min="1" step="1" value="1"></label>
 					</div>
 					<label class="field"><input id="abTitle" type="text"></label>
-					<details id="abExtraWrap">
+					<details class="block-part" id="abExtraWrap">
 						<summary class="field-collapse" data-i18n="block.moreFields"></summary>
 						<div id="abExtra"></div>
 					</details>
@@ -271,9 +257,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 					</details>
 					<div id="abMain"></div>
 					<div id="abDiffPreview" hidden></div>
-					<label class="field block-part-switch" id="abFoldWrap">
-						<input type="checkbox" id="abFold"><span data-i18n="block.fold"></span>
-					</label>
 					<details class="block-part" id="abOutroWrap">
 						<summary class="field-collapse" data-i18n="block.outro"></summary>
 						<textarea id="abOutro" class="content-editor" data-i18n-ph="block.narrationHint"></textarea>
@@ -317,7 +300,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			if (!pendingSectionId) return;
 			const choice = dialog.querySelector("#abBody").value || DEFAULT_CHOICE;
 			const type = (parseChoice(choice) || { type: "implementation" }).type;
-			const title = dialog.querySelector("#abTitle").value || defaultTitle(type);
+			const title = dialog.querySelector("#abTitle").value;
 			const section = findSection(pendingSectionId);
 			const level = Math.max(1, Math.floor(Number(dialog.querySelector("#abLevel").value) || 1));
 			const parts = readParts(dialog);
@@ -325,11 +308,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			if (type === "diff" && chosen.length) {
 				let target = insertionIndex(section);
 				let openId = null;
-				// One body per file: each gets its own fold, while the lead-in and the closing
-				// paragraph belong to the group, so they go on the first body only.
+				// One body per file, while the lead-in and the closing paragraph belong to the group,
+				// so they go on the first body only.
 				const units = buildDiffUnits(chosen, level).map((unit, index) => Object.assign(unit, {
 					showTitle: parts.showTitle,
-					fold: parts.fold,
 					intro: index === 0 ? parts.intro : "",
 					outro: index === 0 ? parts.outro : "",
 				}));
@@ -389,7 +371,13 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		selectedChoice = DEFAULT_CHOICE;
 		const bodyInput = dialog.querySelector("#abBody");
 		bodyInput.value = DEFAULT_CHOICE;
-		dialog.querySelector("#abTitle").value = defaultTitle("implementation");
+		// No title is invented for a new block; the placeholder names the body's usual file. The
+		// dialog is a singleton, so clearing is still on the open path — it used to be implicit in
+		// assigning the default title, and dropping that without this left the last block's name in
+		// the field.
+		const titleField = dialog.querySelector("#abTitle");
+		titleField.value = "";
+		titleField.placeholder = defaultTitle("implementation");
 		renderFields(dialog);
 		resetParts(dialog);
 		dialog.querySelector("#abLevel").value = 1;

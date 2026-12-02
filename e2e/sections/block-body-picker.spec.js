@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { bodyList, cardBodyInput, dialogBodyInput, openAddBlock, openBodyList, pickBody, typeBody } from "../body-picker.js";
+import { bodyList, cardBodyInput, dialogBodyInput, openAddBlock, openBodyList, openSectionBody, pickBody, settle, typeBody } from "../body-picker.js";
 
 // The single body/language picker and the four parts around it. Conventions from
 // e2e/README.md: seed through [data-more] → [data-add] (shared as openAddBlock), and text-match
@@ -109,8 +109,14 @@ test("the same field switches to a body of its own", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 
 	await test.step("pick shell", async () => {
+		// The title field stays whatever the user typed; only the hint follows the body. The hint's
+		// wording is locale-dependent, so it is asserted as "no longer the code body's", which is the
+		// thing that could actually regress (the value being refilled).
+		await dialog.locator("#abTitle").fill("開機流程");
+		await expect(dialog.locator("#abTitle")).toHaveAttribute("placeholder", "api.c");
 		await typeBody(dialogBodyInput(dialog), "shell");
-		await expect(dialog.locator("#abTitle")).not.toHaveValue("api.c");
+		await expect(dialog.locator("#abTitle")).toHaveValue("開機流程");
+		await expect(dialog.locator("#abTitle")).not.toHaveAttribute("placeholder", "api.c");
 	});
 
 	await test.step("add it and expect a shell box with no annotation", async () => {
@@ -214,61 +220,86 @@ test("the toggle closes the list it just opened", async ({ page }) => {
 	});
 });
 
-// The annotation is a collapse box, and a box closed by the first }} it meets cannot hold another.
-// It is the text that decides, so this walks the switch through typing rather than through a tick.
-test("a code body cannot be folded while its annotation has text", async ({ page }) => {
+// Folding whole blocks is gone from the UI: its box is the same {{collapse()}} as the annotation's,
+// and one body can carry one of the two. A note stored with a fold still gets exactly one control,
+// because a printed collapse box nobody can switch off is not something the reader chose.
+test("no folding for a new block, and a stored fold can still be undone", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog on a code body", () => openAddBlock(page));
-	await dialog.locator("#abExtraWrap").locator("summary").click();
-	const annotation = dialog.locator('[data-ab="workPath"]');
 
-	await test.step("expect the fold switch while the annotation is empty", async () => {
-		await expect(dialog.locator("#abFoldWrap")).toBeVisible();
+	await test.step("the dialog asks nothing about folding", async () => {
+		await expect(dialog.locator("#abFold")).toHaveCount(0);
+		await expect(dialog.locator("#abFoldWrap")).toHaveCount(0);
 	});
 
-	await test.step("type an annotation: the fold goes", async () => {
-		await annotation.fill("/home/work/build");
-		await expect(dialog.locator("#abFoldWrap")).toBeHidden();
-	});
-
-	await test.step("spaces are not text: it comes back", async () => {
-		await annotation.fill("   ");
-		await expect(dialog.locator("#abFoldWrap")).toBeVisible();
-	});
-
-	await test.step("and an added block with an annotation carries no fold", async () => {
-		await annotation.fill("/home/work/build");
+	await test.step("add a block with an annotation: one box, no fold row", async () => {
+		await dialog.locator("#abExtraWrap").locator("summary").click();
+		await dialog.locator('[data-ab="workPath"]').fill("/home/work/build");
 		await dialog.locator("#abMain textarea").fill("int x;");
 		await submit(dialog);
 		const block = page.locator("#sections [data-block]").first();
-		await expect(block.locator("[data-b-fold]")).toBeDisabled();
+		await expect(block.locator("[data-b-fold]")).toHaveCount(0);
+		await enableFirstSection(page);
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
+	});
+
+	await test.step("store a fold the way an old note has one", async () => {
+		await page.evaluate(() => {
+			const key = Object.keys(localStorage).find((k) => {
+				try { return JSON.parse(localStorage.getItem(k))?.sections?.length; } catch { return false; }
+			});
+			const state = JSON.parse(localStorage.getItem(key));
+			const block = state.sections.flatMap((s) => s.blocks).find((b) => b.type === "implementation");
+			block.fold = true;
+			localStorage.setItem(key, JSON.stringify(state));
+		});
+		await page.reload();
+		await page.waitForTimeout(300);
+	});
+
+	await test.step("its card shows the switch and the badge, and unchecking clears both", async () => {
+		const section = page.locator("#sections .section").first();
+		await openSectionBody(page, section);
+		const block = section.locator("[data-block]").first();
+		// Whether the card comes back open is stored state, so open it only if it is closed — and
+		// wait for the card to stop moving before clicking anything inside it.
+		const toggle = block.locator("[data-block-toggle]");
+		if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+		await settle(page, "#sections [data-block]");
+		await expect(block.locator(".block-fold-label")).toBeVisible();
+		const foldSwitch = block.locator("[data-b-fold]");
+		await expect(foldSwitch).toBeChecked();
+		// click, not uncheck: switching the fold off removes this very row (it only exists while a
+		// block is folded), so uncheck would go looking for a node the repaint has just dropped.
+		await foldSwitch.click();
+		await expect(block.locator("[data-b-fold]")).toHaveCount(0);
+		await expect(block.locator(".block-fold-label")).toHaveCount(0);
+		// The block's own box (an unnamed fold falls back to "detail", which the outputer never
+		// translates) is gone; the annotation's box, which the user typed, stays.
+		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(detail\)/);
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
 	});
 });
 
 test("the parts reach the output around the body", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 
-	await test.step("write a lead-in, a body and a closing paragraph, folded", async () => {
+	await test.step("write a lead-in, a body and a closing paragraph", async () => {
 		await typeBody(dialogBodyInput(dialog), "log");
 		await dialog.locator("#abTitle").fill("重試前");
 		await dialog.locator("#abIntroWrap").locator("summary").click();
 		await dialog.locator("#abIntro").fill("先確認服務在跑");
 		await dialog.locator("#abMain textarea").fill("obmc-console[412]: client connected");
-		await dialog.locator("#abFold").check();
 		await dialog.locator("#abOutroWrap").locator("summary").click();
 		await dialog.locator("#abOutro").fill("回程超過 3 秒就回頭看 UART");
 		await submit(dialog);
 	});
 
-	await test.step("expect the four parts in order", async () => {
+	await test.step("expect the three parts in order", async () => {
 		await enableFirstSection(page);
 		// The outputer keeps the code box closed up against its content (generator.js's
 		// pre/code workaround), so the body's last line and </code></pre> share a line.
 		await expect(page.locator("#out")).toHaveValue(
-			/# 重試前\n先確認服務在跑\n \{\{collapse\(重試前\)\n <pre><code class="log">\nobmc-console\[412\]: client connected<\/code><\/pre>\n\}\}\n回程超過 3 秒就回頭看 UART/,
+			/# 重試前\n先確認服務在跑\n <pre><code class="log">\nobmc-console\[412\]: client connected<\/code><\/pre>\n回程超過 3 秒就回頭看 UART/,
 		);
-	});
-
-	await test.step("expect the folded block flagged on its card", async () => {
-		await expect(page.locator("#sections [data-block]").first().locator(".block-fold-label")).toBeVisible();
 	});
 });

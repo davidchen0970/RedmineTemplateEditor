@@ -54,6 +54,18 @@ test("the summary names the body and marks a folded block", () => {
 	assert.ok(folded.querySelector(".block-fold-label"), "a folded block says so");
 });
 
+// The dialog's field is empty for a new block, so the card has to carry the hint: without it an
+// unnamed block is a blank input with nothing to say what belongs there.
+test("the title field hints at the body's usual name without storing it", () => {
+	const field = (block) => card(block).querySelector("[data-btitle]");
+	assert.equal(field({ type: "implementation", title: "", contents: ["x"] }).getAttribute("placeholder"), "api.c");
+	assert.equal(field({ type: "command", title: "", contents: ["ls"] }).getAttribute("placeholder"), t("blocktitle.command"));
+	assert.equal(field({ type: "log", title: "", contents: ["x"] }).getAttribute("placeholder"), t("blocktitle.log"));
+	const named = field({ type: "implementation", title: "sol-main.cpp", contents: ["x"] });
+	assert.equal(named.value, "sol-main.cpp", "a name that exists is the value, not the hint");
+	assert.equal(named.getAttribute("placeholder"), "api.c", "and the hint is still there for when it is cleared");
+});
+
 test("a body that already carries a box cannot be folded", () => {
 	assert.equal(canFold({ type: "command" }), true);
 	assert.equal(canFold({ type: "none" }), true);
@@ -66,9 +78,27 @@ test("a body that already carries a box cannot be folded", () => {
 	assert.equal(canFold({ type: "implementation", workPath: "/app", showWorkPath: false }), true,
 		"a note saved with the annotation hidden prints no box");
 
-	const element = card({ type: "mermaid", contents: ["graph TD;"] });
-	assert.ok(element.querySelector("[data-b-fold]").disabled, "the card disables the switch");
-	assert.ok(element.querySelector("[data-b-fold]").title.length > 0, "and says why");
+	// The switch is gone for everyone who has no fold stored — and a block that does have one is
+	// never shown a disabled switch, because then a stored collapse box could not be undone.
+	assert.equal(card({ type: "mermaid", contents: ["graph TD;"] }).querySelector("[data-b-fold]"), null,
+		"an unfolded block has no fold row at all");
+	const awkward = card({ type: "mermaid", contents: ["graph TD;"], fold: true });
+	const switchOn = awkward.querySelector("[data-b-fold]");
+	assert.equal(switchOn.checked, true, "a stored fold shows itself");
+	assert.equal(switchOn.disabled, false, "and can always be switched off");
+	assert.ok(switchOn.title.length > 0, "with the reason why that is a good idea here");
+});
+
+// A comment typed inside the card's template literal is not a comment: it becomes a text node, and a
+// card that renders its own source is the kind of thing no selector-based test ever notices.
+test("the card body holds no stray text of its own", () => {
+	for (const type of ["implementation", "command", "none", "image"]) {
+		const collapsible = card({ type, title: "T", contents: ["x"] }).querySelector("[data-block-collapsible]");
+		const stray = [...collapsible.childNodes]
+			.filter((node) => node.nodeType === 3 && node.textContent.trim())
+			.map((node) => node.textContent.trim().slice(0, 40));
+		assert.deepEqual(stray, [], `${type}: only elements are allowed between the fields`);
+	}
 });
 
 test("the card shows the parts, opening only the ones with text", () => {

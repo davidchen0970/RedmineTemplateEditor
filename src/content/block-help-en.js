@@ -43,10 +43,10 @@ export const blockHelpEn = {
 		why: "A Mermaid flowchart. The preview draws it live; the output is the {{mermaid … }} block Redmine understands.",
 		fields: [
 			{ key: "block.content", hint: "Paste Mermaid source (graph TD; …). Do not add the {{mermaid wrapper yourself." },
-			{ key: "block.title", hint: "Defaults to “Flowchart”; with several diagrams, name them (“SOL bring-up flow”)." },
+			{ key: "block.title", hint: "Left empty, no title line is printed — “Flowchart” in the field is only the hint. With several diagrams, name them (“SOL bring-up flow”)." },
 		],
 		tips: [
-			"This body cannot be collapsed: it already ends with }}, so a second collapse box would be closed by that one.",
+			"This body is never folded: it already ends with }}, so a collapse box around it would be closed by that one.",
 			"The config block (layout / look / theme) in the output is added by the outputer — you did not type it wrong.",
 		],
 		sample: { content: "graph TD;\n  A[Power on] --> B[SOL ready];" },
@@ -55,7 +55,7 @@ export const blockHelpEn = {
 		why: "The command you actually typed, prompt included, output as a code box tagged shell.",
 		fields: [
 			{ key: "block.type", hint: "Typing shell gets this body. It is a “language” like c or python, but it has its own emitter." },
-			{ key: "block.title", hint: "Defaults to “Command” and comes out as a list item; a verb phrase (“read the BMC version”) reads better." },
+			{ key: "block.title", hint: "Left empty, no title line is printed and the command box still comes out — “Command” is only the hint. A verb phrase (“read the BMC version”) reads better." },
 			{ key: "block.content", hint: "Keep the prompt in (root@bmc-host:~# …) so it reads like a real terminal." },
 		],
 		tips: [
@@ -86,18 +86,16 @@ export const blockHelpEn = {
 	log: {
 		why: "Run logs and command output, as a code box tagged log.",
 		fields: [
-			{ key: "block.title", hint: "Defaults to “Log”; a contrast title (“before the retry”) pairs well with the two paragraphs." },
+			{ key: "block.title", hint: "Left empty, no title line is printed — “Log” in the field is only the hint. A contrast title (“before the retry”) pairs well with the two paragraphs." },
 			{ key: "block.content", hint: "Paste as-is: timestamps and spacing come out exactly as you pasted them." },
-			{ key: "block.fold", hint: "For long, occasionally-read logs: output becomes {{collapse(title)}}, and the reader expands it." },
 		],
 		tips: [
-			"When the block is collapsed, the lead-in and closing paragraphs stay outside the box — the reader sees what the log is about without opening it.",
-			"For before/after comparisons use two collapsed log blocks rather than one box with a divider line.",
+			"The two paragraphs sit outside the body — the reader sees what the log is about without opening it.",
+			"For before/after comparisons use two log blocks rather than one box with a divider line.",
 		],
 		sample: {
 			content: "obmc-console[412]: bound socket to /dev/ttyS0\nobmc-console[412]: client connected",
 			intro: "Check the service is up first",
-			fold: true,
 		},
 	},
 	implementation: {
@@ -105,12 +103,12 @@ export const blockHelpEn = {
 			"Which code changed: one file per block, the title is the file or unit name. Only this body records an annotation, and it can hold several code segments in different languages.",
 		fields: [
 			{ key: "block.type", hint: "Type any language (c / cpp / python / dts / cfg…) — anything the list has never heard of still works, and becomes the class of <pre><code class=\"…\">." },
-			{ key: "block.title", hint: "The file or unit name (e.g. sol-main.cpp); it prints as this block's first line." },
+			{ key: "block.title", hint: "The file or unit name (e.g. sol-main.cpp); it prints as this block's first line, and an unnamed unit falls back to api.c." },
 			{ key: "block.content", hint: "The code itself. “Add content” appends a second segment, and every segment after the first has its own Language field." },
 			{ key: "block.moreFields", hint: "Annotation title and annotation live here. An empty annotation prints nothing at all; edit or clear the text to change an existing one." },
 		],
 		tips: [
-			"The annotation is itself a collapse box, so “Collapse this block” is unavailable while it has text — clear the annotation to unlock it.",
+			"The annotation is itself a collapse box, and one body carries only one box.",
 			"Typing diff / shell / log as the language keeps this body (it is that file's language) instead of downgrading to the diff or command box.",
 			"“Add content” takes a second and third segment, each with its own language, output in order inside the same block.",
 		],

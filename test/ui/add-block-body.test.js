@@ -41,18 +41,46 @@ test("the dialog opens on a code body, not on a list of nine choices", () => {
 	const dialog = openDialog();
 	const picker = dialog.querySelector("#abBody");
 	assert.equal(picker.value, "c", "a code body with a language");
-	assert.equal(dialog.querySelector("#abTitle").value, "api.c", "and the code body's heading");
+	// The field is empty and only hints at the usual file name: a block used to be stored with
+	// "api.c" as its title whether or not anyone meant it, which put a fake file name in the note.
+	assert.equal(dialog.querySelector("#abTitle").value, "", "no title invented for a new block");
+	assert.equal(dialog.querySelector("#abTitle").getAttribute("placeholder"), "api.c", "the hint is a placeholder");
 	assert.ok(dialog.querySelector('[data-ab="content"]'), "one content field");
 	assert.ok(dialog.querySelector("#abExtraWrap"), "the annotation fields are still reachable");
 	assert.equal(dialog.querySelector('[data-ab="description"]'), null, "Description is gone from the dialog");
 	assert.equal(dialog.querySelector("#abTypes"), null, "no card grid left behind");
 });
 
+test("switching the body keeps the title that was typed", () => {
+	const dialog = openDialog();
+	const title = dialog.querySelector("#abTitle");
+	title.value = "aspeed-bmc.dts";
+	choose(dialog, "cpp");
+	assert.equal(title.value, "aspeed-bmc.dts", "correcting the language must not rename the file");
+	assert.equal(title.getAttribute("placeholder"), "api.c", "and the hint stays");
+	choose(dialog, "shell");
+	assert.equal(title.value, "aspeed-bmc.dts", "a body change never overwrites it");
+});
+
+// The generator still falls back to "# api.c" for an unnamed unit, so an untitled block is not a
+// broken block — that fallback is deliberately untouched (it is what stored notes already print).
+test("a block added with no title stores nothing and still renders", () => {
+	const dialog = openDialog();
+	dialog.querySelector("#abMain textarea").value = "int x;";
+	const created = submit(dialog);
+	assert.equal(created.title, "", "no api.c written into the block");
+	const textile = blocksTextile([created]);
+	assert.ok(textile.includes("# api.c"), `the outputer's fallback covers it:\n${textile}`);
+	assert.ok(textile.includes('<pre><code class="c">'), "and the code still prints");
+});
+
 test("typing shell turns the block into a command body", () => {
 	const dialog = openDialog();
 	choose(dialog, "shell");
-	assert.equal(dialog.querySelector("#abTitle").value, t("blocktitle.command"), "the command body's own heading");
-	assert.equal(dialog.querySelector('[data-ab="workPath"]'), null, "no working path on a command");
+	assert.equal(dialog.querySelector("#abTitle").value, "", "the body does not name the block");
+	assert.equal(dialog.querySelector("#abTitle").getAttribute("placeholder"), t("blocktitle.command"),
+		"but the hint becomes the command body's usual heading");
+	assert.equal(dialog.querySelector('[data-ab="workPath"]'), null, "no annotation on a command body");
 });
 
 test("an unknown language keeps the code body and its fields", () => {
@@ -64,6 +92,38 @@ test("an unknown language keeps the code body and its fields", () => {
 	assert.equal(created.contents[0].lang, "dts");
 });
 
+// The dialog is a singleton, so everything the last block left in it has to be gone before the next
+// one. Only the default-title assignment used to check that, silently: drop the prefill without an
+// explicit clear and the second block of a session carries the first one's file name.
+// The group is a part like the two paragraphs, and it has to look like one: it was the only
+// <details> in the dialog left without .block-part, so it rendered as bare bold text with no box.
+test("the collapsible group is dressed like the other parts", () => {
+	const dialog = openDialog();
+	const group = dialog.querySelector("#abExtraWrap");
+	assert.ok(group.classList.contains("block-part"), "same dashed box as 前面加一段說明");
+	for (const id of ["abIntroWrap", "abOutroWrap"]) {
+		assert.ok(dialog.querySelector("#" + id).classList.contains("block-part"), id + " too");
+	}
+	// .block-part caps its textareas so three of them cannot push the actions row out of the dialog
+	assert.ok(dialog.querySelector('[data-ab="workPath"]').className.includes("content-editor"));
+});
+
+test("reopening the dialog starts from a clean slate", () => {
+	const first = openDialog();
+	first.querySelector("#abTitle").value = "sol-main.cpp";
+	first.querySelector("#abMain textarea").value = "int x;";
+	first.querySelector("#abIntro").value = "上一段留下的引言";
+	first.querySelector("#abOutro").value = "上一段留下的結尾";
+	submit(first);
+
+	const second = openDialog();
+	assert.equal(second.querySelector("#abTitle").value, "", "title");
+	assert.equal(second.querySelector("#abMain textarea").value, "", "content");
+	assert.equal(second.querySelector("#abIntro").value, "", "lead-in");
+	assert.equal(second.querySelector("#abOutro").value, "", "closing paragraph");
+	assert.equal(second.querySelector("#abBody").value, "c", "and the body is the default one again");
+});
+
 test("picking the image body swaps in the URL field", () => {
 	const dialog = openDialog();
 	choose(dialog, t("blocktype.image"));
@@ -73,20 +133,16 @@ test("picking the image body swaps in the URL field", () => {
 	assert.equal(created.type, "image");
 });
 
-test("folding is hidden for bodies that already carry a box", () => {
-	const diagram = openDialog();
-	choose(diagram, t("blocktype.mermaid"));
-	assert.equal(diagram.querySelector("#abFoldWrap").hidden, true, "a diagram cannot be boxed");
-
-	const code = openDialog();
-	assert.equal(code.querySelector("#abFoldWrap").hidden, false, "code with nothing to annotate can be boxed");
-	const annotation = code.querySelector('[data-ab="workPath"]');
-	annotation.value = "/app";
-	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
-	assert.equal(code.querySelector("#abFoldWrap").hidden, true, "an annotation is a collapse box; two would nest");
-	annotation.value = "   ";
-	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
-	assert.equal(code.querySelector("#abFoldWrap").hidden, false, "spaces are not text, so folding comes back");
+// Folding is gone from the dialog for every body, including the ones that could have taken it.
+test("the dialog offers no folding to any body", () => {
+	for (const word of ["c", "log", t("blocktype.mermaid")]) {
+		const dialog = openDialog();
+		choose(dialog, word);
+		assert.equal(dialog.querySelector("#abFold"), null, word + ": no switch");
+		assert.equal(dialog.querySelector("#abFoldWrap"), null, word + ": and no hidden row waiting");
+	}
+	const created = submit(openDialog());
+	assert.equal(created.fold, undefined, "so a block added today records no fold at all");
 });
 
 // The annotation used to arrive pre-filled with a path nobody typed, inside a box the reader had to
@@ -112,7 +168,7 @@ test("submitting the default builds a code block whose language is the word type
 	assert.equal(created.contents[0].content, "print(1)");
 	assert.equal(created.title, "collect.py");
 	assert.equal(created.showTitle, true, "the parts come along with the body");
-	assert.equal(created.fold, false);
+	assert.equal(created.fold, undefined, "and folding left the dialog with the switch");
 });
 
 test("the parts are attached whatever the body is", () => {
@@ -174,7 +230,7 @@ test("the level field rides the title row in the dialog too", () => {
 	const header = dialog.querySelector("#abLevel").closest(".field-header");
 	assert.ok(header, "same row as 區塊標題, as on the card");
 	assert.ok(header.querySelector("#abShowTitle"), "with the title-line switch beside it");
-	assert.equal(dialog.querySelector("#abFold").closest(".grid-2"), null, "and folding is a row of its own now");
+	assert.equal(dialog.querySelector("#abFold"), null, "and there is no fold switch to ride anywhere");
 });
 
 test("the dialog's ? explains the body currently in the field", () => {

@@ -13,20 +13,15 @@ import { blockCard } from "../dom/card.js";
 import { createAnchoredPopup } from "../dom/anchored-popup.js";
 import { t } from "../../i18n.js";
 
-// Reflects whether this block can still be folded into its switch, without rebuilding the card:
-// the annotation box and the body picker both decide it, and both can change while the card is open.
+// A stored fold is the only fold there is now, and the annotation box takes it away: both are
+// {{collapse()}} and a body can only carry one. Returns whether a fold was dropped, which is the
+// one case that needs a repaint — the row itself disappears with the flag.
 function syncFoldSwitch(element, block) {
 	const fold = element.querySelector("[data-b-fold]");
-	if (!fold) return;
-	const foldable = canFold(block);
-	fold.disabled = !foldable;
-	fold.title = foldable ? "" : t("block.foldNa");
-	if (!foldable) {
-		// The model moves with the switch: leaving block.fold set while showing an unchecked box
-		// would print a fold nobody can see or undo.
-		fold.checked = false;
-		block.fold = false;
-	}
+	if (!fold || canFold(block)) return false;
+	fold.checked = false;
+	block.fold = false;
+	return true;
 }
 
 export function createBlockRenderer({
@@ -191,7 +186,10 @@ export function createBlockRenderer({
 			block.showTitle = event.target.checked;
 			changed();
 		};
-		element.querySelector("[data-b-fold]").onchange = (event) => {
+		// Only rendered for a block that is already folded (block-view.js), and switching it off is
+		// what removes the row — so this is the rare case where a repaint is the point.
+		const foldSwitch = element.querySelector("[data-b-fold]");
+		if (foldSwitch) foldSwitch.onchange = (event) => {
 			block.fold = event.target.checked;
 			changed();
 			renderAll({ openBlockId: block.id });
@@ -278,7 +276,11 @@ export function createBlockRenderer({
 				// takes away the block's own fold; clearing it gives the fold back. The switch is
 				// updated in place — a repaint per keystroke is the stutter this file already fixed
 				// once for the old show/hide switch.
-				if (key === "workPath") syncFoldSwitch(element, block);
+				if (key === "workPath" && syncFoldSwitch(element, block)) {
+					changed();
+					renderAll({ openBlockId: block.id });
+					return;
+				}
 				changed();
 			};
 		});

@@ -83,11 +83,21 @@ test("the sample wears the heading the dialog prefills, and none where there is 
 	assert.equal(image.trim(), "!sol-uart-routing.png!");
 });
 
-test("a folded sample keeps its lead-in outside the box, as its text claims", () => {
-	// The log article tells the reader the paragraphs stay outside the collapse box. That is only
-	// worth saying if the example the dialog generates actually looks like that.
+test("no article explains a control the editor no longer has", () => {
+	// Folding a whole block was taken out of the UI. An article that still tells someone to tick it is
+	// worse than no article at all: the box they are hunting for does not exist anywhere. The phrases
+	// are the dictionary's own wording, which is what makes the check exact.
+	const removed = [/可收闔區塊/, /Collapse this block/];
+	for (const [name, help] of [["zh", blockHelpZh], ["en", blockHelpEn]]) {
+		for (const [body, article] of Object.entries(help)) {
+			if (!article || !article.fields) continue;
+			const prose = [article.why, ...article.fields.map((f) => f.hint), ...(article.tips || [])].join("\n");
+			for (const phrase of removed) {
+				assert.ok(!phrase.test(prose), `${name}/${body} still explains ${phrase}`);
+			}
+		}
+	}
 	const help = (getLocale() === "en" ? blockHelpEn : blockHelpZh).log;
 	const output = blocksTextile([sampleBlockFor("log", help.sample, defaultTitle("log"))]);
-	const intro = help.sample.intro;
-	assert.ok(output.indexOf(intro) < output.indexOf("{{collapse("), `the lead-in is above the box\n${output}`);
+	assert.ok(!output.includes("{{collapse("), `the log example is not folded:\n${output}`);
 });

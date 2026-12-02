@@ -175,7 +175,7 @@ export const zh = {
 	// the reader wondering whether python is yet another body
 	"blockhelp.headingBody": "「{word}」怎麼用（{body}主體）",
 	"blockhelp.bodies": "改看別個主體",
-	"blockhelp.partsNote": "這四個開關每個主體都有：顯示標題、前面加一段說明、可收闔區塊、後面加一段說明。留空的部分不會在輸出裡留下任何一行。",
+	"blockhelp.partsNote": "這三段每個主體都有：顯示標題、前面加一段說明、後面加一段說明。留空的部分不會在輸出裡留下任何一行；區塊本身不再提供收合。",
 	"blockhelp.why": "適合放什麼",
 	"blockhelp.fields": "各欄位怎麼填",
 	"blockhelp.output": "會輸出成什麼",

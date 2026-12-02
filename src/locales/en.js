@@ -175,7 +175,7 @@ export const en = {
 	// the reader wondering whether python is yet another body
 	"blockhelp.headingBody": "Using “{word}” (the {body} body)",
 	"blockhelp.bodies": "Read about another body",
-	"blockhelp.partsNote": "Every body has the same four switches: Show title, a lead-in paragraph, Collapse this block, a closing paragraph. A part left empty adds no line to the output.",
+	"blockhelp.partsNote": "Every body has the same three parts: Show title, a lead-in paragraph and a closing paragraph. A part left empty adds no line to the output. Folding a whole block is no longer offered.",
 	"blockhelp.why": "What belongs here",
 	"blockhelp.fields": "How to fill each field",
 	"blockhelp.output": "What it outputs",

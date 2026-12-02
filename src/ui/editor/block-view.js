@@ -38,10 +38,10 @@ export function defaultTitle(type) {
 }
 
 export function applyDefaults(block) {
+	// Nothing here fills in a title any more. "api.c" used to be written into the block, which meant
+	// a note carried a file name nobody chose; the field shows it as a placeholder instead, and the
+	// generator keeps its own fallback so a block left unnamed still comes out the way it always did.
 	if (block.type === "implementation") {
-		block.title ||= "api.c";
-		// No placeholder path is filled in any more: an empty annotation means "no annotation", and
-		// the field shows the example as a placeholder instead of as content.
 		block.workPathTitle ||= t("block.workPath");
 	}
 }
@@ -56,26 +56,35 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 	// the box on and clearing it is what turns the box off.
 	const legacyHidden = block.showWorkPath === false;
 
-	// The annotation group. A <div>, not a <label>: as a label it wrapped the whole group, so
-	// clicking the caption text toggled the checkbox. Each field carries its own caption, which is
-	// also why the group no longer repeats the annotation's title in a heading of its own — that
-	// heading and the 附記標題 field below it were the same word twice.
-	// The hide switch only ever appears for a note that recorded showWorkPath:false, and it needs a
-	// row to sit in; everyone else's annotation is switched on and off by its own text.
+	// The annotation group, disclosed exactly like the two paragraphs around it: closed while there is
+	// nothing to show, open once there is, and named the same as it is in the add-block dialog.
+	// Not a <label> around the group — as a label it swallowed the whole group, so clicking any
+	// caption toggled the checkbox — and no heading repeating the annotation's own title, because
+	// 附記標題 is the field two rows below.
+	// The hide switch only ever appears for a note that recorded showWorkPath:false, and it stays open
+	// for those: text that is deliberately not printed should not also be hidden behind a click.
+	const annotationShown = legacyHidden || String(block.workPath || "").trim() !== "";
 	const implementation = block.type === "implementation" ? `
-		<div class="field">
-			${legacyHidden ? `<div class="field-header"><label class="inline-check"><input type="checkbox" data-show-work><span>${t("block.showWorkPath")}</span></label></div>` : ""}
-			<div class="work-path-fields" data-work-fields>
-				<label class="field"><span>${t("block.workPathTitle")}</span><input data-work-title value="${workTitle}"></label>
-				<label class="field"><span>${t("block.workPath")}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
-			</div>
-		</div>
+		<details class="block-part" data-work-part ${annotationShown ? "open" : ""}>
+			<summary class="field-collapse">${t("block.moreFields")}</summary>
+			${legacyHidden ? `<label class="field checkbox-field"><input type="checkbox" data-show-work><span>${t("block.showWorkPath")}</span></label>` : ""}
+			<label class="field"><span>${t("block.workPathTitle")}</span><input data-work-title value="${workTitle}"></label>
+			<label class="field"><span>${t("block.workPath")}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
+		</details>
 	` : "";
+	// Folding is no longer offered: the box it produced is the same kind of box as the annotation's,
+	// and a body can carry one of the two. A note stored with fold set still gets this row, because a
+	// printed collapse box nobody can switch off is not a choice its author made.
+	const foldable = canFold(block);
+	const foldRow = block.fold ? `
+		<label class="field block-part-switch">
+			<input type="checkbox" data-b-fold checked ${foldable ? "" : `title="${escapeHtml(t("block.foldNa"))}"`}>
+			<span>${t("block.fold")}</span>
+		</label>` : "";
 	const blockLevel = block.level || 1;
 	const blockTitle = escapeHtml(block.title || "");
 	const intro = escapeHtml(block.intro || "");
 	const outro = escapeHtml(block.outro || "");
-	const foldable = canFold(block);
 	element.innerHTML = `
 		<div class="actions block-actions block-summary">
 			<button class="block-collapse-toggle" type="button" data-block-toggle aria-expanded="${String(open)}">
@@ -104,7 +113,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<label class="inline-check"><input type="checkbox" data-b-showtitle ${block.showTitle !== false ? "checked" : ""}>${t("block.showTitle")}</label>
 			<label class="block-level-field">${t("block.level")}<input data-blevel type="number" min="1" max="${maxLevel}" step="1" value="${blockLevel}"></label>
 		</div>
-		<label class="field"><input data-btitle value="${blockTitle}"></label>
+		<label class="field"><input data-btitle value="${blockTitle}" placeholder="${escapeHtml(defaultTitle(block.type))}"></label>
 		${implementation}
 		<details class="block-part" ${intro ? "open" : ""}>
 			<summary class="field-collapse">${t("block.intro")}</summary>
@@ -112,10 +121,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 		</details>
 		<div data-contents></div>
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
-		<label class="field block-part-switch">
-			<input type="checkbox" data-b-fold ${block.fold ? "checked" : ""} ${foldable ? "" : `disabled title="${escapeHtml(t("block.foldNa"))}"`}>
-			<span>${t("block.fold")}</span>
-		</label>
+		${foldRow}
 		<details class="block-part" ${outro ? "open" : ""}>
 			<summary class="field-collapse">${t("block.outro")}</summary>
 			<textarea data-b-outro class="content-editor" placeholder="${t("block.narrationHint")}">${outro}</textarea>

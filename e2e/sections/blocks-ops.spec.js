@@ -8,8 +8,9 @@ import { cardBodyInput, typeBody } from "../body-picker.js";
 //        order via toHaveValue(RegExp) whose retries absorb the animation.
 //   [data-btype]             -> onchange (block-renderer.js:122-129):
 //        block.type=value; applyDefaults(block); changed(); renderAll({openBlockId}).
-//        Switching to implementation re-renders block-view.js:58-70 so the
-//        work-path field ([data-work-fields]) appears again.
+//        Switching back to a language re-renders the card so the annotation group
+//        ([data-work-part]) appears again, empty.
+//   [data-work-part]         -> the annotation disclosure on the card, closed while it holds nothing
 //   [data-add-content]       -> onclick (block-renderer.js:142-146) pushes one
 //        more content slot; fill the new [data-cont-index=N] textarea
 //        (block-view.js:146) so generator.js:209-217 echoes a second <pre>.
@@ -75,7 +76,10 @@ test("switching the body re-applies the code defaults and brings an empty annota
 	await test.step("an empty annotation prints no box, typed text prints one", async () => {
 		await expect(page.locator("#out")).toHaveValue(/<pre><code class="c">\nint x;/);
 		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(/);
-		const annotation = page.locator("#sections [data-block]").first().locator("[data-work]");
+		const card = page.locator("#sections [data-block]").first();
+		const group = card.locator("[data-work-part]");
+		if (!(await group.evaluate((el) => el.open))) await group.locator("summary").click();
+		const annotation = card.locator("[data-work]");
 		await annotation.fill("/home/work/build");
 		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
 	});

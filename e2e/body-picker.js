@@ -56,6 +56,34 @@ async function settleSectionMenu(page) {
 	}, { timeout: 5_000 }).toBe(true);
 }
 
+// Wait for an element to stop moving: its entrance animation and its open/close transition both
+// shift its box, and Playwright refuses to click something that is not stable — a card opened a
+// moment ago is the usual case.
+export async function settle(page, selector) {
+	await page.locator(selector).first().evaluate((el) =>
+		Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => true));
+	let last = null;
+	await expect.poll(async () => {
+		const box = await page.locator(selector).first().boundingBox();
+		const key = box ? `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.height)}` : "none";
+		const still = key === last;
+		last = key;
+		return still;
+	}, { timeout: 5_000 }).toBe(true);
+}
+
+// A section body carries its blocks, and a collapsed one clips them (20px, overflow:hidden,
+// opacity:0), so anything that has to click inside a card has to open the section first. Clicking
+// blindly would close an open one, hence the check.
+export async function openSectionBody(page, section) {
+	const body = section.locator(".section-body");
+	if ((await body.getAttribute("class") || "").includes("collapsed")) {
+		await section.locator("[data-collapse-target]").first().click();
+		await expect(body).not.toHaveClass(/collapsed/);
+	}
+	await expect(body).toBeVisible();
+}
+
 // Open the add-block dialog the way a user reaches it: a section's 更多選單 → 新增區塊. Every spec
 // that adds a block starts here, so the menu plumbing lives in one place.
 export async function openAddBlock(page) {
@@ -66,6 +94,7 @@ export async function openAddBlock(page) {
 	await section.scrollIntoViewIfNeeded();
 	await section.locator("[data-more-toggle]").first().click();
 	await settleSectionMenu(page);
+
 	await section.locator("[data-more]").first().locator("[data-add]").click();
 	const dialog = page.locator("dialog#abDialog");
 	await expect(dialog).toBeVisible();

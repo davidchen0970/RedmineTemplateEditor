@@ -42,10 +42,10 @@ export const blockHelpZh = {
         why: "以 Mermaid 語法繪製流程圖。切換至預覽即可即時出圖，輸出為 Redmine 相容的 {{mermaid … }} 巨集區塊。",
         fields: [
             { key: "block.content", hint: "直接貼入 Mermaid 原始碼（如 graph TD; …），無需手動外包 {{mermaid 標籤。" },
-            { key: "block.title", hint: "預設為「流程圖」；圖表數量較多時，建議改為「SOL 啟動流程」等具體名稱便於檢索。" },
+            { key: "block.title", hint: "標題留白時不會輸出標題行，欄位裡的「流程圖」只是提示。圖表數量較多時，建議改為「SOL 啟動流程」等具體名稱便於檢索。" },
         ],
         tips: [
-            "此主體不支援勾選「可收闔區塊」：Mermaid 語法本身以 }} 結尾，外加收合框會導致標籤提前閉合而出錯。",
+            "這個主體不會被收合：Mermaid 語法本身以 }} 結尾，外面再包一層收合框會被它自己的 }} 提前閉合。",
             "輸出成果中自動附加的 config 區塊（layout / look / theme）為輸出器統一注入，非手動輸入錯誤。",
         ],
         sample: { content: "graph TD;\n  A[Power on] --> B[SOL ready];" },
@@ -54,7 +54,7 @@ export const blockHelpZh = {
         why: "記錄終端機執行的指令與提示字元（Prompt），輸出為 Shell 語法高亮的程式碼區塊。",
         fields: [
             { key: "block.type", hint: "輸入 shell 即套用此主體；雖然與 c、python 等同為語言選項，但會採用專屬的指令框樣式輸出。" },
-            { key: "block.title", hint: "預設為「執行指令」，會輸出為清單項目；建議改為動詞句（如「取得 BMC 版本」）以提升可讀性。" },
+            { key: "block.title", hint: "留白時不印標題行，指令框照樣輸出；欄位裡的「執行指令」只是提示。建議改為動詞句（如「取得 BMC 版本」）以提升可讀性。" },
             { key: "block.content", hint: "建議連同提示字元一同貼上（如 root@bmc-host:~# …），以還原真實終端機操作畫面。" },
         ],
         tips: [
@@ -85,18 +85,16 @@ export const blockHelpZh = {
     log: {
         why: "記錄系統執行日誌或指令輸出結果，輸出為 Log 格式的程式碼區塊。",
         fields: [
-            { key: "block.title", hint: "預設為「執行日誌」；若用於狀態對照（如「重試前」），前後搭配說明文字能使脈絡更清楚。" },
+            { key: "block.title", hint: "留白時不印標題行；欄位裡的「執行日誌」只是提示。若用於狀態對照（如「重試前」），前後搭配說明文字能使脈絡更清楚。" },
             { key: "block.content", hint: "直接貼上原始內容，系統會完整保留時間戳記與縮排空白格式。" },
-            { key: "block.fold", hint: "內容過長或僅需備查時可勾選此項，將輸出為 {{collapse(標題)}} 收合語法，點擊後才展開。" },
         ],
         tips: [
-            "勾選「可收闔區塊」後，前後說明的段落會保留在收合框外部——讀者無需展開即可先瀏覽此段 Log 的摘要情境。",
-            "若需進行對照比較（如修改前／修改後），建議建立兩個獨立的 Log 區塊分別收合，避免在同一區塊內插入分隔線。",
+            "前後兩段說明位於主體之外——讀者不需展開主體就能先看到這段 Log 的摘要情境。",
+            "若需進行對照比較（如修改前／修改後），建議建立兩個獨立的 Log 區塊，避免在同一區塊內插入分隔線。",
         ],
         sample: {
             content: "obmc-console[412]: bound socket to /dev/ttyS0\nobmc-console[412]: client connected",
             intro: "先確認服務在跑",
-            fold: true,
         },
     },
     implementation: {
@@ -104,12 +102,12 @@ export const blockHelpZh = {
             "呈現程式碼實作與修改細節：以單一檔案為單位建立區塊，標題為檔案或模組名稱。僅此主體支援附記，並可分段放置不同語言的程式碼片段。",
         fields: [
             { key: "block.type", hint: "支援任意程式語言（如 c / cpp / python / dts / cfg 等），未在下拉清單中亦可直接輸入，該字串將作為語法高亮依據。" },
-            { key: "block.title", hint: "填入檔案或單元名稱（例如 sol-main.cpp），將輸出為該區塊的首行標題。" },
+            { key: "block.title", hint: "填入檔案或單元名稱（例如 sol-main.cpp），將輸出為該區塊的首行標題；留白時會退回 api.c。" },
             { key: "block.content", hint: "填入程式碼本體；若需加入多段程式碼，可點擊「新增內容」，各段可分別指定所屬語言。" },
             { key: "block.moreFields", hint: "附記標題與附記收納於此。附記留空就不會輸出任何东西；要改掉既有附記，直接編輯或清空文字即可。" },
         ],
         tips: [
-            "附記本身會以收合框輸出，因此附記有內容時無法同時勾選「可收闔區塊」；清空附記即可解除限制。",
+            "附記本身會以收合框輸出，而一個主體只能包一層框。",
             "即使語言輸入 diff / shell / log，此區塊仍維持程式碼主體結構（僅套用該語法高亮），不會轉為 Diff 框或指令框。",
             "點擊「新增內容」可依序追加多段程式碼，每段均可獨立指定語言，輸出時將統一整併於同一個區塊中。",
         ],

@@ -97,34 +97,48 @@ test("the title-line switch writes through without rebuilding the card", () => {
 	assert.ok(!calls.includes("renderAll"), "a checkbox does not throw away the user's caret elsewhere");
 });
 
-test("folding from the card stores the flag and repaints the summary", () => {
-	const { block, calls, element } = harness({ id: "b", type: "log", title: "L", level: 1, ...parts, contents: ["x"] });
-	element.querySelector("[data-b-fold]").checked = true;
-	element.querySelector("[data-b-fold]").dispatchEvent(new w.Event("change", { bubbles: true }));
-	assert.equal(block.fold, true);
-	assert.ok(calls.includes("renderAll"), "the folded badge needs a repaint");
+// Folding is no longer offered — the row only exists on a block that was stored folded, and what it
+// is for is switching it off. That has to remove the row, which is why this repaints.
+test("unfolding a stored block clears the flag and takes the row with it", () => {
+	const stored = { id: "b", type: "log", title: "L", level: 1, ...parts, fold: true, contents: ["x"] };
+	const { block, calls, element } = harness(stored);
+	const fold = element.querySelector("[data-b-fold]");
+	assert.ok(fold && fold.checked, "a stored fold gets the only switch there is");
+	fold.checked = false;
+	fold.dispatchEvent(new w.Event("change", { bubbles: true }));
+	assert.equal(block.fold, false);
+	assert.ok(calls.includes("renderAll"), "the badge and the row both go with the flag");
+	assert.equal(harness(block).element.querySelector("[data-b-fold]"), null, "and it does not come back");
+});
+
+test("a block added today has no fold row to find", () => {
+	const { element } = harness({ id: "b", type: "log", title: "L", level: 1, ...parts, contents: ["x"] });
+	assert.equal(element.querySelector("[data-b-fold]"), null);
 });
 
 // An annotation is a collapse box, so it rules out the block's own fold. Typing decides that, and
 // the switch has to follow the text in place: a repaint per keystroke is the stutter this file
 // already pinned once for the old show/hide switch.
-test("typing an annotation locks the fold, clearing it unlocks it again", () => {
-	const bare = codeBlock();
-	bare.workPath = "";
-	const { block, calls, element } = harness(bare);
-	const fold = element.querySelector("[data-b-fold]");
-	assert.equal(fold.disabled, false, "nothing to annotate, so folding is offered");
-
+// Both boxes are {{collapse()}}, so a stored fold cannot survive someone describing the body.
+test("typing an annotation takes a stored fold away, once", () => {
+	const stored = codeBlock();
+	stored.workPath = "";
+	stored.fold = true;
+	const { block, calls, element } = harness(stored);
 	const annotation = element.querySelector("[data-work]");
 	annotation.value = "/app";
 	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
 	assert.equal(block.workPath, "/app", "the annotation writes through as typed");
-	assert.equal(fold.disabled, true, "two nested collapse boxes would not survive the preview");
-	assert.ok(!calls.includes("renderAll"), "updated in place, not by rebuilding every card");
+	assert.equal(block.fold, false, "two nested collapse boxes would not survive the preview");
+	assert.ok(calls.includes("renderAll"), "the fold row disappears with the flag, so the card is rebuilt once");
+});
 
-	annotation.value = "";
-	annotation.dispatchEvent(new w.Event("input", { bubbles: true }));
-	assert.equal(fold.disabled, false, "clearing the text gives the fold back");
+test("typing in an unfolded block never rebuilds the card", () => {
+	const plain = codeBlock();
+	plain.workPath = "";
+	const { calls, element } = harness(plain);
+	element.querySelector("[data-work]").dispatchEvent(new w.Event("input", { bubbles: true }));
+	assert.ok(!calls.includes("renderAll"), "no fold to lose means no repaint per keystroke");
 });
 
 test("an annotation that takes the fold away also clears the stored flag", () => {
@@ -185,6 +199,23 @@ test("a note saved with its annotation hidden keeps one way back", () => {
 	workSwitch.dispatchEvent(new w.Event("change", { bubbles: true }));
 	assert.equal(block.showWorkPath, false, "hiding it again keeps the text");
 	assert.equal(block.workPath, "/app");
+});
+
+// The annotation is disclosed like the paragraphs around it, so a code card with nothing to annotate
+// is the same height as every other card.
+test("the annotation group is closed while it holds nothing", () => {
+	const bare = codeBlock();
+	bare.workPath = "";
+	const details = harness(bare).element.querySelector("[data-work]").closest("details");
+	assert.equal(details.open, false, "no text, nothing to disclose");
+
+	const filled = harness(codeBlock()).element.querySelector("[data-work]").closest("details");
+	assert.equal(filled.open, true, "text, so it opens on its own");
+
+	const hidden = codeBlock();
+	hidden.showWorkPath = false;
+	const legacyDetails = harness(hidden).element.querySelector("[data-work]").closest("details");
+	assert.equal(legacyDetails.open, true, "hidden text is still text — reachable without hunting");
 });
 
 // The annotation describes the body, so it sits with the title above the optional narration — even
