@@ -124,3 +124,26 @@ test("the lead-in and closing paragraphs write through as typed", () => {
 	intro.dispatchEvent(new w.Event("input", { bubbles: true }));
 	assert.equal(block.intro, "  先確認服務在跑\n", "line breaks the user typed are kept");
 });
+
+// The card's "more" menu is the popup whose anchoring rules the body picker now shares, so the
+// menu's own open/close contract is pinned here — it is the behaviour the extraction moved out
+// of block-renderer.js, and the e2e suite only covers opening it and it riding the scroll.
+test("the more menu opens from its toggle and closes on an outside click", () => {
+	const { block, element } = harness(codeBlock());
+	const toggle = element.querySelector("[data-block-more]");
+	toggle.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	const popup = w.document.querySelector(".more-popup");
+	assert.ok(popup, "the menu is mounted on body, not inside the card");
+	assert.equal(popup.hidden, false, "open");
+	assert.equal(popup.querySelectorAll("button").length, 4, "before / after / copy / delete");
+
+	toggle.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(popup.hidden, true, "its toggle closes it again");
+
+	toggle.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(popup.hidden, false, "and opens a second time — the dismiss listener was wired once");
+
+	w.document.body.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+	assert.equal(popup.hidden, true, "clicking away dismisses it");
+	assert.equal(block.type, "implementation", "dismissing runs no action");
+});

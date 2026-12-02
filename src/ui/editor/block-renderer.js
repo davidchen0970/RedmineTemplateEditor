@@ -7,6 +7,7 @@ import { slideReorder } from "../motion/card-slide.js";
 import { markEntering, markLeaving } from "../motion/card-stage.js";
 import { confirmDelete } from "../dialogs/confirm-dialog.js";
 import { blockCard } from "../dom/card.js";
+import { createAnchoredPopup } from "../dom/anchored-popup.js";
 import { t } from "../../i18n.js";
 
 export function createBlockRenderer({
@@ -30,74 +31,33 @@ export function createBlockRenderer({
 		play();
 	}
 
-	// The per-block "more" menu uses one shared popup mounted on document.body so
-	// it escapes .block's transform stacking / clipping context.
-	let morePopup = null;
+	// The per-block "more" menu hangs on document.body (see anchored-popup.js) so it escapes
+	// .block's transform stacking and clipping context. One popup is shared by every card; the
+	// id of the block it is open for is tracked here so clicking its toggle again closes it.
+	const more = createAnchoredPopup({ className: "more-popup" });
 	let moreAnchorId = null;
-	let moreToggleEl = null;
-	let morePopupFlipped = false;
+	// The popup node outlives every open/close, so its outside-click listener must be attached
+	// exactly once — the old code got that for free from a "created yet?" check that no longer
+	// exists now that mounting lives in the shared module.
+	let dismissWired = false;
 
-	// The popup escapes .block's transform / clipping context (hangs on body), so
-	// every scroll re-anchors it from the toggle's getBoundingClientRect(), making
-	// it scroll with the block like the inline section .more-items, not stay fixed.
-	function placeMore(toggle) {
-		const rect = toggle.getBoundingClientRect();
-		const gap = 4;
-		const margin = 6;
-		const popRect = morePopup.getBoundingClientRect();
-		let top = rect.bottom + gap;
-		let flipped = false;
-		if (top + popRect.height > window.innerHeight - margin) {
-			top = rect.top - gap - popRect.height;
-			if (top < margin) top = margin;
-			flipped = true;
-		}
-		let left = rect.right - morePopup.offsetWidth;
-		if (left < margin) left = margin;
-		if (left + popRect.width > window.innerWidth - margin) {
-			left = window.innerWidth - margin - popRect.width;
-			if (left < margin) left = margin;
-		}
-		if (flipped !== morePopupFlipped) {
-			morePopupFlipped = flipped;
-			if (flipped) {
-				morePopup.classList.remove("flip");
-				void morePopup.offsetWidth;
-				morePopup.classList.add("flip");
-			} else {
-				morePopup.classList.remove("flip");
-			}
-		}
-		morePopup.style.left = left + "px";
-		morePopup.style.top = Math.max(margin, top) + "px";
-	}
-	function repositionMore() {
-		if (!morePopup || morePopup.hidden || !moreToggleEl) return;
-		placeMore(moreToggleEl);
-	}
 	function hideMore() {
-		if (!morePopup) return;
-		morePopup.hidden = true;
-		morePopup.replaceChildren();
-		morePopup.classList.remove("flip");
 		moreAnchorId = null;
-		moreToggleEl = null;
-		morePopupFlipped = false;
-		window.removeEventListener("scroll", repositionMore, true);
+		more.hide();
+		if (more.current) more.current.replaceChildren();
 	}
 
 	function getMorePopup() {
-		if (morePopup) return morePopup;
-		morePopup = document.createElement("div");
-		morePopup.className = "more-popup";
-		morePopup.hidden = true;
-		document.body.appendChild(morePopup);
-		document.addEventListener("click", (event) => {
-			if (!morePopup.hidden && !event.target.closest("[data-block-more]") && !morePopup.contains(event.target)) {
-				hideMore();
-			}
-		});
-		return morePopup;
+		const popup = more.element();
+		if (!dismissWired) {
+			dismissWired = true;
+			document.addEventListener("click", (event) => {
+				if (!popup.hidden && !event.target.closest("[data-block-more]") && !popup.contains(event.target)) {
+					hideMore();
+				}
+			});
+		}
+		return popup;
 	}
 
 	function moreItem(label, danger, onClick) {
@@ -138,7 +98,6 @@ export function createBlockRenderer({
 			return;
 		}
 		moreAnchorId = blockId;
-		moreToggleEl = toggle;
 		const section = findSection(sectionId);
 		const index = section ? section.blocks.findIndex((item) => item.id === blockId) : -1;
 		popup.replaceChildren(
@@ -147,13 +106,11 @@ export function createBlockRenderer({
 			moreItem(t("block.copy"), false, () => duplicate(sectionId, findSection(sectionId).blocks.find((b) => b.id === blockId))),
 			moreItem(t("block.delete"), true, () => askDelete(sectionId, blockId)),
 		);
-		popup.hidden = false;
+		more.show(toggle);
+		// Replay the pop-in: the animation only runs when the class is (re)applied.
 		popup.classList.remove("mo-pop");
 		void popup.offsetWidth;
 		popup.classList.add("mo-pop");
-		placeMore(toggle);
-		// Scroll with the block in the page/editor, matching section .more-items.
-		window.addEventListener("scroll", repositionMore, true);
 	}
 
 	function duplicate(sectionId, source) {
