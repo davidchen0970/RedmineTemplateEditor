@@ -1,5 +1,5 @@
 import { escapeHtml } from "../../core/state.js";
-import { choiceOf } from "./body-choice.js";
+import { annotationWords, choiceOf } from "./body-choice.js";
 import { bodyComboField } from "./body-combo.js";
 import { t } from "../../i18n.js";
 
@@ -37,19 +37,15 @@ export function defaultTitle(type) {
 	})[type] ?? "";
 }
 
-export function applyDefaults(block) {
-	// Nothing here fills in a title any more. "api.c" used to be written into the block, which meant
-	// a note carried a file name nobody chose; the field shows it as a placeholder instead, and the
-	// generator keeps its own fallback so a block left unnamed still comes out the way it always did.
-	if (block.type === "implementation") {
-		block.workPathTitle ||= t("block.workPath");
-	}
-}
-
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
-	const workTitle = escapeHtml(block.workPathTitle || t("block.workPath"));
+	// An empty heading is left empty: the field shows the word the outputer will print in its place,
+	// and only the author can decide to store a heading of their own. Baking the word in here used to
+	// mean a note carried a heading nobody typed, and that the same block printed different headings
+	// before and after its card was painted.
+	const words = annotationWords(block);
+	const workTitle = escapeHtml(block.workPathTitle || "");
 	const workPath = escapeHtml(block.workPath || "");
 	// Notes saved while the switch existed can hold text that is deliberately not printed. Those
 	// keep one visible way back; every other block has no switch, because typing text is what turns
@@ -68,9 +64,9 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 	const implementation = block.type === "implementation" ? `
 		<details class="block-part" data-work-part ${annotationShown ? "open" : ""}>
 			<summary class="field-collapse">${t("block.moreFields")}</summary>
-			${legacyHidden ? `<label class="field checkbox-field"><input type="checkbox" data-show-work><span>${t("block.showWorkPath")}</span></label>` : ""}
-			<label class="field"><span>${t("block.workPathTitle")}</span><input data-work-title value="${workTitle}"></label>
-			<label class="field"><span>${t("block.workPath")}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
+			${legacyHidden ? `<label class="field checkbox-field"><input type="checkbox" data-show-work><span>${t(words.showKey)}</span></label>` : ""}
+			<label class="field"><span>${t(words.titleKey)}</span><input data-work-title value="${workTitle}" placeholder="${escapeHtml(t(words.headingKey))}"></label>
+			<label class="field"><span>${t(words.bodyKey)}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
 		</details>
 	` : "";
 	// Folding is no longer offered: the box it produced is the same kind of box as the annotation's,

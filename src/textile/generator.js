@@ -95,14 +95,27 @@ function envTextileLines(label, value) {
 
 /*
  * The one word the outputer may still invent, and it invents it in the note: the heading of the
- * collapsed annotation. `options.workPathLabel` lets the caller say it in the language the document
- * is being written in (see output-options.js); with no caller -- tests, a bare export -- the neutral
- * default below keeps the outputer usable on its own.
+ * collapsed annotation. `options.workPathLabel` / `workPathDiffLabel` let the caller say it in the
+ * language the document is written in (see output-options.js); with no caller -- tests, a bare export
+ * -- the neutral default below keeps the outputer usable on its own.
  */
 export const DEFAULT_WORK_PATH_LABEL = "file path";
 
+const labelWord = (value) => String(value ?? "").trim() || DEFAULT_WORK_PATH_LABEL;
+
 function resolveLabels(options) {
-	return { workPathLabel: String(options?.workPathLabel ?? "").trim() || DEFAULT_WORK_PATH_LABEL };
+	return {
+		workPathLabel: labelWord(options?.workPathLabel),
+		// Two words, not one, because the box holds two different things: a patch import files its
+		// units under the directory the diff came from, which is a path; a code block's is a remark.
+		workPathDiffLabel: labelWord(options?.workPathDiffLabel),
+	};
+}
+
+// The rule that tells those two apart, written down once: the editor's field captions and this
+// heading both read it, so they cannot disagree about which block gets which word.
+export function isDiffUnit(blockData) {
+	return String(itemLang(blockData?.contents?.[0], "")).trim().toLowerCase() === "diff";
 }
 
 export function textile(state, options) {
@@ -291,7 +304,7 @@ function pushImplementationBody(outputLines, blockData, contents, labels) {
 	const annotation = String(blockData.workPath || "").trim();
 	if (annotation && blockData.showWorkPath !== false) {
 		outputLines.push(
-			" {{collapse(" + (blockData.workPathTitle || labels.workPathLabel) + ")",
+			" {{collapse(" + (blockData.workPathTitle || (isDiffUnit(blockData) ? labels.workPathDiffLabel : labels.workPathLabel)) + ")",
 			'<pre><code class="shell">',
 			blockData.workPath,
 			"</code></pre>",

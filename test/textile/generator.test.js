@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sectionsTextile, textile } from "../../src/textile/generator.js";
+import { blocksTextile, sectionsTextile, textile } from "../../src/textile/generator.js";
 import {
 	createSection,
 	makeState,
@@ -172,6 +172,18 @@ test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	assert.ok(out.includes("!http://a.png!"));
 	assert.ok(out.includes("!http://b.png!"));
 	assert.ok(out.includes("!c.png!"));
+});
+
+// The same rule the editor reads for its field captions: the box holds a path on a patch unit and a
+// remark everywhere else, and the heading must agree with the field that edits it.
+test("a patch unit's heading is the path word and a code unit's is the annotation word", () => {
+	const unit = (lang, extra) => Object.assign({ type: "implementation", title: "a.c", workPath: "src", level: 1, contents: [{ content: "x", lang }] }, extra);
+	const labels = { workPathLabel: "檔案路徑", workPathDiffLabel: "工作路徑" };
+	assert.match(blocksTextile([unit("diff")], undefined, labels), /\{\{collapse\(工作路徑\)/);
+	assert.match(blocksTextile([unit("c")], undefined, labels), /\{\{collapse\(檔案路徑\)/);
+	assert.match(blocksTextile([unit("DIFF")], undefined, labels), /\{\{collapse\(工作路徑\)/, "typed in caps, as people type languages");
+	// No caller, no language: the neutral word for both.
+	assert.match(blocksTextile([unit("diff")]), /\{\{collapse\(file path\)/);
 });
 
 // The heading the outputer invents is the one word that belongs to the reader's language, so the

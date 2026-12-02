@@ -11,6 +11,8 @@ import { makeDom } from "../_dom.js";
 const { w, errors } = makeDom('<div id="sections"><div class="section"><div data-blocks></div></div></div>');
 const { createBlockRenderer } = await import("../../src/ui/editor/block-renderer.js");
 const { t } = await import("../../src/i18n.js");
+const { blocksTextile } = await import("../../src/textile/generator.js");
+const { textileOptions } = await import("../../src/textile/output-options.js");
 
 
 const parts = { showTitle: true, fold: false, intro: "", outro: "" };
@@ -164,6 +166,51 @@ test("rendering a card does not drop a stored fold", () => {
 
 // Description left the card and the annotation switch with it. The switch survives only where a note
 // already recorded showWorkPath:false, and only as one visible way back to the annotation's text.
+const diffUnit = () => ({
+	id: "d",
+	type: "implementation",
+	title: "sensor.c",
+	level: 1,
+	workPath: "src/core",
+	contents: [{ content: "+int s;", lang: "diff" }],
+});
+
+// A patch import files each unit under the directory its file came from, and the note prints
+// {{collapse(工作路徑) for it. Calling the field that edits that heading 附记 left the card and the
+// note naming the same thing differently.
+test("a diff unit's card names the group after the path it holds", () => {
+	const diff = harness(diffUnit());
+	const code = harness(codeBlock());
+	const caption = (element, selector) => element.querySelector(selector).closest("label").textContent;
+	assert.ok(caption(diff.element, "[data-work]").includes(t("block.workPathDiff")), "the path field says path");
+	assert.ok(caption(diff.element, "[data-work-title]").includes(t("block.workPathTitleDiff")), "and so does its heading");
+	// A code block's same box is a remark; renaming it by association would be the same mistake twice.
+	assert.ok(caption(code.element, "[data-work]").includes(t("block.workPath")), "a code block keeps 附記");
+	assert.ok(!caption(code.element, "[data-work]").includes(t("block.workPathDiff")));
+});
+
+// The word shown when the heading is empty is the word the note will get -- empty is a choice with a
+// visible consequence, rather than something to discover by typing.
+test("an empty annotation heading shows what will be printed instead of storing one", () => {
+	const { block, element } = harness(diffUnit());
+	const field = element.querySelector("[data-work-title]");
+	assert.equal(field.value, "", "the field is not filled in for the author");
+	assert.equal(field.placeholder, t("block.workPathDiff"));
+	assert.equal(block.workPathTitle ?? "", "");
+});
+
+// The defect this pins: painting a card used to bake the interface's label into workPathTitle, so one
+// block printed two different headings depending on whether its card had been drawn yet, and every
+// note carried a heading nobody typed.
+test("painting a card writes nothing into the block", () => {
+	const block = diffUnit();
+	const before = blocksTextile([block], undefined, textileOptions());
+	harness(block);
+	harness(block);
+	assert.equal(blocksTextile([block], undefined, textileOptions()), before, "the heading did not move");
+	assert.equal(block.workPathTitle ?? "", "", "and nothing was stored while rendering");
+});
+
 test("a code card has no hide switch and no Description box", () => {
 	const { element } = harness(codeBlock());
 	assert.equal(element.querySelector("[data-show-work]"), null, "the annotation's text is the switch now");

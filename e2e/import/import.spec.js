@@ -38,6 +38,50 @@ test("patch import turns diff chunks into implementation blocks", async ({ page 
 	});
 });
 
+// The heading of the collapsed frame is the reader's word for what is inside it, and for an imported
+// patch that is a path, not an annotation. It used to be one fixed English string whatever the note
+// was written in, and the card then rewrote it on the first paint.
+test("a patch import prints its frames with the path wording, and keeps it", async ({ page }) => {
+	await test.step("open the editor", () => page.goto("/"));
+	const patchText = [
+		"diff --git a/src/core/sensor.c b/src/core/sensor.c",
+		"index 1111111..2222222 100644",
+		"--- a/src/core/sensor.c",
+		"+++ b/src/core/sensor.c",
+		"@@ -0,0 +1,2 @@",
+		"+int s;",
+		"",
+	].join("\n");
+	const card = page.locator("#sections [data-block]").first();
+	const toggle = card.locator("[data-block-toggle]");
+	await test.step("import the patch", async () => {
+		await page.setInputFiles("#patchFile", {
+			name: "ci.patch",
+			mimeType: "text/plain",
+			buffer: Buffer.from(patchText),
+		});
+		await expect(page.locator("#toast")).toContainText("已匯入 1 個程式碼單元");
+	});
+	await test.step("expect the path heading in the Textile", async () => {
+		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\(工作路徑\)/);
+	});
+	await test.step("and the same word on the card that edits it", async () => {
+		if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+		await expect(card.locator("[data-work]").locator("xpath=ancestor::label[1]")).toContainText("工作路徑");
+		await expect(card.locator("[data-work-title]")).toHaveAttribute("placeholder", "工作路徑");
+	});
+	// What used to happen on the first paint: the card wrote the interface's own label into the block,
+	// so the note's heading changed under the reader.
+	await test.step("opening and closing the card must not change the output", async () => {
+		const before = await page.locator("#out").inputValue();
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		expect(await page.locator("#out").inputValue()).toBe(before);
+	});
+});
+
 test("JSON import replaces the state and re-renders", async ({ page }) => {
 	await test.step("open the editor", () => page.goto("/"));
 	const title = `imported-${Date.now()}`;

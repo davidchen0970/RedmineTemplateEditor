@@ -6,8 +6,11 @@ import { cardBodyInput, typeBody } from "../body-picker.js";
 //   [data-bup]/[data-bdown] -> move() (block-renderer.js:140-141), which does
 //        slideReorder() then renderAll(); the reorder lands in #out, so assert
 //        order via toHaveValue(RegExp) whose retries absorb the animation.
-//   [data-btype]             -> onchange (block-renderer.js:122-129):
-//        block.type=value; applyDefaults(block); changed(); renderAll({openBlockId}).
+//   [data-btype]             -> onchange (block-renderer.js): applyChoice(block, value) then
+//        changed(); the card is rebuilt only when the choice actually changed the block.
+//        applyDefaults() used to sit between those two and write the interface's label into the
+//        annotation's heading, which is why painting a card could change #out; it is gone, and
+//        block-parts-card.test.js pins that rendering writes nothing.
 //        Switching back to a language re-renders the card so the annotation group
 //        ([data-work-part]) appears again, empty.
 //   [data-work-part]         -> the annotation disclosure on the card, closed while it holds nothing

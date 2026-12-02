@@ -15,7 +15,9 @@ import { applyStaticText, t } from "../../i18n.js";
 // while it existed (see the byte-compatibility pin), so no stored text disappears.
 // "Show annotation" is gone with it: leaving the field empty is what means "no annotation" now.
 const IMPL_EXTRAS = [
-	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "" },
+	// The placeholder is the word the outputer prints when the field is left empty, so the reader sees
+	// what empty means instead of typing a heading to find out.
+	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "", ph: "block.workPathLabel" },
 	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "" },
 ];
 
@@ -86,6 +88,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			control.type = "text";
 		}
 		if (field.kind !== "checkbox" && field.kind !== "file") control.value = field.def || "";
+		if (field.ph) control.placeholder = t(field.ph);
 		if (field.kind === "textarea") control.className = "content-editor";
 		control.setAttribute("data-ab", field.n);
 		wrapper.appendChild(caption);
@@ -216,9 +219,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				reads(dialog, "lang") || DEFAULT_CODE_LANG,
 				reads(dialog, "content") || "",
 				"", // description: no longer editable here — see IMPL_EXTRAS
-				// the annotation box's caption comes from the interface, so a Chinese note does not
-				// print a "file path" heading just because the dialog prefilled one
-				reads(dialog, "workPathTitle") || t("block.workPath"),
+				// Stored only when the author typed it. Anything written here instead of leaving it
+				// empty is a heading the note carries forever, and the word would come from whichever
+				// language the interface happened to be in at the moment the block was added.
+				reads(dialog, "workPathTitle"),
 			);
 		}
 		return block(type, title, reads(dialog, "content") || "");

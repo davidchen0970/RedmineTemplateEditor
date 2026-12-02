@@ -41,6 +41,11 @@ test("every place the app renders Textile passes the reader's language", () => {
 test("the annotation label is a word in both languages, and the seam reads that key", () => {
 	assert.equal(zh["block.workPathLabel"], "檔案路徑");
 	assert.equal(en["block.workPathLabel"], "file path");
+	// Two words, because the box holds two different things. The card's field captions read the same
+	// keys, so a heading and the field that edits it cannot end up naming different concepts.
+	assert.equal(zh["block.workPathDiff"], "工作路徑");
+	assert.equal(en["block.workPathDiff"], "working path");
+	assert.equal(textileOptions().workPathDiffLabel, t("block.workPathDiff"));
 	// t() answers an unknown key with the key itself, which would then be printed into the note as
 	// "block.workPathLabel" -- so the wiring is checked, not only the dictionary.
 	assert.equal(textileOptions().workPathLabel, t("block.workPathLabel"));

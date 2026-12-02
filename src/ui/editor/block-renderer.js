@@ -1,6 +1,6 @@
 import { createId, DEFAULT_CODE_LANG } from "../../core/state.js";
 import { ensureBlockContents } from "../../textile/generator.js";
-import { applyDefaults, canFold, createBlockElement, renderContents } from "./block-view.js";
+import { canFold, createBlockElement, renderContents } from "./block-view.js";
 import { applyChoice, choiceOf, choiceSignature } from "./body-choice.js";
 import { bodyLang } from "./block-view.js";
 import { attachBodyCombo, labelHelpButton } from "./body-combo.js";
@@ -165,7 +165,6 @@ export function createBlockRenderer({
 				event.target.value = choiceOf(block);
 				return;
 			}
-			applyDefaults(block);
 			changed();
 			if (choiceSignature(block) === before) {
 				// The same body, only written differently ("C" for c): the block and the field
@@ -291,7 +290,6 @@ export function createBlockRenderer({
 		const section = findSection(sectionId);
 		const maxLevel = getMaxBlockLevel(section, index);
 		block.level = normalizeBlockLevel(block.level, maxLevel);
-		applyDefaults(block);
 		const element = createBlockElement(block, maxLevel, {
 			open,
 			onToggle,

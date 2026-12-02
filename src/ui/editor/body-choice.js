@@ -3,7 +3,7 @@
 // exactly what it always was — a diagram is not a language, and shell / diff / log each have
 // their own emitter — so this module is the only place that knows how the two vocabularies
 // map onto each other.
-import { ensureBlockContents, itemContent } from "../../textile/generator.js";
+import { ensureBlockContents, isDiffUnit, itemContent } from "../../textile/generator.js";
 import { LOCALES, t } from "../../i18n.js";
 
 // The dropdown's language suggestions. Anything can be typed (dts, cfg, ini, systemd…),
@@ -31,6 +31,23 @@ const BODY_NAMES = {
 	image: "blocktype.image",
 	mermaid: "blocktype.mermaid",
 };
+
+/*
+ * What the annotation's fields are called for this block, and the word that stands in for a heading
+ * the author left empty. A patch import files each unit under the directory its file came from and
+ * writes the chunk as diff, so there the group really is a path (工作路徑); on a code block the same
+ * box is a remark (附記). The same question is answered by isDiffUnit() in the outputer, which is what
+ * prints the heading -- one rule, two readers.
+ */
+export function annotationWords(block) {
+	const asPath = isDiffUnit(block);
+	return {
+		titleKey: asPath ? "block.workPathTitleDiff" : "block.workPathTitle",
+		bodyKey: asPath ? "block.workPathDiff" : "block.workPath",
+		showKey: asPath ? "block.showWorkPathDiff" : "block.showWorkPath",
+		headingKey: asPath ? "block.workPathDiff" : "block.workPathLabel",
+	};
+}
 
 export function bodyName(type) {
 	const key = BODY_NAMES[type];

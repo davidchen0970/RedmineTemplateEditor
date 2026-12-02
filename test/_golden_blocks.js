@@ -54,6 +54,10 @@ export function migrated(item) {
 export const GOLDEN_CASES = {
 	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
 	"implementation / annotation hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
+	// The shape a patch import produces: the unit's body language is diff and the annotation is the
+	// directory the file came from, so its heading is the path word -- here the outputer's neutral one,
+	// because the golden renders without an interface to supply a language.
+	"implementation / patch import unit": section([impl("sensor.c", [["diff", "+int s;"]], { workPath: "src/core" })]),
 	"implementation / falls back to a title": section([impl("", [["c", "int x;"]])]),
 	// The shape a block made by today's dialog has: an annotation field nobody filled in. Its bytes
 	// are written here by hand, not captured from the generator — the box this used to print around
@@ -110,6 +114,21 @@ desc here
  <pre><code class="c">
 int x;
 </code></pre>`,
+	"implementation / patch import unit": String.raw`h3. 段落
+
+desc
+
+# sensor.c
+ {{collapse(file path)
+<pre><code class="shell">
+src/core
+</code></pre>
+}}
+desc here
+ <pre><code class="diff">
++int s;
+</code></pre>`,
+
 	"implementation / falls back to a title": String.raw`h3. 段落
 
 desc
