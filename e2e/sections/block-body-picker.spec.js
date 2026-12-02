@@ -280,6 +280,40 @@ test("no folding for a new block, and a stored fold can still be undone", async 
 	});
 });
 
+// The card's fields are one family and have to look like it. They are not styled by one rule: some
+// sit in a .field, some are direct children of a <details>, and because controls inherit their font,
+// that wrapper decided the text size — which is how the two narration paragraphs ended up 16px while
+// everything else on the same panel was 12px.
+test("every field a card shows is the same box", async ({ page }) => {
+	const dialog = await test.step("open the add-block dialog and add a code block", () => openAddBlock(page));
+	await dialog.locator("#abMain textarea").fill("int x;");
+	await submit(dialog);
+
+	const card = page.locator("#sections [data-block]").first();
+	const toggle = card.locator("[data-block-toggle]");
+	if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+	await card.locator("[data-work-part] > summary").click();
+
+	const styles = await card.evaluate((el) => {
+		const fields = ["[data-btitle]", "[data-work-title]", "[data-work]", "[data-b-intro]", "[data-cont-index]", "[data-b-outro]"];
+		const read = (sel) => {
+			const node = el.querySelector(sel);
+			const cs = getComputedStyle(node);
+			return {
+				box: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopLeftRadius, cs.paddingTop, cs.paddingLeft, cs.backgroundColor].join(" "),
+				font: `${cs.fontSize} ${cs.lineHeight}`,
+				multiline: node.tagName === "TEXTAREA",
+			};
+		};
+		return fields.map(read);
+	});
+	// The box is shared by every field; only multi-line controls carry the paragraph line-height.
+	const boxes = new Set(styles.map((style) => style.box));
+	expect(boxes.size, `每個欄位同一個框：\n${styles.map((s) => s.box).join("\n")}`).toBe(1);
+	const fonts = new Set(styles.filter((style) => style.multiline).map((style) => style.font));
+	expect(fonts.size, `三個段落框與主體框同一字級：\n${[...fonts].join("\n")}`).toBe(1);
+});
+
 test("the parts reach the output around the body", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 

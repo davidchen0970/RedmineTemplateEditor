@@ -386,9 +386,6 @@
 .block-part .field-collapse {
 	margin: 10px 0
 }
-.block-part textarea {
-	width: 100%
-}
 .block-part-switch {
 	display: flex;
 	align-items: center;
@@ -411,7 +408,8 @@
 .block-part-switch span {
 	flex: 1 1 auto
 }
-/* Three paragraphs in a 420px dialog otherwise push the actions row out of view. */
+/* The box itself is shared with .field in forms-components.css; a disclosure only caps the height,
+   because three paragraphs in a 420px dialog otherwise push the actions row out of view. */
 .block-part textarea {
 	min-height: 58px;
 	max-height: 130px
