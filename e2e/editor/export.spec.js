@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 
 async function openExtraGroup(page) {
-	// The download buttons now fold under the "file" group. Opening it is what makes
-	// #txt, #json … clickable.
 	await page.locator('[data-header-action-group="file"] .header-action-group-toggle').click();
 }
 
@@ -13,8 +11,6 @@ test("downloads a .textile export", async ({ page }) => {
 	});
 	await test.step("fold open the extra group", async () => {
 		await openExtraGroup(page);
-		// Distinguish "the button is hidden" (group not really open) from "the
-		// click happened but no download event fired".
 		await expect(page.locator("#txt")).toBeVisible();
 	});
 	await test.step("trigger the textile download", async () => {

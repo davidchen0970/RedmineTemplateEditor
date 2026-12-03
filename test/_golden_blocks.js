@@ -1,16 +1,3 @@
-// Shared data for the golden output pin and the block-parts migration test — a helper module
-// (the `_` prefix is the repo's convention, see _fixtures.js) so importing it never runs tests.
-//
-// GOLDEN_CASES is a stored document's worth of blocks, GOLDEN the Textile that must come out
-// of it. The cases keep the type strings that are actually in people's localStorage and JSON
-// backups (text, plainText, collapse), and the expected bytes are read from the generator
-// running on the section after normalizeState — the real path a saved note takes.
-//
-// The bytes were captured against the generator BEFORE the composite-parts work and checked
-// one by one afterwards: 13 of 17 are identical, 3 differ only because their input grew the
-// preceding block a level-2 block requires, and 1 lost a duplicated collapse heading. A test
-// that regenerates its own expectations cannot catch a regression, so refresh these by hand
-// and say why in the commit message.
 import { block, createImplementationBlock, createSection, makeState, normalizeState } from "../src/core/state.js";
 
 export function section(blocks, { unordered = false } = {}) {
@@ -35,14 +22,10 @@ function atLevel(b, level) {
 	return b;
 }
 
-// A level-2 block can only exist below a level-1 one (normalizeState clamps it to the
-// previous block's level + 1), so those two cases need the block before them.
 function titledAnchor() {
 	return block("text", "prev", "p");
 }
 
-// The section as the app sees it: normalizeState rewrites the three old part-shaped "types"
-// into the parts they were, and that is what gets rendered.
 export function migrated(item) {
 	const state = makeState();
 	state.sections = [JSON.parse(JSON.stringify(item))];
@@ -50,24 +33,14 @@ export function migrated(item) {
 	return state.sections[0];
 }
 
-// name -> the section to render. Keys are shared with GOLDEN below.
 export const GOLDEN_CASES = {
 	"implementation / titled": section([impl("api.c", [["c", "int x;"], ["cpp", "int y;"]])]),
 	"implementation / annotation hidden": section([impl("api.c", [["c", "int x;"]], { showWorkPath: false })]),
-	// The shape a patch import produces: the unit's body language is diff and the annotation is the
-	// directory the file came from, so its heading is the path word -- here the outputer's neutral one,
-	// because the golden renders without an interface to supply a language.
 	"implementation / patch import unit": section([impl("sensor.c", [["diff", "+int s;"]], { workPath: "src/core" })]),
 	"implementation / falls back to a title": section([impl("", [["c", "int x;"]])]),
-	// The shape a block made by today's dialog has: an annotation field nobody filled in. Its bytes
-	// are written here by hand, not captured from the generator — the box this used to print around
-	// a path nobody typed is the one intended change (see the commit that dropped the switch).
 	"implementation / an empty annotation prints no box": section([
 		createImplementationBlock("api.c", "", "c", "int x;"),
 	]),
-	// Same rule one level down, and the one the generator used to break for code only: a block with
-	// no code prints no frame. The invented segment also carried DEFAULT_CODE_LANG, so the box it
-	// produced was labelled "shell" no matter what language the block was set to.
 	"implementation / no code at all prints no frame": section([
 		createImplementationBlock("api.c", "", "c", ""),
 	]),

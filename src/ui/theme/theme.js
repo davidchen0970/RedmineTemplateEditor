@@ -12,7 +12,6 @@ export function setupTheme(storageKey) {
 
 	const apply = (theme) => {
 		document.body.dataset.theme = theme;
-		// The toggle shows the theme you will switch to next.
 		button.textContent = theme === "dark" ? t("theme.light") : t("theme.dark");
 	};
 
@@ -24,6 +23,5 @@ export function setupTheme(storageKey) {
 		apply(next);
 	};
 
-	// Keep the toggle bilingual without clobbering the theme-dependent label.
 	document.addEventListener("i18n:change", () => apply(document.body.dataset.theme));
 }

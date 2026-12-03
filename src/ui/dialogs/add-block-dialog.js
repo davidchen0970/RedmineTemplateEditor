@@ -9,21 +9,11 @@ import { blockCard } from "../dom/card.js";
 import { patchItemPath, splitPatch } from "../../app/import-actions.js";
 import { applyStaticText, t } from "../../i18n.js";
 
-// The collapsible group. Description is gone from the editor: the paragraph it produced sits
-// between the annotation box and the code, which is what 前面加一段說明 is for — and a field nobody
-// sees is worse than a field nobody has. The generator still emits `description` for notes saved
-// while it existed (see the byte-compatibility pin), so no stored text disappears.
-// "Show annotation" is gone with it: leaving the field empty is what means "no annotation" now.
 const IMPL_EXTRAS = [
-	// The placeholder is the word the outputer prints when the field is left empty, so the reader sees
-	// what empty means instead of typing a heading to find out.
 	{ n: "workPathTitle", label: "block.workPathTitle", kind: "text", def: "", ph: "block.workPathLabel" },
 	{ n: "workPath", label: "block.workPath", kind: "textarea", def: "" },
 ];
 
-// Per body: `main` fields render fully, `extra` folds behind a "block.more" collapsible. A
-// code body has no language field of its own — the body picker IS the first segment's
-// language, and only later segments (added with "新增內容") carry one each.
 const TYPE_FIELDS = {
 	implementation: {
 		main: [{ n: "content", label: "block.content", kind: "textarea", def: "" }],
@@ -47,8 +37,6 @@ const DEFAULT_FIELDS = {
 	extra: [],
 };
 
-// What the picker holds when the dialog opens. Not "shell": that word resolves to the
-// command body, and the default block has always been a code unit.
 const DEFAULT_CHOICE = "c";
 
 function fieldsFor(type) {
@@ -72,8 +60,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 
 	function makeField(field) {
 		const wrapper = document.createElement("label");
-		// .field alone would give a checkbox display:block; width:100% (forms-components.css:14),
-		// which is what made the switch float on a row of its own, far from the words it belongs to.
 		wrapper.className = field.kind === "checkbox" ? "field checkbox-field" : "field";
 		const caption = document.createElement("span");
 		caption.textContent = t(field.label);
@@ -103,8 +89,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		return control.value.trim();
 	}
 
-	// The parts that wrap any body. Text areas are read untrimmed: a paragraph's own line
-	// breaks are part of what the user wrote.
 	function readParts(dialog) {
 		return {
 			showTitle: dialog.querySelector("#abShowTitle").checked,
@@ -135,8 +119,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		extraWrap.hidden = fields.extra.length === 0;
 		for (const field of fields.extra) extraRoot.appendChild(makeField(field));
 
-		// renderFields runs on open, on a locale change and on every body change, which is exactly
-		// when the ? needs re-naming.
 		labelHelpButton(dialog.querySelector("[data-body-help]"), dialog.querySelector("#abBody").value.trim() || bodyName(selectedType()));
 
 		const fileInput = dialog.querySelector('[data-ab="diffFile"]');
@@ -156,22 +138,13 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		renderDiffPreview(dialog);
 	}
 
-	// The picker drives the fields and the title hint. Only on
-	// change: the control is free text, and repainting while someone types "dts" would throw
-	// away their caret mid-word.
 	function applyBodyChoice(dialog) {
 		const input = dialog.querySelector("#abBody");
 		const next = input.value.trim().toLowerCase();
-		// Committing the word that is already chosen changes nothing, and rebuilding the fields
-		// around them throws away what was typed into them. Browsers fire change on blur even when
-		// the value only moved because a pick in the list set it, so this happens on the normal
-		// path, not only by accident.
 		if (next === selectedChoice.trim().toLowerCase()) return;
 		selectedChoice = input.value;
 		const type = selectedType();
 		const title = dialog.querySelector("#abTitle");
-		// A body's usual name is a hint, not an answer: filling the field threw away whatever was
-		// typed the moment someone corrected "c" to "cpp".
 		title.placeholder = defaultTitle(type);
 		input.value = type === "implementation" ? selectedChoice.trim().toLowerCase() : input.value;
 		renderFields(dialog);
@@ -214,14 +187,10 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		if (type === "implementation") {
 			return createImplementationBlock(
 				title,
-				// an empty annotation means no box, so no placeholder path is invented here
 				reads(dialog, "workPath") || "",
 				reads(dialog, "lang") || DEFAULT_CODE_LANG,
 				reads(dialog, "content") || "",
-				"", // description: no longer editable here — see IMPL_EXTRAS
-				// Stored only when the author typed it. Anything written here instead of leaving it
-				// empty is a heading the note carries forever, and the word would come from whichever
-				// language the interface happened to be in at the moment the block was added.
+				"",
 				reads(dialog, "workPathTitle"),
 			);
 		}
@@ -234,9 +203,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog = document.createElement("dialog");
 		dialog.id = "abDialog";
 		dialog.className = "add-block-dialog";
-		// The questions, in the order the parts come out in the Textile: what fills the block,
-		// whether it is headed, what leads into it and what closes it. Folding is not asked here any
-		// more — see the card's fold switch for why a stored fold still has one.
 		dialog.innerHTML = `
 			<form method="dialog" id="abForm">
 				<div class="dialog-head" data-i18n="section.addBlock"></div>
@@ -272,19 +238,12 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				</div>
 			</form>`;
 		document.body.appendChild(dialog);
-		// The list hangs off this dialog rather than the page (see anchored-popup.js: a modal
-		// dialog paints over everything outside it), so closing the dialog has to close the list
-		// with it — otherwise it stays "open" on a hidden field and the next ▾ click only wastes
-		// itself closing something already out of sight.
 		attachBodyCombo(dialog.querySelector("#abBody"), dialog.querySelector(".combo-toggle"));
 		dialog.addEventListener("close", closeBodyCombo);
-		// The ? explains the body currently in the field, so asking about "c" and asking about
-		// 「只有文字」 are visibly two different questions.
 		dialog.querySelector("[data-body-help]").onclick = (event) => {
 			const field = dialog.querySelector("#abBody");
 			openBlockHelp(selectedType(), { word: field.value.trim(), trigger: event.currentTarget });
 		};
-		// Keep a live dialog localised even if the language is toggled while it is open.
 		document.addEventListener("i18n:change", () => {
 			if (!dialog.open) return;
 			applyStaticText(dialog);
@@ -295,7 +254,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			pendingSectionId = null;
 			dialog.close();
 		};
-		// Clicking the backdrop closes the dialog like Cancel (no block is added).
 		dismissOnBackdrop(dialog, () => {
 			pendingSectionId = null;
 		});
@@ -312,8 +270,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			if (type === "diff" && chosen.length) {
 				let target = insertionIndex(section);
 				let openId = null;
-				// One body per file, while the lead-in and the closing paragraph belong to the group,
-				// so they go on the first body only.
 				const units = buildDiffUnits(chosen, level).map((unit, index) => Object.assign(unit, {
 					showTitle: parts.showTitle,
 					intro: index === 0 ? parts.intro : "",
@@ -375,10 +331,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		selectedChoice = DEFAULT_CHOICE;
 		const bodyInput = dialog.querySelector("#abBody");
 		bodyInput.value = DEFAULT_CHOICE;
-		// No title is invented for a new block; the placeholder names the body's usual file. The
-		// dialog is a singleton, so clearing is still on the open path — it used to be implicit in
-		// assigning the default title, and dropping that without this left the last block's name in
-		// the field.
 		const titleField = dialog.querySelector("#abTitle");
 		titleField.value = "";
 		titleField.placeholder = defaultTitle("implementation");
@@ -393,8 +345,6 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 	return { add };
 }
 
-// Pure mapping for the new-block "diff" preview: selected patch files become
-// one implementation block each (title=file name, workPath=folder, diff content).
 export function buildDiffUnits(chosen, level) {
 	return chosen.map((item) => {
 		const unit = createImplementationBlock(item.name, item.folder, "diff", item.content);

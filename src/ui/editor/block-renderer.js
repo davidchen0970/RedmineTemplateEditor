@@ -13,9 +13,6 @@ import { blockCard } from "../dom/card.js";
 import { createAnchoredPopup } from "../dom/anchored-popup.js";
 import { t } from "../../i18n.js";
 
-// A stored fold is the only fold there is now, and the annotation box takes it away: both are
-// {{collapse()}} and a body can only carry one. Returns whether a fold was dropped, which is the
-// one case that needs a repaint — the row itself disappears with the flag.
 function syncFoldSwitch(element, block) {
 	const fold = element.querySelector("[data-b-fold]");
 	if (!fold || canFold(block)) return false;
@@ -45,14 +42,8 @@ export function createBlockRenderer({
 		play();
 	}
 
-	// The per-block "more" menu hangs on document.body (see anchored-popup.js) so it escapes
-	// .block's transform stacking and clipping context. One popup is shared by every card; the
-	// id of the block it is open for is tracked here so clicking its toggle again closes it.
 	const more = createAnchoredPopup({ className: "more-popup" });
 	let moreAnchorId = null;
-	// The popup node outlives every open/close, so its outside-click listener must be attached
-	// exactly once — the old code got that for free from a "created yet?" check that no longer
-	// exists now that mounting lives in the shared module.
 	let dismissWired = false;
 
 	function hideMore() {
@@ -121,7 +112,6 @@ export function createBlockRenderer({
 			moreItem(t("block.delete"), true, () => askDelete(sectionId, blockId)),
 		);
 		more.show(toggle);
-		// Replay the pop-in: the animation only runs when the class is (re)applied.
 		popup.classList.remove("mo-pop");
 		void popup.offsetWidth;
 		popup.classList.add("mo-pop");
@@ -144,12 +134,8 @@ export function createBlockRenderer({
 		element.querySelector("[data-block-more]").onclick = (event) => openMore(event.currentTarget, sectionId, block.id);
 		const bodyField = element.querySelector("[data-btype]");
 		attachBodyCombo(bodyField, element.querySelector(".combo-toggle"), {
-			// Choosing a body rebuilds this card, so the field worth focusing is the one in the
-			// card that replaces it — not the node being thrown away.
 			refocus: () => blockCard(block.id)?.querySelector("[data-btype]"),
 		});
-		// The ? explains the body this block has, not a generic category: the same button on two
-		// cards reads "怎麼用「c」？" and "怎麼用「只有文字」？".
 		const help = element.querySelector("[data-body-help]");
 		labelHelpButton(help, choiceOf(block));
 		help.onclick = () => openBlockHelp(block.type, {
@@ -157,8 +143,6 @@ export function createBlockRenderer({
 			lang: bodyLang(block),
 			trigger: help,
 		});
-		// change, not input: the field is free text, and rebuilding the card on every
-		// keystroke while someone types "dts" would throw away their caret and half-typed word.
 		bodyField.onchange = (event) => {
 			const before = choiceSignature(block);
 			if (!applyChoice(block, event.target.value)) {
@@ -167,9 +151,6 @@ export function createBlockRenderer({
 			}
 			changed();
 			if (choiceSignature(block) === before) {
-				// The same body, only written differently ("C" for c): the block and the field
-				// should agree, and that is all that has to happen. Rebuilding the card here would
-				// discard the caret and any half-typed text in its other fields.
 				event.target.value = choiceOf(block);
 				return;
 			}
@@ -185,8 +166,6 @@ export function createBlockRenderer({
 			block.showTitle = event.target.checked;
 			changed();
 		};
-		// Only rendered for a block that is already folded (block-view.js), and switching it off is
-		// what removes the row — so this is the rare case where a repaint is the point.
 		const foldSwitch = element.querySelector("[data-b-fold]");
 		if (foldSwitch) foldSwitch.onchange = (event) => {
 			block.fold = event.target.checked;
@@ -216,9 +195,6 @@ export function createBlockRenderer({
 		};
 		const showWork = element.querySelector("[data-show-work]");
 		if (showWork) showWork.onchange = (event) => {
-			// Only notes saved while the switch existed render it. Ticking it back on forgets the
-			// flag entirely so the block follows the rule everyone else is under from then on;
-			// unticking it keeps the text and stops the box printing.
 			if (event.target.checked) delete block.showWorkPath;
 			else block.showWorkPath = false;
 			syncFoldSwitch(element, block);
@@ -271,10 +247,6 @@ export function createBlockRenderer({
 			if (!input) return;
 			input.oninput = (event) => {
 				block[key] = event.target.value;
-				// Typing the first character of an annotation adds a collapse box to the body, which
-				// takes away the block's own fold; clearing it gives the fold back. The switch is
-				// updated in place — a repaint per keystroke is the stutter this file already fixed
-				// once for the old show/hide switch.
 				if (key === "workPath" && syncFoldSwitch(element, block)) {
 					changed();
 					renderAll({ openBlockId: block.id });

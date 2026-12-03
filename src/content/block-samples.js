@@ -1,19 +1,9 @@
-// One small, realistic sample per body, used only by the add-block help dialog: the sample block
-// is fed through the real generator (blocksTextile), so the example in the help dialog cannot drift
-// from what the app actually outputs.
-//
-// Pure on purpose — no DOM, no i18n — so it runs under `node --test`. File names, paths and log
-// lines are identical in both languages and live here; the few strings that carry prose come in
-// through the `sample` overrides from the zh / en help dictionaries.
 import { block, createImplementationBlock } from "../core/state.js";
 
 const BASE_SAMPLES = {
 	implementation: {
 		lang: "cpp",
 		content: "if (sol_enabled()) {\n\tstart_console_bridge(ttyS0);\n}",
-		// No `description`: the editor no longer offers that field, so an example must not teach it.
-		// No workPathTitle either: that heading is a label, and the help dialog supplies it in the
-		// language being read rather than quoting one language's wording into the other's example.
 		workPath: "(docker)$ pwd\n/home/work/build/ast2600",
 	},
 	command: {
@@ -43,10 +33,6 @@ const BASE_SAMPLES = {
 	},
 };
 
-// `title` is whatever the picker's body brings as its default heading (defaultTitle), so the sample
-// looks like the block the user is about to create. Parts (intro / outro / fold / showTitle) come
-// only from the `sample` overrides, so a body's example shows the body unless its help text has a
-// reason to show a part as well.
 export function sampleBlockFor(type, sample = {}, title = "") {
 	const data = { ...(BASE_SAMPLES[type] || {}), ...(sample || {}) };
 	let created;
@@ -70,8 +56,4 @@ export function sampleBlockFor(type, sample = {}, title = "") {
 	return created;
 }
 
-// The bodies the help dialog knows, in the order the picker lists them: the ones with no language
-// first (they are words, not languages), then the words that are really a body of their own, then
-// code. The help dialog's own switcher and the content tests both read this, so a body cannot be
-// added to the picker and quietly left undocumented.
 export const HELP_BODIES = ["none", "image", "mermaid", "command", "diff", "log", "implementation"];

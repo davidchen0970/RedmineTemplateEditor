@@ -9,10 +9,7 @@ export function setupCopySections({ getState, renderer }) {
 	};
 }
 
-// The section picker is a lazy singleton <dialog>, reusing the shared
-// "add-block-dialog" shell/styling that prompt-dialog.js also uses.
 let boxRef = null;
-// Resolves the in-flight picker promise; null once the dialog is closed/resolved.
 let resolveSelected = null;
 
 function ensureDialog() {
@@ -30,14 +27,12 @@ function ensureDialog() {
 			</div>
 		</form>`;
 	document.body.appendChild(boxRef);
-	// Escape or the cancel button both close the dialog -> treat as "no selection".
 	boxRef.addEventListener("close", () => {
 		const settle = resolveSelected;
 		resolveSelected = null;
 		if (settle) settle([]);
 	});
 	boxRef.querySelector("[data-cancel]").onclick = () => boxRef.close();
-	// Clicking the backdrop closes the dialog too (treats as no selection).
 	dismissOnBackdrop(boxRef);
 	return boxRef;
 }
@@ -72,7 +67,6 @@ async function copySections(state, renderer) {
 	};
 	box.querySelector("[data-confirm]").onclick = () => {
 		const selected = sections.filter((_, index) => checks[index].checked);
-		// Clear the resolver first so the "close" event below does not settle twice.
 		const settle = resolveSelected;
 		resolveSelected = null;
 		box.close();

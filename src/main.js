@@ -70,16 +70,7 @@ function bindViewButtons() {
 }
 
 function bindEditorActions() {
-	// The section More Options menu (.more-items) is absolutely positioned and scrolls
-	// with its section, so it only needs a measurement on open and on scroll. When it
-	// would spill past the bottom viewport edge we flip it above its toggle and give it
-	// the rising pop-in, mirroring the block .more-popup handling instead of being
-	// pinned to the "last section" case.
 	const anchorMoreItems = (menu) => {
-		// Decide from the toggle's stable position plus the menu's untransformed
-		// height, never from the menu's own (possibly animated / already-flipped)
-		// bounds. Measuring its own bottom was the bug: once flipped up it "fits",
-		// so the next pass un-flipped it, and it jittered up/down forever.
 		const box = menu.closest("[data-more]");
 		const toggle = box.querySelector("[data-more-toggle]").getBoundingClientRect();
 		menu.classList.toggle("up", toggle.bottom + 4 + menu.offsetHeight > window.innerHeight - 6);
@@ -165,8 +156,6 @@ function setupI18n() {
 		langButton.onclick = () => setLocale(getLocale() === "zh" ? "en" : "zh");
 	}
 
-	// setLocale() already re-applies [data-i18n], and re-renders the dynamic
-	// editor areas so generated labels/toasts come out in the new language too.
 	document.addEventListener("i18n:change", (event) => {
 		const lang = event.detail.locale;
 		document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
@@ -196,8 +185,6 @@ setupTextBackgroundContextMenu();
 setupTextCodeContextMenu();
 setupImageDrop();
 setupImageReplacePicker(() => {
-	// Both renderings of the same Textile refresh, so an image supplied from inside the help dialog
-	// shows up there as well as in the panel behind it.
 	renderer.renderOut();
 	refreshBlockHelp();
 });

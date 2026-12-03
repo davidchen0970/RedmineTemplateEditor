@@ -4,22 +4,16 @@ import { bodyComboField } from "./body-combo.js";
 import { t } from "../../i18n.js";
 
 export function canFold(block) {
-	// A collapse box is closed by the first "}}" it meets, so a body that already ends one — a
-	// diagram, or code whose annotation box will print — cannot be wrapped in a second box.
 	if (block.type === "mermaid") return false;
 	if (block.type === "implementation") return !hasAnnotation(block);
 	return true;
 }
 
-// Whether this block's annotation box reaches the output: it needs text, and a note saved with the
-// old "do not show" switch stays hidden until its owner clears or re-enables it.
 export function hasAnnotation(block) {
 	if (block.showWorkPath === false) return false;
 	return String(block.workPath || "").trim() !== "";
 }
 
-// The language of a code body's first segment, "" for bodies that have none. The help dialog needs
-// it so the example it generates is the language of the block being asked about.
 export function bodyLang(block) {
 	const first = block.contents?.[0];
 	return typeof first === "object" ? String(first.lang || "") : "";
@@ -40,26 +34,11 @@ export function defaultTitle(type) {
 export function createBlockElement(block, maxLevel, { open = false, onToggle = null, showLevel = true } = {}) {
 	const element = document.createElement("div");
 	element.className = "block";
-	// An empty heading is left empty: the field shows the word the outputer will print in its place,
-	// and only the author can decide to store a heading of their own. Baking the word in here used to
-	// mean a note carried a heading nobody typed, and that the same block printed different headings
-	// before and after its card was painted.
 	const words = annotationWords(block);
 	const workTitle = escapeHtml(block.workPathTitle || "");
 	const workPath = escapeHtml(block.workPath || "");
-	// Notes saved while the switch existed can hold text that is deliberately not printed. Those
-	// keep one visible way back; every other block has no switch, because typing text is what turns
-	// the box on and clearing it is what turns the box off.
 	const legacyHidden = block.showWorkPath === false;
 
-	// The annotation group, disclosed exactly like the two paragraphs around it: closed while there is
-	// nothing to show, open once there is, and named the same as it is in the add-block dialog. It sits
-	// where the Textile prints it — after the lead-in, before the body.
-	// Not a <label> around the group — as a label it swallowed the whole group, so clicking any
-	// caption toggled the checkbox — and no heading repeating the annotation's own title, because
-	// 附記標題 is the field two rows below.
-	// The hide switch only ever appears for a note that recorded showWorkPath:false, and it stays open
-	// for those: text that is deliberately not printed should not also be hidden behind a click.
 	const annotationShown = legacyHidden || String(block.workPath || "").trim() !== "";
 	const implementation = block.type === "implementation" ? `
 		<details class="block-part" data-work-part ${annotationShown ? "open" : ""}>
@@ -69,9 +48,6 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<label class="field"><span>${t(words.bodyKey)}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
 		</details>
 	` : "";
-	// Folding is no longer offered: the box it produced is the same kind of box as the annotation's,
-	// and a body can carry one of the two. A note stored with fold set still gets this row, because a
-	// printed collapse box nobody can switch off is not a choice its author made.
 	const foldable = canFold(block);
 	const foldRow = block.fold ? `
 		<label class="field block-part-switch">
@@ -154,8 +130,6 @@ export function renderContents(element, block) {
 		item.className = "block block-content";
 		const contentClass = isImpl ? "content-editor-large" : "content-editor";
 		const contentText = isImpl ? escapeHtml(content?.content ?? "") : escapeHtml(content);
-		// The first segment's language is the body field above; later segments each keep
-		// their own ("新增內容" exists so one file can hold C and its header side by side).
 		const langField = isImpl && index > 0
 			? `<label class="field content-lang-field">${t("block.lang")}<input data-cont-lang="${index}" value="${escapeHtml(content?.lang || "")}"></label>`
 			: "";

@@ -122,8 +122,6 @@ test("normalizeState floors level and clamps it to the previous plus one", () =>
 		],
 	};
 	const levels = normalizeState(legacy).sections[0].blocks.map((b) => b.level);
-	// first block is forced to 1, the zero is floored up, the 9 is clamped
-	// to previousLevel + 1.
 	assert.deepEqual(levels, [1, 1, 2]);
 });
 
@@ -198,8 +196,6 @@ test("normalizeState coerces non-finite levels to a number and never to null", (
 		],
 	};
 	const levels = normalizeState(s).sections[0].blocks.map((b) => b.level);
-	// non-finite/negative levels all set guard to 1; only a genuinely
-	// larger-than-allowed level clamps to previous+1.
 	assert.deepEqual(levels, [1, 1, 1]);
 });
 

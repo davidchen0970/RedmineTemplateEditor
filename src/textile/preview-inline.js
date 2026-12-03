@@ -87,9 +87,6 @@ export function renderDiffPreview(content) {
 	return `<div class="diff-preview" role="region" aria-label="Diff preview"><div class="diff-toolbar"><strong>DIFF</strong></div><pre><code class="diff">${rows.join("\n")}</code></pre></div>`;
 }
 
-// Parse the optional table-cell control head that precedes the content.
-// Order (fixed by Redmine/Textile): _ highlight, \n colspan, /n rowspan,
-// < = > horizontal align, ^ - ~ vertical align, {css} style, terminated by ".".
 export function parseTableCellHead(cell) {
 	const defaults = {
 		highlight: false,

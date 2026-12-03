@@ -6,8 +6,6 @@ test("text background menu: wraps the selection in a %{background:...} span", as
 	const { w } = makeDom('<textarea id="ta"></textarea>');
 	const { setupTextBackgroundContextMenu } = await import("../../src/ui/formatting/text-background-menu.js");
 
-	// The background menu shares the #textColorMenu shell; load the color menu so
-	// the shared chrome exists inside the current DOM.
 	const { setupTextColorContextMenu } = await import("../../src/ui/formatting/text-color-menu.js");
 	setupTextColorContextMenu();
 	setupTextBackgroundContextMenu();

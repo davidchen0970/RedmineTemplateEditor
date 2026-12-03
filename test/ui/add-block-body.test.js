@@ -1,6 +1,3 @@
-// The add-block dialog's one body/language field: what you type there decides the fields
-// below it, the default title and whether folding is even offered — and the block that lands
-// in the section is the body it names.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
@@ -19,7 +16,6 @@ const addDialog = createAddBlockDialog({
 });
 
 function openDialog() {
-	// A list left open by an earlier test would be closed rather than opened by the next ▾ click.
 	closeBodyCombo();
 	section.blocks.length = 0;
 	addDialog.add("section-1");
@@ -41,8 +37,6 @@ test("the dialog opens on a code body, not on a list of nine choices", () => {
 	const dialog = openDialog();
 	const picker = dialog.querySelector("#abBody");
 	assert.equal(picker.value, "c", "a code body with a language");
-	// The field is empty and only hints at the usual file name: a block used to be stored with
-	// "api.c" as its title whether or not anyone meant it, which put a fake file name in the note.
 	assert.equal(dialog.querySelector("#abTitle").value, "", "no title invented for a new block");
 	assert.equal(dialog.querySelector("#abTitle").getAttribute("placeholder"), "api.c", "the hint is a placeholder");
 	assert.ok(dialog.querySelector('[data-ab="content"]'), "one content field");
@@ -62,8 +56,6 @@ test("switching the body keeps the title that was typed", () => {
 	assert.equal(title.value, "aspeed-bmc.dts", "a body change never overwrites it");
 });
 
-// The generator still falls back to "# api.c" for an unnamed unit, so an untitled block is not a
-// broken block — that fallback is deliberately untouched (it is what stored notes already print).
 test("a block added with no title stores nothing and still renders", () => {
 	const dialog = openDialog();
 	dialog.querySelector("#abMain textarea").value = "int x;";
@@ -92,11 +84,6 @@ test("an unknown language keeps the code body and its fields", () => {
 	assert.equal(created.contents[0].lang, "dts");
 });
 
-// The dialog is a singleton, so everything the last block left in it has to be gone before the next
-// one. Only the default-title assignment used to check that, silently: drop the prefill without an
-// explicit clear and the second block of a session carries the first one's file name.
-// The group is a part like the two paragraphs, and it has to look like one: it was the only
-// <details> in the dialog left without .block-part, so it rendered as bare bold text with no box.
 test("the collapsible group is dressed like the other parts", () => {
 	const dialog = openDialog();
 	const group = dialog.querySelector("#abExtraWrap");
@@ -104,13 +91,9 @@ test("the collapsible group is dressed like the other parts", () => {
 	for (const id of ["abIntroWrap", "abOutroWrap"]) {
 		assert.ok(dialog.querySelector("#" + id).classList.contains("block-part"), id + " too");
 	}
-	// .block-part caps its textareas so three of them cannot push the actions row out of the dialog
 	assert.ok(dialog.querySelector('[data-ab="workPath"]').className.includes("content-editor"));
 });
 
-// Editing order = output order: lead-in, annotation, body, closing paragraph. The dialog used to ask
-// for the annotation before the lead-in, so the questions were in one order and the note the button
-// produces was in another, with no reason a reader could see.
 test("the dialog asks for the parts in the order the Textile prints them", () => {
 	const dialog = openDialog();
 	const ids = ["abIntroWrap", "abExtraWrap", "abMain", "abOutroWrap"];
@@ -147,7 +130,6 @@ test("picking the image body swaps in the URL field", () => {
 	assert.equal(created.type, "image");
 });
 
-// Folding is gone from the dialog for every body, including the ones that could have taken it.
 test("the dialog offers no folding to any body", () => {
 	for (const word of ["c", "log", t("blocktype.mermaid")]) {
 		const dialog = openDialog();
@@ -159,8 +141,6 @@ test("the dialog offers no folding to any body", () => {
 	assert.equal(created.fold, undefined, "so a block added today records no fold at all");
 });
 
-// The annotation used to arrive pre-filled with a path nobody typed, inside a box the reader had to
-// click open. A new code block now has no annotation at all, and says so by printing nothing.
 test("a new code block carries no annotation and prints no box", () => {
 	const created = submit(openDialog());
 	assert.equal(created.workPath, "", "nothing invented for the field");
@@ -198,9 +178,6 @@ test("the parts are attached whatever the body is", () => {
 	assert.equal(created.outro, "重試後");
 });
 
-// The screenshot that started this: with <datalist>, the popup the browser drew was not under the
-// field. Inside a modal dialog the app cannot place anything outside the dialog at all — it paints
-// over it — so the list belongs to the dialog, and these assert that rather than how it looks.
 test("the dialog's list opens inside the dialog and lists everything", () => {
 	const dialog = openDialog();
 	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
@@ -226,9 +203,6 @@ test("picking a language from the dialog's list fills the field and the block", 
 	assert.equal(created.contents[0].content, "print(1)");
 });
 
-// The reason the dialog ignores a commit that changes nothing: change also arrives from the
-// browser on blur after a pick, and rebuilding the fields here wipes what was just filled in. The
-// e2e suite lost half a day to exactly this, so it is pinned at the handler too.
 test("re-committing the body already chosen leaves the filled fields alone", () => {
 	const dialog = openDialog();
 	choose(dialog, "log");
@@ -266,7 +240,6 @@ test("closing the dialog takes the list with it", () => {
 	const dialog = openDialog();
 	dialog.querySelector(".combo-toggle").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
 	assert.equal(w.document.querySelector(".body-combo").hidden, false);
-	// jsdom's polyfilled close() only drops the attribute, so the event is what the app hooks into.
 	dialog.dispatchEvent(new w.Event("close"));
 	assert.equal(w.document.querySelector(".body-combo").hidden, true, "otherwise the next ▾ click only closes what nobody can see");
 });

@@ -49,7 +49,6 @@ test("splitPatch uses the b/ side name and last folder for a rename", () => {
 });
 
 test("splitPatch ignores trailing non-empty lines that are not diff files", () => {
-	// a preamble with a lone diff line but no a/..b/ pair yields nothing
 	const out = splitPatch("diff --git a/only b/\n+ x\n");
 	assert.equal(out.length, 0);
 });
@@ -60,13 +59,13 @@ test("elide keeps names at or under the max unchanged", () => {
 });
 
 test("elide truncates a long name to keep max-1 chars including the ellipsis", () => {
-	const long = "this_is_a_very_long_file_name_for_the_export.png"; // 46 chars
+	const long = "this_is_a_very_long_file_name_for_the_export.png";
 	const cut = elide(long, 22);
 	assert.ok(cut.length <= 22);
 	assert.ok(cut.includes("…"));
 	assert.ok(long.startsWith(cut.slice(0, cut.indexOf("…"))));
 
-	const cutDefault = elide(long); // default max 22
+	const cutDefault = elide(long);
 	assert.ok(cutDefault.length <= 22);
 	assert.ok(cutDefault.includes("…"));
 	assert.notEqual(cutDefault, long);

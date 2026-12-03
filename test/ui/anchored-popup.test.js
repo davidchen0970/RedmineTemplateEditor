@@ -1,7 +1,3 @@
-// The anchored popup's geometry rules, asserted rather than eyeballed: below the anchor when there
-// is room, flipped above when the bottom of its box is close, clamped inside that box (the viewport
-// on a page, the dialog when opened from one), and re-anchored on scroll because a popup hanging
-// outside its owner does not move with it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
@@ -9,17 +5,12 @@ import { makeDom } from "../_dom.js";
 const { w, errors } = makeDom();
 const { createAnchoredPopup } = await import("../../src/ui/dom/anchored-popup.js");
 
-// jsdom reports every rect as 0×0, so measurements are fed in explicitly: the module reads the
-// anchor's and the popup's boxes, and this decides what each one "measures".
 const rects = new WeakMap();
 w.Element.prototype.getBoundingClientRect = function rect() {
 	return { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0, ...(rects.get(this) || {}) };
 };
 
 function size(el, { width = 200, height = 100 }) {
-	// The popup's own getBoundingClientRect is deliberately NOT given: the module reads the
-	// layout box (offsetWidth/offsetHeight), so this harness leaves the rendered rect at 0×0 and
-	// any code that still measured it would mis-anchor visibly in the tests below.
 	Object.defineProperty(el, "offsetWidth", { configurable: true, value: width });
 	Object.defineProperty(el, "offsetHeight", { configurable: true, value: height });
 }
@@ -29,7 +20,6 @@ function viewport(height, width = 1000) {
 	Object.defineProperty(w, "innerWidth", { configurable: true, value: width });
 }
 
-// A dialog the popup can be mounted in, and asked to stay inside of.
 function dialogAt({ top = 100, left = 50, width = 400, height = 600 } = {}) {
 	const box = w.document.createElement("dialog");
 	w.document.body.appendChild(box);
@@ -83,16 +73,12 @@ test("it flips above the anchor when the bottom edge is too close", () => {
 	const anchor = anchorAt(120);
 	box.show(anchor);
 	assert.ok(box.current.classList.contains("flip"), "flipped up");
-	// anchor top 120 - 4px gap - 100px popup height
 	assert.equal(box.current.style.top, "16px");
 });
 
 test("the flip is decided by the layout box, not the animated rendered box", () => {
 	viewport(200);
 	const box = popup();
-	// The pop-in animation scales the popup up, so mid-animation its rendered rect is smaller
-	// than the box it will occupy. Anchoring from that made a menu "fit", un-flip, overflow, flip
-	// again — jittering forever.
 	rects.set(box.current, { width: 60, height: 30, bottom: 30, right: 60 });
 	const anchor = anchorAt(120);
 	box.show(anchor);
@@ -147,8 +133,6 @@ test("scroll tracking stops when it closes", () => {
 	assert.equal(box.current.style.top, before, "no listener left behind");
 });
 
-// A popup opened from inside a modal dialog is mounted in that dialog (it is the only arrangement
-// that paints above a modal dialog), so the dialog — not the window — is the box it must fit in.
 test("opened from a dialog, it mounts in the dialog and stays inside it", () => {
 	viewport(1000);
 	const box = popup();
@@ -180,7 +164,6 @@ test("a popup whose anchor was re-rendered away closes itself", () => {
 	assert.equal(box.current.hidden, true, "no menu left hanging where a card used to be");
 });
 
-// Last on purpose: the geometry above is driven through listeners, and jsdom hides one that throws.
 test("placing the popup never threw", () => {
 	assert.deepEqual(errors, []);
 });

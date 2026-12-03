@@ -63,8 +63,6 @@
 	box-shadow: none;
 }
 
-/* A <button>, so the words are focusable and clickable without a click handler of their own.
-   Shared by the preview panel and the help dialog's sample: image-replace-picker.js writes it. */
 .preview-image-pick-hint {
 	display: inline-block;
 	margin: 0 0 .6em;
@@ -191,7 +189,6 @@ body[data-theme="dark"] .add-block-dialog::backdrop {
 	background: rgba(2, 6, 23, 0.72);
 }
 
-/* Rich Git-style diff preview */
 :root {
 	--diff-bg: #ffffff;
 	--diff-border: #d7dde3;

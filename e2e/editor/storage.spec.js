@@ -5,7 +5,6 @@ test.beforeEach(async ({ page }) => {
 		try {
 			localStorage.setItem("redmine.locale", "zh");
 		} catch {
-			/* localStorage unavailable — navigator detection still applied */
 		}
 	});
 });

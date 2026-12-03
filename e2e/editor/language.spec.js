@@ -24,8 +24,6 @@ test("output stats line reflects output.charLine in the active language", async 
 	await test.step("open the editor and type so the stats line updates", async () => {
 		await page.goto("/");
 		await page.fill("#title", "stats-check");
-		// Out-of-preview view renders the stats line from t("output.charLine").
-		// In the en default it uses chars · lines.
 		await expect(page.locator("#stats")).toContainText("chars");
 	});
 	await test.step("switch to zh and the stats line adopts the zh units", async () => {

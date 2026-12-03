@@ -1,14 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-// This spec asserts zh toasts (已匯入 … / JSON 資料已匯入), so lock the locale to
-// zh before the app boots. #langToggle sits in a hidden group; seed the preference
-// instead of clicking it (see storage.spec.js for the same pattern).
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
 		try {
 			localStorage.setItem("redmine.locale", "zh");
 		} catch {
-			/* localStorage unavailable — navigator detection still applied */
 		}
 	});
 });
@@ -38,9 +34,6 @@ test("patch import turns diff chunks into implementation blocks", async ({ page 
 	});
 });
 
-// The heading of the collapsed frame is the reader's word for what is inside it, and for an imported
-// patch that is a path, not an annotation. It used to be one fixed English string whatever the note
-// was written in, and the card then rewrote it on the first paint.
 test("a patch import prints its frames with the path wording, and keeps it", async ({ page }) => {
 	await test.step("open the editor", () => page.goto("/"));
 	const patchText = [
@@ -70,8 +63,6 @@ test("a patch import prints its frames with the path wording, and keeps it", asy
 		await expect(card.locator("[data-work]").locator("xpath=ancestor::label[1]")).toContainText("工作路徑");
 		await expect(card.locator("[data-work-title]")).toHaveAttribute("placeholder", "工作路徑");
 	});
-	// What used to happen on the first paint: the card wrote the interface's own label into the block,
-	// so the note's heading changed under the reader.
 	await test.step("opening and closing the card must not change the output", async () => {
 		const before = await page.locator("#out").inputValue();
 		await toggle.click();

@@ -49,6 +49,6 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 - 用清單選就一律走 `openBodyList` / `pickBody`：清單只有一個節點，掛在**開它的東西**下面
   （對話框內就掛在 `dialog` 裡，卡片就掛在 `body` 上 — modal 對話框會蓋掉它外面的任何東西），
   所以 spec 一律用 `page.locator(".body-combo")` 找它，不要假設它在 body 下。
-- 清單開著時按 `Esc` 只關清單（不會關對話框）；按 `Enter` 取清單高亮列（不會送出表单）。
+- 清單開著時按 `Esc` 只關清單（不會關對話框）；按 `Enter` 取清單高亮列（不會送出表單）。
 - 開闔一律以 `[data-block-toggle]`/`[data-collapse-target]` 的 `aria-expanded` 判定，不賭 root class。
 - `serve.mjs` 是 `webServer` 用，留在 `e2e/` 根、不吃進任何類別。

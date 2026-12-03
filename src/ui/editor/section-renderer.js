@@ -52,7 +52,6 @@ export function createSectionRenderer({
 		markEntering(copy.id, locate);
 	}
 
-	// state must be re-read when onConfirm runs (the dialog returns asynchronously)
 	function remove(sectionId) {
 		const state = getState(),
 			section = find(sectionId);

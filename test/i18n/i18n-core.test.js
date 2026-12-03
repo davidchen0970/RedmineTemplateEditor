@@ -1,4 +1,3 @@
-// i18n core — t(), locale switching, fallbacks. No DOM needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LOCALES, getLocale, setLocale, t } from "../../src/i18n.js";
@@ -25,13 +24,12 @@ test("i18n: setLocale() switches the active dictionary", () => {
 	const next = prev === "zh" ? "en" : "zh";
 	setLocale(next);
 	assert.equal(getLocale(), next);
-	// zh/en values differ for a translated key.
 	assert.notEqual(t("form.title"), t("action.copy"));
 });
 
 test("i18n: setLocale() ignores unsupported locales (no-op)", () => {
 	const before = getLocale();
-	setLocale("fr"); // fr is not a bundled locale
+	setLocale("fr");
 	assert.equal(getLocale(), before);
 });
 

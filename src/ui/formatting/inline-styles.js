@@ -1,8 +1,3 @@
-// Shared helpers for managing Redmine Textile inline style spans of the form:
-//   %{color:red; background:yellow}content%
-// Multiple CSS declarations may be combined in one span (merged) so that the colour
-// and background menus can edit a single property without losing the others.
-
 export const COLOR_PROP = "color";
 export const BACKGROUND_PROP = "background";
 
@@ -28,7 +23,6 @@ function serializeStyleDeclaration(styles) {
 		.join("; ");
 }
 
-// Build a span string, omitting the %{...} wrapper when no declarations remain.
 export function buildStyleSpan(innerStyleText, inner) {
 	const style = String(innerStyleText ?? "").trim();
 	return style ? `%{${style}}${inner}%` : String(inner ?? "");
@@ -49,9 +43,6 @@ export function removeStyleProperty(styleText, prop) {
 	return serializeStyleDeclaration(styles);
 }
 
-// Find the innermost "%{...}...%" span whose content contains [start, end].
-// A selection covering the whole span (start..end == matchStart..matchEnd) also matches.
-// Returns match/content offsets plus the raw style declaration text, or null.
 export function findStyleSpan(value, start, end) {
 	const pattern = /%\{([^}]+)\}([\s\S]*?)%/g;
 	let match;
@@ -63,7 +54,6 @@ export function findStyleSpan(value, start, end) {
 		const matchEnd = matchStart + match[0].length;
 
 		if (start >= matchStart && end <= matchEnd && contentStart <= start && end <= contentEnd) {
-			// Prefer the innermost span containing the selection.
 			if (!best || contentStart >= best.contentStart) {
 				best = {
 					styleText: match[1],
@@ -79,7 +69,6 @@ export function findStyleSpan(value, start, end) {
 			end === matchEnd &&
 			(!best || contentStart >= best.contentStart)
 		) {
-			// Selection covers the entire span (markers included) — treat as whole span.
 			best = {
 				styleText: match[1],
 				inner: match[2],

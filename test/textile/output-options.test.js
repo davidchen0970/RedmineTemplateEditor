@@ -1,8 +1,3 @@
-// The app renders Textile from several places -- the live panel, Ctrl+Shift+C, the download, "copy
-// selected sections", the add-block help dialog -- and every one of them must ask the same question
-// in the same language. A call site that forgets to pass the label still produces valid Textile, just
-// with one English word inside a Chinese note, which is the bug this whole seam exists to prevent and
-// exactly the kind of thing no other test would notice.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -36,18 +31,12 @@ test("every place the app renders Textile passes the reader's language", () => {
 	assert.deepEqual(offenders, [], `這些地方渲染 Textile 卻沒有帶上語系標籤：\n${offenders.join("\n")}`);
 });
 
-// One word is the outputer's to invent, and it lands in the note. Both languages have to carry it, and
-// the seam has to read the key the dictionaries actually define.
 test("the annotation label is a word in both languages, and the seam reads that key", () => {
 	assert.equal(zh["block.workPathLabel"], "檔案路徑");
 	assert.equal(en["block.workPathLabel"], "file path");
-	// Two words, because the box holds two different things. The card's field captions read the same
-	// keys, so a heading and the field that edits it cannot end up naming different concepts.
 	assert.equal(zh["block.workPathDiff"], "工作路徑");
 	assert.equal(en["block.workPathDiff"], "working path");
 	assert.equal(textileOptions().workPathDiffLabel, t("block.workPathDiff"));
-	// t() answers an unknown key with the key itself, which would then be printed into the note as
-	// "block.workPathLabel" -- so the wiring is checked, not only the dictionary.
 	assert.equal(textileOptions().workPathLabel, t("block.workPathLabel"));
 	assert.ok(!textileOptions().workPathLabel.startsWith("block."), "a real word, not a key name");
 });

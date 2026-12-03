@@ -3,17 +3,12 @@ import { textileOptions } from "../textile/output-options.js";
 import { exportMermaidPng } from "../ui/output/mermaid-export.js";
 import { t } from "../i18n.js";
 
-// Single source of truth for every shortcut the app registers. The keydown handler
-// and the shortcut-help dialog both read from this list so they can never drift.
 export const SHORTCUTS = [
 	{ code: "KeyC", keys: "Ctrl/⌘ + Shift + C", actionKey: "shortcut.copy" },
 	{ code: "KeyJ", keys: "Ctrl/⌘ + Shift + J", actionKey: "shortcut.json" },
 	{ code: "KeyS", keys: "Ctrl/⌘ + Shift + S", actionKey: "shortcut.mermaid" },
 ];
 
-// Screenshot_YYYYMMDD_HHMMSS.png (local time); disambiguate repeats.
-// `now` is injectable so the timestamp logic is unit-testable without a clock.
-// The app never passes it; the default is the real local clock.
 export function screenshotPngName(index, names, now = () => new Date()) {
 	const d = now();
 	const pad = (n) => String(n).padStart(2, "0");
@@ -24,14 +19,8 @@ export function screenshotPngName(index, names, now = () => new Date()) {
 	return name;
 }
 
-// The two spellings a diagram arrives in: the code frame the outputer writes, and the {{mermaid macro
-// it used to write -- still accepted so a note whose text carries one cannot leave a screenshot behind
-// with its block intact (exportMermaidAndCopy pairs hosts to blocks by order, so an unswapped block
-// would shift every later name by one).
 const MERMAID_OPENS = new Set(["{{mermaid", '<pre><code class="mermaid">']);
 
-// Replace every diagram block in the generated textile with "!name!", one name per block in order.
-// Leaves everything outside a diagram untouched.
 export function replaceMermaidBlocks(textileText, fileNames) {
 	const lines = String(textileText || "").split("\n");
 	const names = [...fileNames];
@@ -52,10 +41,6 @@ export function replaceMermaidBlocks(textileText, fileNames) {
 			out.push(line);
 			continue;
 		}
-		// The macro closes with "}}"; the frame closes with its own </code></pre> -- which the outputer
-		// glues onto the last line of the diagram (applyPreCodeWorkarounds), so "ends with" is the real
-		// case, not the tidy one. It only counts while inside a frame: every other code block ends with
-		// the same tag and has to pass through untouched.
 		const closed = macroForm
 			? trimmed === "}}" || trimmed.endsWith("}}")
 			: trimmed === "</code></pre>" || trimmed.endsWith("</code></pre>");

@@ -118,7 +118,6 @@ function clearBackgroundFromTextareaSelection(inputElement) {
 		return true;
 	}
 
-	// Not inside a style span: strip any spans fully contained in the selection.
 	const selected = value.slice(start, end);
 	const cleaned = selected.replace(/%\{[^}]+\}([\s\S]*?)%/g, "$1");
 	replaceTextareaRange(inputElement, start, end, cleaned, cleaned);
@@ -169,9 +168,6 @@ export function setupTextBackgroundContextMenu() {
 			return menu;
 		}
 
-		// Fallback: if this module is used without text-color-menu.js, create an
-		// independent menu. In the repo, prefer loading text-color-menu.js first so
-		// both features share the same right-click menu.
 		ownMenu = document.createElement("div");
 		ownMenu.id = "textBackgroundMenu";
 		ownMenu.className = "text-color-menu text-background-menu";

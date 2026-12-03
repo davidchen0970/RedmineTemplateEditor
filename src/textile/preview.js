@@ -10,7 +10,6 @@ import {
 	renderPreviewImage,
 } from "./preview-inline.js";
 
-// Re-exported for callers that historically imported from preview.js.
 export {
 	registerPreviewImage,
 	getPreviewImage,
@@ -81,9 +80,6 @@ export function textileToPreviewHtml(text) {
 		if (!inTable) return;
 		html.push("</table>");
 		inTable = false;
-		// If the table was nested inside a list (rendered indented under the
-		// surrounding #/## heading), close that list now so following blocks
-		// return to the top level.
 		if (tableListDepth > 0) {
 			closeList();
 			tableListDepth = 0;
@@ -110,10 +106,6 @@ export function textileToPreviewHtml(text) {
 		closeFlowBlocks();
 		html.push(`<p>${renderInlineTextile(body)}</p>`);
 	};
-	// One shape for a diagram, whoever wrote it: the host mermaid.js draws into, with the source kept
-	// in an attribute so the height cache and the PNG download can still find the text after the SVG
-	// replaces it. A <code class="mermaid"> left inside its <pre> would match the host query but carry
-	// no source, and came out 21px tall -- a diagram rendered into a code frame.
 	const isMermaidLang = (lang) => String(lang ?? "").trim().toLowerCase() === "mermaid";
 	const mermaidHost = (source) =>
 		'<div class="mermaid" data-mermaid-source="' +
@@ -173,8 +165,6 @@ export function textileToPreviewHtml(text) {
 		preLang = "";
 		preLines = [];
 	};
-	// Still read, because a pasted {{mermaid block is a thing people carry around in old notes; the
-	// outputer has stopped writing it.
 	const flushMermaid = () => {
 		const mermaidSource = mermaidLines.join("\n");
 		html.push(mermaidHost(mermaidSource));
@@ -303,8 +293,6 @@ export function textileToPreviewHtml(text) {
 			mermaidLines = [];
 			continue;
 		}
-		// table{...}. declares attributes for the immediately following table
-		// (Redmine): e.g. table{margin-left:2em}. / table{width:100%}.
 		const tableAttrMatch = trimmed.match(/^table\{([^{}\n]*)\}\.\s*$/);
 		if (tableAttrMatch) {
 			pendingTableStyle = tableAttrMatch[1];
@@ -317,8 +305,6 @@ export function textileToPreviewHtml(text) {
 				resetTableAttr();
 				html.push(`<table class="preview-table"${tableStyle ? ` style="${tableStyle}"` : ""}>`);
 				inTable = true;
-				// Nest the table inside the current list level (indents it
-				// under a preceding #/## heading) instead of closing the list.
 				tableListDepth = listStack.length;
 			}
 			html.push(parsePreviewTableRow(trimmed));

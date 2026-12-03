@@ -130,7 +130,6 @@ function clearColorFromTextareaSelection(inputElement) {
 		return true;
 	}
 
-	// Not inside a style span: strip any spans fully contained in the selection.
 	const selected = value.slice(start, end);
 	const cleaned = selected.replace(/%\{[^}]+\}([\s\S]*?)%/g, "$1");
 

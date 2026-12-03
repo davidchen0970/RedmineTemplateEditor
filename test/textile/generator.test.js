@@ -35,13 +35,9 @@ test("textile emits the enabled section title (h3)", () => {
 
 test("textile emits a mermaid fence", () => {
 	const out = textile(stateWithMermaid());
-	// One form for every diagram: a Redmine without the macro plugin printed {{mermaid … }} literally,
-	// which is how a flowchart arrived as text.
 	assert.match(out, /<pre><code class="mermaid">/);
 	assert.doesNotMatch(out, /{{mermaid/);
 	assert.match(out, /flowchart LR/);
-	// Closes like every other code frame: glued to the last line of the source, which is what textile()
-	// does to </code></pre> and what the PNG exporter has to match.
 	assert.match(out, /A-->B<\/code><\/pre>/);
 	assert.doesNotMatch(out, /\}\}/, "no macro braces are left in the document");
 });
@@ -57,7 +53,6 @@ test("textile prepends classic to a mermaid-language code frame", () => {
 	s.sections = [createSection("概念", true, [block])];
 	const out = textile(s);
 	assert.match(out, /<code class="mermaid">\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart TD/);
-	// 其它 lang 的 code frame 不得被塞入 classic
 	const shellBlock = { type: "implementation", title: "cmd", contents: [{ content: "echo hi", lang: "shell" }], showWorkPath: false };
 	const s2 = makeState();
 	s2.sections = [createSection("實例", true, [shellBlock])];
@@ -150,9 +145,8 @@ test("environment values with list markers and blank lines are cleaned", () => {
 test("blockLevel below 1 or fractional is normalised to a real textile heading", () => {
 	const b = { type: "none", title: "t", contents: ["內文"], level: 1.9 };
 	const out = textile(stateWith([b]));
-	// the `# ` heading marker is produced from the floored level
 	assert.doesNotMatch(out, /undefined/);
-	assert.match(out, /内文|內文/);
+	assert.match(out, /內文/);
 });
 
 test("showTitle false emits content untouched (not marker-prefixed)", () => {
@@ -180,25 +174,19 @@ test("image block strips wrapping ! and empty lines, emits one per URL", () => {
 	assert.ok(out.includes("!c.png!"));
 });
 
-// The same rule the editor reads for its field captions: the box holds a path on a patch unit and a
-// remark everywhere else, and the heading must agree with the field that edits it.
 test("a patch unit's heading is the path word and a code unit's is the annotation word", () => {
 	const unit = (lang, extra) => Object.assign({ type: "implementation", title: "a.c", workPath: "src", level: 1, contents: [{ content: "x", lang }] }, extra);
 	const labels = { workPathLabel: "檔案路徑", workPathDiffLabel: "工作路徑" };
 	assert.match(blocksTextile([unit("diff")], undefined, labels), /\{\{collapse\(工作路徑\)/);
 	assert.match(blocksTextile([unit("c")], undefined, labels), /\{\{collapse\(檔案路徑\)/);
 	assert.match(blocksTextile([unit("DIFF")], undefined, labels), /\{\{collapse\(工作路徑\)/, "typed in caps, as people type languages");
-	// No caller, no language: the neutral word for both.
 	assert.match(blocksTextile([unit("diff")]), /\{\{collapse\(file path\)/);
 });
 
-// The heading the outputer invents is the one word that belongs to the reader's language, so the
-// caller says it: a Chinese document gets 檔案路徑, not an English label it never asked for.
 test("the annotation heading comes from the caller when one is given", () => {
 	const out = textile(stateWithImplementation(), { workPathLabel: "檔案路徑" });
 	assert.match(out, /\{\{collapse\(檔案路徑\)/);
 	assert.doesNotMatch(out, /file path/);
-	// A stored heading the user typed still wins over any label.
 	const titled = { type: "implementation", title: "a.c", workPath: "src", workPathTitle: "build dir", contents: [{ content: "x", lang: "c" }], level: 1 };
 	assert.match(textile(stateWith([titled]), { workPathLabel: "檔案路徑" }), /\{\{collapse\(build dir\)/);
 });
@@ -232,7 +220,6 @@ test("code spans (%{color:red}..%) inside a shell block are moved outside the co
 		]),
 	];
 	const out = textile(s);
-	// the %{} span must not be swallowed inside the code text unchanged
 	assert.match(out, /PASSED%/);
 });
 
@@ -246,9 +233,7 @@ test("sectionsTextile renders only the given sections and their blocks", () => {
 	const out = sectionsTextile([keep, skip]);
 	assert.match(out, /h3\. 實作/);
 	assert.match(out, /# 子項目/);
-	// The disabled section is still copied because the caller selects it explicitly.
 	assert.match(out, /a\.c/);
-	// No document header leaks in.
 	assert.doesNotMatch(out, /h2\./);
 });
 

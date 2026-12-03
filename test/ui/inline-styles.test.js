@@ -38,9 +38,8 @@ test("removeStyleProperty: drops a property and keeps others", () => {
 });
 
 test("findStyleSpan: finds a span whose content contains the selection", () => {
-	// "%{color:red}text%" — content "text" runs at 12..16 in the full string.
 	const value = "%{color:red}text%";
-	const contentStart = "%{color:red}".length; // 12: after the "%{...}" head
+	const contentStart = "%{color:red}".length;
 	const match = findStyleSpan(value, contentStart, contentStart + "text".length);
 	assert.ok(match);
 	assert.equal(match.inner, "text");

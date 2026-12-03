@@ -1,9 +1,3 @@
-// The recovery for a preview image the browser cannot fetch: it must say so in words and take the
-// click that supplies the file -- in the preview panel and in the add-block help dialog alike, which is
-// why the listeners sit on the document (image-replace-picker.js).
-//
-// The failure is produced here by dispatching "error": jsdom never fetches, so this file drives exactly
-// the branch a real 404 drives in a browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
@@ -42,7 +36,6 @@ test("a picture that cannot be loaded says so in words, beside the frame it belo
 	assert.equal(hint.dataset.previewName, "board-photo.png", "and it knows which picture it is asking for");
 });
 
-// One file input serves every failed picture; asking twice is asking for the same thing twice.
 test("one failed picture asks once, however many times the browser reports it", () => {
 	const img = image("again.png", "again.png");
 	fail(img);
@@ -68,8 +61,6 @@ test("clicking the words opens the same picker the image opened", () => {
 	assert.equal(asked, 2, "the image and its label are both the way in");
 });
 
-// The case that mattered: a name that does resolve must be left alone. Deciding inside the renderer is
-// how a picture that exists got thrown away.
 test("a picture that loads is nobody's business", () => {
 	registerPreviewImage("real.png", "data:image/png;base64,AAA");
 	const img = image("real.png", "data:image/png;base64,AAA");

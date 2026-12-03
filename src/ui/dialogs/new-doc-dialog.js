@@ -2,18 +2,13 @@ import { presets, presetsEn } from "../../core/state.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { applyStaticText, getLocale, t } from "../../i18n.js";
 
-// Localizable test-environment boilerplate: the dialog lets you add/remove these
-// pre-filled section names. en is swapped in when the app runs in English.
 const EXTRA_SECTIONS = {
 	zh: ["測試環境", "參考資料", "附圖", "結論補充"],
 	en: ["Test environment", "Reference", "Screenshot", "Conclusion supplement"],
 };
 const extraSections = () => EXTRA_SECTIONS[getLocale() === "en" ? "en" : "zh"];
-// Localizable preset content (labels/descs/section rows). zh stays as model presets.
 const inEn = () => getLocale() === "en";
 const presetEn = (preset, key) => (inEn() && presetsEn[key] ? presetsEn[key] : preset);
-// Normalize to { title } rows: zh presets are section objects, presetsEn are
-// plain strings — callers rely on section.title, so map strings into objects.
 const sectionsOf = (type) =>
 	(presetEn(presets[type], type).sections || []).map((entry) => ({
 		title: typeof entry === "string" ? entry : entry.title,
@@ -46,11 +41,9 @@ function ensureDialog() {
 			<button type="button" id="ndConfirm" class="primary" data-i18n="ndd.create">建立</button>
 		</div>`;
 	dialog.addEventListener("close", () => finish(null));
-	// Clicking the backdrop closes the dialog (cancels, finish(null)).
 	dismissOnBackdrop(dialog);
 	document.body.appendChild(dialog);
 	applyStaticText(dialog);
-	// English template labels are long; lay the cards out in a single column.
 	dialog.classList.toggle("nd-single-col", getLocale() === "en");
 	return dialog;
 }
@@ -87,8 +80,6 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 	let noteType = "porting";
 	let sectionRows = [];
 
-	// Re-apply on every open, not just first mount: locale may have changed
-	// while this dialog was closed (i18n:change is guarded by dialog.open).
 	root.classList.toggle("nd-single-col", getLocale() === "en");
 	applyStaticText(root);
 	if (onLocaleChange) document.removeEventListener("i18n:change", onLocaleChange);

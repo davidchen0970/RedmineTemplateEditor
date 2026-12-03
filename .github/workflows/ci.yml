@@ -16,8 +16,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only maintained LTS release lines. Node 18/20 are EOL / deprecated
-        # on GitHub runners; the test target needs at least Node 18 (node --test).
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
@@ -26,9 +24,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      # The zero-build browser code is tested with `node --test` (built-in runner).
-      # jsdom-driven DOM tests need the dev deps installed, which the repo now
-      # pins in package-lock.json, so install before running the suite.
       - name: Install dev dependencies
         run: npm ci
 
@@ -45,8 +40,6 @@ jobs:
         with:
           node-version: 24
 
-      # `node --test` only exercises src/core + src/textile. Parse every module
-      # (including the browser-only ui/app code) just to catch syntax errors.
       - name: Parse every source & test module
         run: |
           set -euo pipefail
@@ -94,10 +87,7 @@ jobs:
   pages:
     name: deploy to GitHub Pages
     runs-on: ubuntu-latest
-    # Only publish on push to main (i.e. after the PR is merged), never on a PR run.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # `needs: [test, e2e]` also blocks the deploy when the e2e suite is red,
-    # so a broken build can never get published.
     needs: [test, e2e]
     permissions:
       contents: read
@@ -111,7 +101,6 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      # index.html sits at the repo root, so the whole tree is the static site.
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:

@@ -1,14 +1,3 @@
-// 繁體中文：主體／語言下拉選單中各主體的說明，供「新增區塊」對話框與區塊卡片旁的 `?` 圖示使用。
-//
-// 結構：{ why, fields: [{ key, hint }], tips: [], sample: {} }
-// - why：此主體適合呈現的內容類型（一至兩句話）。
-// - fields：介面各欄位的填寫指引。key 對應 src/locales/zh.js 中的語系鍵值，
-//   介面標籤變更時說明能保持連動，避免因硬編碼按鈕名稱而過期。
-// - tips：實際使用技巧與注意事項，需符合系統當前行為。
-// - sample：範例預覽資料（其餘通用樣本定義於 block-samples.js）。
-//
-// 輸出成果不硬編碼於此：由輸出器即時動態計算（以 blocksTextile 執行樣本區塊），
-// 確保輸出規格調整時範例能自動同步更新。
 export const blockHelpZh = {
     none: {
         why:
@@ -104,7 +93,7 @@ export const blockHelpZh = {
             { key: "block.type", hint: "支援任意程式語言（如 c / cpp / python / dts / cfg 等），未在下拉清單中亦可直接輸入，該字串將作為語法高亮依據。" },
             { key: "block.title", hint: "填入檔案或單元名稱（例如 sol-main.cpp），將輸出為該區塊的首行標題；留白時會退回 api.c。" },
             { key: "block.content", hint: "填入程式碼本體；若需加入多段程式碼，可點擊「新增內容」，各段可分別指定所屬語言。" },
-            { key: "block.moreFields", hint: "附記標題與附記收納於此。附記留空就不會輸出任何东西；要改掉既有附記，直接編輯或清空文字即可。" },
+            { key: "block.moreFields", hint: "附記標題與附記收納於此。附記留空就不會輸出任何東西；要改掉既有附記，直接編輯或清空文字即可。" },
         ],
         tips: [
             "附記本身會以收合框輸出，而一個主體只能包一層框。",
