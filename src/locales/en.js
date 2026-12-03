@@ -161,7 +161,7 @@ export const en = {
 	"blockhelp.output": "What it outputs",
 	"blockhelp.tips": "Good to know",
 	"blockhelp.outputSource": "The Textile behind it",
-	"blockhelp.mermaidNote": "A diagram is drawn by the chart library, which help does not load: this is its source, and the document preview draws it.",
+	"blockhelp.mermaidNote": "The chart library draws the picture in the browser, and it comes from a CDN: until it has arrived, or when it cannot be reached, this box shows the diagram's own source.",
 	"blockhelp.copySample": "Copy example",
 	"blockhelp.copied": "Example Textile copied",
 	"blockhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",

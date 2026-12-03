@@ -33,8 +33,9 @@ const seedState = {
 	ui: { collapsed: { sections: {}, blocks: {} } },
 };
 
-async function seed(page) {
-	await page.goto("/");
+async function seed(page, gotoOptions = {}) {
+	await page.goto("/", gotoOptions);
+	await expect(page.locator("#out"), "the editor has booted and written its first Textile").not.toHaveValue("");
 	await page.setInputFiles("#file", {
 		name: "diagrams.json",
 		mimeType: "application/json",
@@ -78,5 +79,29 @@ test("both diagrams draw, at a height worth looking at, each with its own PNG bu
 	});
 	await test.step("one download button per diagram", async () => {
 		await expect(page.locator("#preview .mermaid-download")).toHaveCount(2);
+	});
+});
+
+test("a preview that came up before the chart library still gets its diagrams", async ({ page }) => {
+	test.setTimeout(60_000);
+	let release;
+	const held = new Promise((resolve) => {
+		release = resolve;
+	});
+
+	await test.step("hold the chart library back until the preview is already on screen", async () => {
+		await page.route("**/mermaid.esm.min.mjs", async (route) => {
+			await held;
+			await route.continue();
+		});
+		await seed(page, { waitUntil: "commit" });
+		await page.click("#previewbtn");
+		await expect(page.locator("#preview .mermaid")).toHaveCount(2);
+		await expect(page.locator("#preview .mermaid svg")).toHaveCount(0, "there is nothing to draw with yet");
+	});
+
+	await test.step("the library arriving late draws what is already up", async () => {
+		release();
+		await expect(page.locator("#preview .mermaid svg")).toHaveCount(2, { timeout: 30_000 });
 	});
 });

@@ -162,7 +162,7 @@ export const zh = {
 	"blockhelp.output": "會輸出成什麼",
 	"blockhelp.tips": "小提醒",
 	"blockhelp.outputSource": "它是這樣寫出來的",
-	"blockhelp.mermaidNote": "流程圖要載入圖表元件才會出圖，說明裡先顯示它的原始碼；文件右側的預覽會實際畫出來。",
+	"blockhelp.mermaidNote": "流程圖是由圖表元件在瀏覽器裡即時畫出來的，這個元件是從 CDN 載入；在它還沒載入、或無法連線時，這裡會先顯示流程圖自己的原始碼。",
 	"blockhelp.copySample": "複製範例",
 	"blockhelp.copied": "已複製範例 Textile",
 	"blockhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",

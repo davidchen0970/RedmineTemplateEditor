@@ -4,6 +4,7 @@ import { textileOptions } from "../../textile/output-options.js";
 import { sampleBlockFor, HELP_BODIES } from "../../content/block-samples.js";
 import { blockHelpZh } from "../../content/block-help-zh.js";
 import { blockHelpEn } from "../../content/block-help-en.js";
+import { createMermaidRenderer } from "../output/mermaid-render.js";
 import { bodyName, parseChoice } from "../editor/body-choice.js";
 import { defaultTitle } from "../editor/block-view.js";
 import { toast } from "../shell/notifications.js";
@@ -15,7 +16,9 @@ let pendingType = null;
 let pendingWord = null;
 let pendingLang = "";
 let pendingOutput = "";
+let pendingPaint = false;
 let sourceButton = null;
+const drawPreview = createMermaidRenderer();
 
 const helpFor = (type) => (getLocale() === "en" ? blockHelpEn : blockHelpZh)[type];
 
@@ -138,6 +141,21 @@ function render() {
 	const note = dialog.querySelector('[data-role="previewNote"]');
 	note.textContent = t("blockhelp.mermaidNote");
 	note.hidden = type !== "mermaid";
+	paintDiagram(type);
+}
+
+function paintDiagram(type) {
+	if (!dialog || !dialog.open) {
+		pendingPaint = true;
+		return;
+	}
+	pendingPaint = false;
+	const preview = dialog.querySelector('[data-role="preview"]');
+	drawPreview(preview).then(() => {
+		if (pendingType !== type || !dialog || !dialog.open) return;
+		dialog.querySelector('[data-role="previewNote"]').hidden =
+			type !== "mermaid" || Boolean(preview.querySelector(".mermaid svg"));
+	});
 }
 
 export function refreshBlockHelp() {
@@ -194,4 +212,5 @@ export function openBlockHelp(type, { word = "", lang = "", trigger = null } = {
 	const root = ensureDialog();
 	render();
 	root.showModal();
+	if (pendingPaint) paintDiagram(pendingType);
 }

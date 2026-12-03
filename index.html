@@ -178,6 +178,7 @@
 				startOnLoad: false,
 			});
 			window.mermaid = mermaid;
+			window.dispatchEvent(new Event("mermaid:ready"));
 		</script>
 	</body>
 </html>

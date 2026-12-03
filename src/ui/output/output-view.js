@@ -2,6 +2,7 @@ import { textile } from "../../textile/generator.js";
 import { textileOptions } from "../../textile/output-options.js";
 import { textileToPreviewHtml } from "../../textile/preview.js";
 import { exportMermaidPng } from "./mermaid-export.js";
+import { createMermaidRenderer } from "./mermaid-render.js";
 import { onPreviewReRender } from "../editor/preview-scroll-burst.js";
 import { dismissOnBackdrop } from "../dialogs/dismiss-on-backdrop.js";
 import { t } from "../../i18n.js";
@@ -49,52 +50,7 @@ if (typeof window !== "undefined") {
 	window.addEventListener("resize", slideSegmentedIndicator);
 }
 
-const mermaidCache = new Map();
-let lastMermaidHeights = [];
-
-function renderMermaidDiagrams(preview) {
-	const hosts = [...preview.querySelectorAll(".mermaid")];
-	const toRender = [];
-	hosts.forEach((host, index) => {
-		const source = host.getAttribute("data-mermaid-source") ?? "";
-		const cached = mermaidCache.get(source);
-		if (cached) {
-			host.innerHTML = cached.html;
-			host.style.height = Math.round(cached.height) + "px";
-			host.classList.add("mermaid-with-toolbar");
-		} else {
-			const reserved = lastMermaidHeights[index];
-			if (reserved && reserved > 0) {
-				host.style.height = Math.round(reserved) + "px";
-			}
-			toRender.push({ host, index });
-		}
-	});
-
-	addMermaidDownloadButtons(preview);
-
-	if (toRender.length === 0 || !window.mermaid) return;
-	toRender.forEach(({ host }) => host.classList.add("mermaid-needs-render"));
-	window.mermaid
-		.run({ querySelector: ".mermaid-needs-render" })
-		.then(() => {
-			const nextHeights = hosts.map((host) => {
-				host.classList.remove("mermaid-needs-render");
-				const svg = host.querySelector("svg");
-				if (!svg) return 0;
-				const height = Math.round(svg.getBoundingClientRect().height) || 0;
-				if (height > 0) host.style.height = height + "px";
-				const source = host.getAttribute("data-mermaid-source");
-				if (source != null) {
-					mermaidCache.set(source, { html: svg.outerHTML, height });
-				}
-				return height;
-			});
-			lastMermaidHeights = nextHeights;
-			addMermaidDownloadButtons(preview);
-		})
-		.catch(() => {});
-}
+const renderMermaidDiagrams = createMermaidRenderer({ decorate: addMermaidDownloadButtons });
 
 function addMermaidDownloadButtons(preview) {
 	preview.querySelectorAll(".mermaid").forEach((host) => {
