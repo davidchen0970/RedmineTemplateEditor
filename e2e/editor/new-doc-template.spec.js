@@ -54,33 +54,55 @@ test("the template picked in the new-document dialog shapes the document that is
 	});
 });
 
-test("a new-document dialog opens on a template and cancelling leaves the open document alone", async ({ page }) => {
-	await test.step("open the editor and count what the current document has", async () => {
+const openNewDoc = async (page) => {
+	const newButton = page.locator("#storageNew");
+	if (!(await newButton.isVisible())) await page.locator(NOTES_TOGGLE).click();
+	await newButton.click();
+	const dialog = page.locator("dialog#ndDialog");
+	await expect(dialog).toBeVisible();
+	return dialog;
+};
+
+test("the new-document dialog opens on the template of the document you are in", async ({ page }) => {
+	await test.step("open the editor", async () => {
 		await page.goto("/");
 		await page.locator(NOTES_TOGGLE).click();
-		await page.fill("#title", "keep-me");
 	});
 
-	const openSections = async (page) => page.locator("#sections .section").count();
-
-	await test.step("expect the dialog to start from a template rather than the document on screen", async () => {
-		await page.click("#storageNew");
-		const dialog = page.locator("dialog#ndDialog");
-		await expect(dialog).toBeVisible();
+	await test.step("expect the document on screen to name the template offered", async () => {
+		const dialog = await openNewDoc(page);
 		await expect(dialog.locator("#ndTemplates .card.active")).toContainText("Porting");
 		await expect(dialog.locator("#ndName")).not.toHaveValue("");
+		await dialog.locator("#ndCancel").click();
+		await expect(dialog).toBeHidden();
 	});
 
-	await test.step("cancelling closes it and changes nothing", async () => {
-		const before = await openSections(page);
-		const dialog = page.locator("dialog#ndDialog");
+	await test.step("make a Debug document", async () => {
+		const dialog = await openNewDoc(page);
+		await dialog.locator("#ndTemplates .card", { hasText: "Debug" }).click();
+		await dialog.locator("#ndName").fill("debug doc");
+		await dialog.locator("#ndConfirm").click();
+		await expect(dialog).toBeHidden();
+		await expect(page.locator("#title")).toHaveValue("debug doc");
+	});
+
+	await test.step("expect the dialog to reopen on that template", async () => {
+		const dialog = await openNewDoc(page);
+		await expect(dialog.locator("#ndTemplates .card.active")).toContainText("Debug");
+		await expect(dialog.locator("#ndName")).toHaveValue("debug doc");
+		await dialog.locator("#ndCancel").click();
+		await expect(dialog).toBeHidden();
+	});
+
+	await test.step("expect cancelling to leave the open document alone", async () => {
+		const before = await page.locator("#sections .section").count();
+		const dialog = await openNewDoc(page);
 		await dialog.locator("#ndSections label").first().locator("button").click();
 		await dialog.locator("#ndName").fill("abandoned");
 		await dialog.locator("#ndCancel").click();
 		await expect(dialog).toBeHidden();
 
-		await expect(page.locator("#title")).toHaveValue("keep-me", "the document on screen was never touched");
-		expect(await openSections(page)).toBe(before, "nor were its sections");
-		await expect(page.locator("#out")).toHaveValue(/keep-me/);
+		expect(await page.locator("#sections .section").count(), "no section was added or removed").toBe(before);
+		await expect(page.locator("#title")).toHaveValue("debug doc", "the document was never touched");
 	});
 });

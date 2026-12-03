@@ -6,13 +6,18 @@ const EXTRA_SECTIONS = {
 	zh: ["測試環境", "參考資料", "附圖", "結論補充"],
 	en: ["Test environment", "Reference", "Screenshot", "Conclusion supplement"],
 };
-const extraSections = () => EXTRA_SECTIONS[getLocale() === "en" ? "en" : "zh"];
 const inEn = () => getLocale() === "en";
+const localeKey = () => (inEn() ? "en" : "zh");
 const presetEn = (preset, key) => (inEn() && presetsEn[key] ? presetsEn[key] : preset);
+const asTitle = (entry) => (typeof entry === "string" ? entry : entry.title);
+const paired = (zhList, enList) => zhList.map((zh, index) => ({ zh, en: enList[index] || zh }));
 const sectionsOf = (type) =>
-	(presetEn(presets[type], type).sections || []).map((entry) => ({
-		title: typeof entry === "string" ? entry : entry.title,
-	}));
+	paired(
+		(presets[type]?.sections || []).map(asTitle),
+		(presetsEn[type]?.sections || []).map(asTitle),
+	);
+const extrasOf = () => paired(EXTRA_SECTIONS.zh, EXTRA_SECTIONS.en);
+const rowTitle = (row) => (row.titles ? row.titles[localeKey()] : row.title);
 
 let dialog = null;
 let pendingResolve = null;
@@ -67,7 +72,7 @@ function closeAnimated() {
 	dialog.addEventListener("animationend", onEnd);
 }
 
-export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
+export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingType = "") {
 	const root = ensureDialog();
 	const nameInput = root.querySelector("#ndName");
 	const templatesRoot = root.querySelector("#ndTemplates");
@@ -77,7 +82,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 	const cancelBtn = root.querySelector("#ndCancel");
 	const confirmBtn = root.querySelector("#ndConfirm");
 
-	let noteType = "porting";
+	let noteType = Object.hasOwn(presets, startingType) ? startingType : "porting";
 	let sectionRows = [];
 
 	root.classList.toggle("nd-single-col", getLocale() === "en");
@@ -93,8 +98,8 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 	document.addEventListener("i18n:change", onLocaleChange);
 
 	const baseSections = () => [
-		...(sectionsOf(noteType) || []).map((section) => ({ title: section.title, enabled: true })),
-		...extraSections().map((title) => ({ title, enabled: false })),
+		...sectionsOf(noteType).map((titles) => ({ titles, enabled: true })),
+		...extrasOf().map((titles) => ({ titles, enabled: false })),
 	];
 
 	const renderTemplateCards = () => {
@@ -129,7 +134,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 				rowElement.classList.toggle("nd-unused", !box.checked);
 			};
 			const title = document.createElement("span");
-			title.textContent = row.title;
+			title.textContent = rowTitle(row);
 			const remove = document.createElement("button");
 			remove.type = "button";
 			remove.textContent = t("ndd.remove");
@@ -159,7 +164,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 
 	confirmBtn.onclick = () => {
 		const name = nameInput.value.trim() || defaultName;
-		const sections = sectionRows.filter((row) => row.enabled).map((row) => ({ title: row.title, enabled: true }));
+		const sections = sectionRows.filter((row) => row.enabled).map((row) => ({ title: rowTitle(row), enabled: true }));
 		finish({ name, noteType, sections });
 		closeAnimated();
 	};
@@ -173,10 +178,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 		if (event.key === "Enter") { event.preventDefault(); addSection(); }
 	};
 
-	sectionRows = (sectionsOf(noteType) || []).map((section) => ({
-		title: section.title,
-		enabled: true,
-	}));
+	sectionRows = baseSections();
 	renderTemplateCards();
 	renderSectionRows();
 

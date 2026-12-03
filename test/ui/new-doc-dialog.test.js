@@ -4,13 +4,13 @@ import { makeDom } from "../_dom.js";
 
 let fresh = 0;
 
-async function open({ locale = "zh", defaultName } = {}) {
+async function open({ locale = "zh", defaultName, startingType } = {}) {
 	const { w, counts } = makeDom("");
 	const i18n = await import("../../src/i18n.js");
 	i18n.setLocale(locale);
 	const { openNewDocDialog } = await import(`../../src/ui/dialogs/new-doc-dialog.js?case=${++fresh}`);
 	const state = await import("../../src/core/state.js");
-	const promise = openNewDocDialog(defaultName);
+	const promise = openNewDocDialog(defaultName, startingType);
 	const dialog = w.document.getElementById("ndDialog");
 	const Event = w.Event;
 	const KeyboardEvent = w.KeyboardEvent;
@@ -51,7 +51,22 @@ test("the new-document dialog opens as a modal on the porting template", async (
 	assert.equal(counts.showed, 1, "it opens as a modal, not inline");
 	assert.equal(dialog.querySelector("#ndName").value, i18n.t("ndd.defaultName"), "the name arrives ready to type over");
 	assert.equal(checked(), presets.porting.sections.length, "its sections come in ticked");
-	assert.equal(rows().length, presets.porting.sections.length, "and nothing else is on the list yet");
+	assert.equal(rows().length, presets.porting.sections.length + 4, "and the optional ones are offered from the start");
+});
+
+test("the dialog opens on the template of the document already in front of you", async () => {
+	const { dialog, presets, rows, checked } = await open({ startingType: "debug" });
+
+	assert.equal(dialog.querySelector(".card.active strong").textContent, presets.debug.label);
+	assert.equal(checked(), presets.debug.sections.length, "that template's sections come in ticked");
+	assert.equal(rows().length, presets.debug.sections.length + 4, "with the optional ones offered");
+});
+
+test("a template the app does not have falls back to the default one", async () => {
+	const { dialog, presets, rows } = await open({ startingType: "hardware-ish" });
+
+	assert.equal(dialog.querySelector(".card.active strong").textContent, presets.porting.label);
+	assert.equal(rows().length, presets.porting.sections.length + 4, "and the list is the default template's");
 });
 
 test("one card per template, exactly one of them active", async () => {
@@ -130,14 +145,17 @@ test("what the reader typed is on, what the template only offers is off", async 
 test("unticking a section leaves it on the list but out of the document", async () => {
 	const { dialog, rows, checked, tick } = await open();
 	const first = rows()[0];
+	const before = checked();
 
 	tick(0, false);
 
 	assert.ok(first.classList.contains("nd-unused"), "it goes grey so the list still shows the choice");
-	assert.equal(checked(), rows().length - 1);
+	assert.equal(checked(), before - 1, "one row off, the rest untouched");
+	assert.equal(rows().length, before + 4, "and the unticked row stays on the list");
 
 	tick(0, true);
 	assert.equal(first.classList.contains("nd-unused"), false, "and comes back when ticked again");
+	assert.equal(checked(), before);
 });
 
 test("removing a section takes it off the list entirely", async () => {
@@ -149,7 +167,7 @@ test("removing a section takes it off the list entirely", async () => {
 
 	assert.equal(rows().length, before - 1);
 	assert.ok(!titles().includes(removed), "and it is gone, not merely unticked");
-	assert.equal(rows().length, presets.porting.sections.length - 1);
+	assert.equal(rows().length, presets.porting.sections.length + 4 - 1);
 });
 
 test("confirming hands back the name, the template and only the ticked sections", async () => {
@@ -193,10 +211,12 @@ test("Enter in the name field is the same as pressing create", async () => {
 	assert.equal((await promise).name, "用按的");
 });
 
-test("switching language re-renders the templates and the chrome around them", async () => {
-	const { dialog, presets, presetsEn, pick, i18n } = await open({ locale: "zh" });
+test("switching language re-labels the templates, the chrome and the offered sections", async () => {
+	const { dialog, presets, presetsEn, pick, i18n, titles, checked } = await open({ locale: "zh" });
 	pick("porting");
 	const zhDescriptions = [...dialog.querySelectorAll("#ndTemplates .card span")].map((node) => node.textContent);
+	const zhTitles = titles();
+	const zhTicks = [...dialog.querySelectorAll("#ndSections input")].map((box) => box.checked);
 	const zhRemove = dialog.querySelector("#ndSections button").textContent;
 
 	try {
@@ -207,17 +227,35 @@ test("switching language re-renders the templates and the chrome around them", a
 		for (const key of ["hardware", "porting", "debug"]) {
 			assert.ok(enDescriptions.includes(presetsEn[key].desc), `${key} carries its english description`);
 		}
-
-		const enRemove = dialog.querySelector("#ndSections button").textContent;
-		assert.notEqual(enRemove, zhRemove, "the buttons are re-labelled too");
+		assert.notEqual(dialog.querySelector("#ndSections button").textContent, zhRemove, "the buttons follow too");
 		assert.ok(dialog.classList.contains("nd-single-col"), "the english layout gets its own column count");
 		assert.ok(dialog.querySelector(".dialog-head").textContent.trim(), "the heading is filled in, not left blank");
 
+		const enTitles = titles();
+		assert.deepEqual(enTitles.slice(0, presets.porting.sections.length), presetsEn.porting.sections, "the template's sections follow");
+		assert.equal(enTitles.length, zhTitles.length, "the same rows, in the other words");
+		assert.notDeepEqual(enTitles.slice(presets.porting.sections.length), zhTitles.slice(presets.porting.sections.length),
+			"and the offered extras are translated with them");
 		assert.deepEqual(
-			[...dialog.querySelectorAll("#ndSections label span")].map((node) => node.textContent).slice(0, presets.porting.sections.length),
-			presets.porting.sections.map((section) => section.title),
-			"sections already on the list keep the titles the reader is working on",
+			[...dialog.querySelectorAll("#ndSections input")].map((box) => box.checked),
+			zhTicks,
+			"while the ticks stay exactly where the reader left them",
 		);
+		assert.equal(checked(), presetsEn.porting.sections.length);
+	} finally {
+		i18n.setLocale("zh");
+	}
+});
+
+test("a section the reader typed keeps its words through a language switch", async () => {
+	const { i18n, titles, add } = await open({ locale: "zh" });
+	add("我自己加的段落");
+
+	try {
+		i18n.setLocale("en");
+
+		assert.ok(titles().includes("我自己加的段落"), "nothing rewrites what was typed in");
+		assert.equal(titles().at(-1), "我自己加的段落", "and it stays last, where it was added");
 	} finally {
 		i18n.setLocale("zh");
 	}

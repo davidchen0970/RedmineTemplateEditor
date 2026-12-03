@@ -209,6 +209,12 @@ dialog.closing::backdrop {
 		opacity var(--mo) var(--mo-easeio);
 }
 
+/* The lead-in and closing boxes are <details>; details-slide.js animates their height in JS,
+   and only while that runs may the box clip what no longer fits. */
+.block-part.is-sliding {
+	overflow: clip;
+}
+
 .output:not(.hidden),
 .redmine-preview:not(.hidden) {
 	animation: mo-fade var(--mo) var(--mo-ease) both;

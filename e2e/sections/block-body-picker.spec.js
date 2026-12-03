@@ -293,3 +293,114 @@ test("the parts reach the output around the body", async ({ page }) => {
 		);
 	});
 });
+
+// Clicks the summary and watches the box from inside the page, frame by frame. An animation
+// starts at its first keyframe, so a single frame after the click can still read the starting
+// height; what proves the slide is a height in between, somewhere in the run.
+const FRAMES = 6;
+
+const sampleSlide = (box) =>
+	box.evaluate(async (element, frames) => {
+		const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+		for (let idle = 0; idle < 120; idle += 1) {
+			if (!document.getAnimations().some((animation) => animation.playState !== "finished")) break;
+			await nextFrame();
+		}
+		const before = element.getBoundingClientRect().height;
+		element.querySelector("summary").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+		const series = [];
+		let animated = 0;
+		let sliding = false;
+		let openDuring = false;
+		for (let frame = 0; frame < frames; frame += 1) {
+			await nextFrame();
+			series.push(element.getBoundingClientRect().height);
+			animated = Math.max(animated, element.getAnimations().length);
+			sliding = sliding || element.classList.contains("is-sliding");
+			openDuring = openDuring || element.open;
+		}
+
+		element.getAnimations().forEach((animation) => animation.finish());
+		await nextFrame();
+		return {
+			before,
+			series,
+			animated,
+			sliding,
+			openDuring,
+			after: element.getBoundingClientRect().height,
+			open: element.open,
+			slidingLeft: element.classList.contains("is-sliding"),
+		};
+	}, FRAMES);
+
+const between = (series, low, high) => series.filter((height) => height > low && height < high);
+
+test("the lead-in and closing boxes slide instead of snapping open", async ({ page }) => {
+	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
+	const box = dialog.locator("#abIntroWrap");
+
+	const opened = await test.step("expect the box to pass through heights in between", () => sampleSlide(box));
+	const closedHeight = opened.before;
+	const openHeight = opened.after;
+
+	expect(closedHeight, "the closed box is the summary alone").toBeGreaterThan(0);
+	expect(openHeight, "the open box holds the textarea too").toBeGreaterThan(closedHeight);
+	expect(opened.animated, "the slide is one animation on the box itself").toBe(1);
+	expect(between(opened.series, closedHeight, openHeight).length, `heights between the two states: ${opened.series}`).toBeGreaterThan(0);
+	expect(opened.sliding, "the box clips only while the slide runs").toBe(true);
+	expect(opened.open, "the details is open once it lands").toBe(true);
+	expect(opened.slidingLeft, "and the clip goes when the animation does").toBe(false);
+
+	const closed = await test.step("expect the closing to keep the text on screen while it collapses", () => sampleSlide(box));
+
+	expect(closed.before, "it starts from the open height").toBeCloseTo(openHeight, 0);
+	expect(closed.openDuring, "open stays true until the collapse is over, or the text would vanish at once").toBe(true);
+	expect(between(closed.series, closed.after, closed.before).length, `heights between the two states: ${closed.series}`).toBeGreaterThan(0);
+	expect(closed.open, "and only then does it close").toBe(false);
+	expect(closed.after, "it lands back on the closed height").toBeCloseTo(closedHeight, 0);
+	expect(closed.slidingLeft).toBe(false);
+
+	await test.step("expect the text still to be editable afterwards", async () => {
+		await box.locator("summary").click();
+		await dialog.locator("#abIntro").fill("先確認服務在跑");
+		await expect(dialog.locator("#abIntro")).toHaveValue("先確認服務在跑");
+	});
+
+	const snapped = await test.step("expect a reader who asked for less motion to get no slide", async () => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		const sample = await sampleSlide(box);
+		await page.emulateMedia({ reducedMotion: null });
+		return sample;
+	});
+
+	expect(snapped.animated, "nothing is animated").toBe(0);
+	expect(snapped.series[0], "the box is simply already there").toBeCloseTo(snapped.after, 0);
+	expect(snapped.sliding, "and it never clips").toBe(false);
+});
+
+test("a part box on a block card slides the same way", async ({ page }) => {
+	await test.step("add a block so a card exists", async () => {
+		const dialog = await openAddBlock(page);
+		await typeBody(dialogBodyInput(dialog), "log");
+		await dialog.locator("#abTitle").fill("摺疊測試");
+		await dialog.locator("#abForm button[type=submit]").click();
+		await expect(dialog).toBeHidden();
+	});
+
+	await test.step("expect the card to be expanded", async () => {
+		const card = page.locator("#sections .block").first();
+		const toggle = card.locator("[data-block-toggle]");
+		if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+		await expect(card.locator(".block-collapsible")).toBeVisible();
+	});
+
+	const opened = await test.step("expect its lead-in box to grow over frames", () =>
+		sampleSlide(page.locator("#sections .block details.block-part").first()));
+
+	expect(opened.animated).toBe(1);
+	expect(between(opened.series, opened.before, opened.after).length, `heights between the two states: ${opened.series}`).toBeGreaterThan(0);
+	expect(opened.after, "the card's box ends open at its natural height").toBeGreaterThan(opened.before);
+	expect(opened.open).toBe(true);
+});

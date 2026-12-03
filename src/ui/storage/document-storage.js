@@ -86,7 +86,7 @@ export function setupDocumentStorage({
 	};
 	newBtn.onclick = async () => {
 		const current = getState();
-		const choice = await openNewDocDialog(current.title || t("ndd.defaultName"));
+		const choice = await openNewDocDialog(current.title || t("ndd.defaultName"), current.noteType);
 		if (!choice) return;
 		const nextState = makeState(choice.noteType);
 		nextState.title = choice.name;
