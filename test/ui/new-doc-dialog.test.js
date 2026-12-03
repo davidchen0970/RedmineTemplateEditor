@@ -4,13 +4,13 @@ import { makeDom } from "../_dom.js";
 
 let fresh = 0;
 
-async function open({ locale = "zh", defaultName } = {}) {
+async function open({ locale = "zh", defaultName, startingType } = {}) {
 	const { w, counts } = makeDom("");
 	const i18n = await import("../../src/i18n.js");
 	i18n.setLocale(locale);
 	const { openNewDocDialog } = await import(`../../src/ui/dialogs/new-doc-dialog.js?case=${++fresh}`);
 	const state = await import("../../src/core/state.js");
-	const promise = openNewDocDialog(defaultName);
+	const promise = openNewDocDialog(defaultName, startingType);
 	const dialog = w.document.getElementById("ndDialog");
 	const Event = w.Event;
 	const KeyboardEvent = w.KeyboardEvent;
@@ -52,6 +52,21 @@ test("the new-document dialog opens as a modal on the porting template", async (
 	assert.equal(dialog.querySelector("#ndName").value, i18n.t("ndd.defaultName"), "the name arrives ready to type over");
 	assert.equal(checked(), presets.porting.sections.length, "its sections come in ticked");
 	assert.equal(rows().length, presets.porting.sections.length + 4, "and the optional ones are offered from the start");
+});
+
+test("the dialog opens on the template of the document already in front of you", async () => {
+	const { dialog, presets, rows, checked } = await open({ startingType: "debug" });
+
+	assert.equal(dialog.querySelector(".card.active strong").textContent, presets.debug.label);
+	assert.equal(checked(), presets.debug.sections.length, "that template's sections come in ticked");
+	assert.equal(rows().length, presets.debug.sections.length + 4, "with the optional ones offered");
+});
+
+test("a template the app does not have falls back to the default one", async () => {
+	const { dialog, presets, rows } = await open({ startingType: "hardware-ish" });
+
+	assert.equal(dialog.querySelector(".card.active strong").textContent, presets.porting.label);
+	assert.equal(rows().length, presets.porting.sections.length + 4, "and the list is the default template's");
 });
 
 test("one card per template, exactly one of them active", async () => {

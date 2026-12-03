@@ -67,7 +67,7 @@ function closeAnimated() {
 	dialog.addEventListener("animationend", onEnd);
 }
 
-export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
+export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingType = "") {
 	const root = ensureDialog();
 	const nameInput = root.querySelector("#ndName");
 	const templatesRoot = root.querySelector("#ndTemplates");
@@ -77,7 +77,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 	const cancelBtn = root.querySelector("#ndCancel");
 	const confirmBtn = root.querySelector("#ndConfirm");
 
-	let noteType = "porting";
+	let noteType = Object.hasOwn(presets, startingType) ? startingType : "porting";
 	let sectionRows = [];
 
 	root.classList.toggle("nd-single-col", getLocale() === "en");
