@@ -12,11 +12,6 @@
 import { JSDOM, VirtualConsole } from "jsdom";
 
 export function makeDom(bodyHtml = "") {
-	// A listener that throws inside dispatchEvent does not fail a test: jsdom swallows it and
-	// prints on its virtual console, so the DOM just looks stale and the assertion reads as if the
-	// feature were half-built. Collect them so a test file can assert that nothing threw (see
-	// test/ui/combo-picker.test.js), which is how a bad line in an event handler becomes a failure
-	// at the line that caused it instead of a mystery three assertions later.
 	const errors = [];
 	const virtualConsole = new VirtualConsole();
 	virtualConsole.on("jsdomError", (error) => {

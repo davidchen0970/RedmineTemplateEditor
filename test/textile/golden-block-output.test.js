@@ -1,7 +1,3 @@
-// Golden output pin: every block type, across the shapes the editor can actually produce,
-// must keep turning into exactly these bytes. A note pasted into Redmine last week has to
-// come out the same this week. The case data lives in ../_golden_blocks.js and is shared
-// with the migration test, which compares stored-type against migrated-type.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sectionsTextile, textile } from "../../src/textile/generator.js";
@@ -15,7 +11,6 @@ test("golden: a stored section renders exactly the pinned Textile", () => {
 	}
 });
 
-// The document header around the blocks, too: a block-model change must not move it.
 test("golden: the document header stays put", () => {
 	const state = makeState();
 	state.title = "SOL porting";

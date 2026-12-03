@@ -1,5 +1,3 @@
-// The body/language picker as it appears on a block card: one free-text field with a ▾ that opens
-// the shared list, plus the part switches around it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canFold, createBlockElement, defaultTitle, renderContents } from "../../src/ui/editor/block-view.js";
@@ -22,9 +20,6 @@ test("the body field is one picker that also carries the language", () => {
 	assert.ok(element.querySelector(".combo-toggle"), "with a toggle beside it");
 });
 
-// <datalist> is what this was before: its popup is positioned by the browser (which put it in the
-// top-left corner of the viewport when the field was inside a modal dialog), and it filters by the
-// value already in the field. Nothing here should grow one back.
 test("no datalist is left behind", () => {
 	const element = card({ type: "implementation", contents: [{ content: "int x;", lang: "c" }] });
 	assert.equal(element.querySelector("[data-btype]").hasAttribute("list"), false, "the field points at nothing native");
@@ -33,8 +28,6 @@ test("no datalist is left behind", () => {
 
 test("only the second content segment onward carries its own language", () => {
 	const element = card({ type: "implementation" });
-	// The contents are a separate render step (block-renderer calls renderContents on the
-	// element createBlockElement built).
 	renderContents(element, {
 		type: "implementation",
 		contents: [{ content: "int x;", lang: "c" }, { content: "#include", lang: "cpp" }],
@@ -54,8 +47,6 @@ test("the summary names the body and marks a folded block", () => {
 	assert.ok(folded.querySelector(".block-fold-label"), "a folded block says so");
 });
 
-// The dialog's field is empty for a new block, so the card has to carry the hint: without it an
-// unnamed block is a blank input with nothing to say what belongs there.
 test("the title field hints at the body's usual name without storing it", () => {
 	const field = (block) => card(block).querySelector("[data-btitle]");
 	assert.equal(field({ type: "implementation", title: "", contents: ["x"] }).getAttribute("placeholder"), "api.c");
@@ -71,15 +62,12 @@ test("a body that already carries a box cannot be folded", () => {
 	assert.equal(canFold({ type: "none" }), true);
 	assert.equal(canFold({ type: "image" }), true);
 	assert.equal(canFold({ type: "mermaid" }), false);
-	// An implementation body carries a box only when its annotation has text to print.
 	assert.equal(canFold({ type: "implementation", workPath: "/app" }), false, "an annotation prints a box");
 	assert.equal(canFold({ type: "implementation", workPath: "" }), true, "no annotation, boxable body");
 	assert.equal(canFold({ type: "implementation", workPath: "   \n" }), true, "whitespace is not text");
 	assert.equal(canFold({ type: "implementation", workPath: "/app", showWorkPath: false }), true,
 		"a note saved with the annotation hidden prints no box");
 
-	// The switch is gone for everyone who has no fold stored — and a block that does have one is
-	// never shown a disabled switch, because then a stored collapse box could not be undone.
 	assert.equal(card({ type: "mermaid", contents: ["graph TD;"] }).querySelector("[data-b-fold]"), null,
 		"an unfolded block has no fold row at all");
 	const awkward = card({ type: "mermaid", contents: ["graph TD;"], fold: true });
@@ -89,8 +77,6 @@ test("a body that already carries a box cannot be folded", () => {
 	assert.ok(switchOn.title.length > 0, "with the reason why that is a good idea here");
 });
 
-// A comment typed inside the card's template literal is not a comment: it becomes a text node, and a
-// card that renders its own source is the kind of thing no selector-based test ever notices.
 test("the card body holds no stray text of its own", () => {
 	for (const type of ["implementation", "command", "none", "image"]) {
 		const collapsible = card({ type, title: "T", contents: ["x"] }).querySelector("[data-block-collapsible]");

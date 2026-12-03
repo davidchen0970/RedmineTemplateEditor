@@ -196,8 +196,6 @@ setupTextBackgroundContextMenu();
 setupTextCodeContextMenu();
 setupImageDrop();
 setupImageReplacePicker(() => {
-	// Both renderings of the same Textile refresh, so an image supplied from inside the help dialog
-	// shows up there as well as in the panel behind it.
 	renderer.renderOut();
 	refreshBlockHelp();
 });

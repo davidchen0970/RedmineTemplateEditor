@@ -11,10 +11,6 @@
 	font-size: 12px
 }
 
-/* A part's textarea (前面加一段說明, 後面加一段說明) sits directly under its <details> because the
-   summary is its caption — so it is outside .field and used to render as a bare browser box while
-   every other input on the same panel was bordered and rounded. Same box, by sharing the rule rather
-   than by copying it: the height caps for these stay in editor-blocks.css. */
 .field input,
 .field textarea,
 .field select,
@@ -34,9 +30,6 @@
 	min-height: 76px;
 	resize: vertical;
 	line-height: 1.45;
-	/* Controls inherit their font (foundation.css), so a textarea's size used to depend on whether it
-	   happened to sit inside a .field: the two narration paragraphs were the only 16px boxes in the
-	   editor while every other input the same panel shows is 12px. Said out loud here instead. */
 	font-size: 12px
 }
 
@@ -198,4 +191,3 @@
 	flex-wrap: wrap;
 	gap: 7px
 }
-

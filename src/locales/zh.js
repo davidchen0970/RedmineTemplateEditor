@@ -85,14 +85,11 @@ export const zh = {
 	"block.delete": "刪除區塊",
 	"block.delText": "確定要刪除區塊「{name}」嗎？",
 	"block.more": "更多",
-	// the add-block dialog's collapsible group; block.more is the card's menu button, and the
-	// two are different things that used to share one word
 	"block.moreFields": "可收合項目",
 	"block.untitled": "無標題",
 	"block.type": "主體／語言",
 	"block.level": "所在層級",
 	"block.title": "區塊標題",
-	// the parts that wrap any body
 	"block.showTitle": "顯示標題",
 	"block.intro": "前面加一段說明",
 	"block.outro": "後面加一段說明",
@@ -143,13 +140,9 @@ export const zh = {
 	"fmt.bgLightgreen": "背景淺綠",
 	"fmt.clearBg": "清除背景",
 
-	// the three bodies that are not a language; code bodies are named by their language,
-	// which the picker types directly, so they need no label here
 	"blocktype.mermaid": "流程圖",
 	"blocktype.image": "圖片",
 	"blocktype.none": "只有文字",
-	// names for the bodies the picker does NOT spell out (a code body is called by its language):
-	// the help dialog's heading and its body switcher use these
 	"blocktype.implementation": "程式碼",
 	"blocktype.command": "終端指令",
 	"blocktype.diff": "程式碼差異",
@@ -158,9 +151,6 @@ export const zh = {
 	"blocktitle.log": "執行日誌",
 	"blocktitle.mermaid": "流程圖",
 
-	// the body picker's list: group headings, and a one-line note on the entries whose
-	// wording does not already say what they output (a language needs no note — its code
-	// box is what it says on the tin)
 	"bodysuggest.groupBody": "主體",
 	"bodysuggest.groupLang": "語言",
 	"bodysuggest.none": "不包程式碼框的內文",
@@ -172,11 +162,8 @@ export const zh = {
 	"bodysuggest.useWord": "用「{word}」當語言",
 	"bodysuggest.openList": "列出主體與語言",
 
-	// the "?" beside the body/language field (the copy itself lives in src/content/block-help-*.js)
 	"blockhelp.open": "怎麼用「{type}」？",
 	"blockhelp.heading": "「{type}」怎麼用",
-	// used when the field holds a language rather than a body name, so the heading does not leave
-	// the reader wondering whether python is yet another body
 	"blockhelp.headingBody": "「{word}」怎麼用（{body}主體）",
 	"blockhelp.bodies": "改看別個主體",
 	"blockhelp.partsNote": "這三段每個主體都有：顯示標題、前面加一段說明、後面加一段說明。留空的部分不會在輸出裡留下任何一行；區塊本身不再提供收合。",

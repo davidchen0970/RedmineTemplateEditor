@@ -232,13 +232,9 @@
 	color: #dc2626;
 }
 
-/* The body/language picker: a free-text field plus a ▾ that opens the shared list
-   (src/ui/editor/body-combo.js). The row exists because .field gives every input
-   width:100%, which inside a flex row leaves nothing for the toggle beside it. */
 .combo {
 	display: flex;
 	gap: 4px;
-	/* .field puts this margin on the input; the row carries it now. */
 	margin-top: 5px
 }
 
@@ -252,7 +248,6 @@
 .combo-toggle {
 	flex: 0 0 auto;
 	width: auto;
-	/* same box as the field's input (forms-components.css:19) so the two line up */
 	padding: 9px 10px;
 	color: var(--muted)
 }
@@ -262,8 +257,6 @@
 	color: var(--primary)
 }
 
-/* The ? that explains the body in this field. Same box as the ▾ so the row reads as one control
-   group; quieter until hovered, because it is never the thing being filled in. */
 .body-help-btn {
 	flex: 0 0 auto;
 	width: auto;
@@ -279,9 +272,6 @@
 	color: var(--primary)
 }
 
-/* The list itself. It is mounted on document.body, or on the <dialog> it was opened from —
-   a modal dialog paints over anything outside it, whatever the z-index. --combo-host is the width
-   of the box it has to stay inside, set by anchored-popup.js when it opens. */
 .body-combo {
 	position: fixed;
 	z-index: 999;
@@ -329,7 +319,6 @@
 	flex: 0 1 auto;
 	min-width: 0;
 	font-weight: 600;
-	/* A typed word can be as long as the user likes; wrapping it beats a scrollbar in the list. */
 	overflow-wrap: anywhere
 }
 
@@ -341,7 +330,6 @@
 	text-align: right
 }
 
-/* The row that offers the word just typed, when the list has never heard of it. */
 .combo-custom {
 	margin-top: 4px;
 	border-top: 1px solid var(--line);
@@ -372,7 +360,6 @@
 	color: #dc2626;
 }
 
-/* --- the parts wrapped around a block's body: lead-in / fold / closing --- */
 .block-part {
 	margin: 8px 0;
 	padding: 0 10px;
@@ -397,8 +384,6 @@
 .block-part-switch input {
 	flex: 0 0 auto
 }
-/* .field gives every input width:100% (forms-components.css:14); inside a full-width flex
-   row that swallows the label next to it, which is why the fold switch showed a bare box. */
 .block-part-switch input,
 .inline-check input {
 	display: inline-block;
@@ -408,27 +393,20 @@
 .block-part-switch span {
 	flex: 1 1 auto
 }
-/* The box itself is shared with .field in forms-components.css; a disclosure only caps the height,
-   because three paragraphs in a 420px dialog otherwise push the actions row out of view. */
 .block-part textarea {
 	min-height: 58px;
 	max-height: 130px
 }
-/* display:flex above would otherwise win over the hidden attribute. */
 .block-part-switch[hidden] {
 	display: none
 }
 .block-part-switch input:disabled + span {
 	opacity: .55
 }
-/* 所在層級 goes at the right end of the title row, on the card and in the dialog alike: it decides
-   how deep the heading below it prints, so it belongs with the heading rather than in a row of its
-   own at the bottom. Outside .field, so it has to carry the input's box itself. */
 .block-level-field {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	/* the row's other items sit left; this one answers from the right edge */
 	margin-left: auto;
 	color: var(--muted);
 	font-size: 12px;

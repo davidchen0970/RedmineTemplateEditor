@@ -5,7 +5,6 @@
 //   setLocale() persists the choice so the chosen language survives a reload.
 // - t(key) reads the current locale's dictionary.
 // - applyStaticText(locale) pushes locale strings into [data-i18n] / [data-i18n-ph]
-//   / [data-i18n-title] / [data-i18n-aria] elements.
 // - setLocale(locale) swaps the current locale, re-applies static text, and
 //   broadcasts an "i18n:change" CustomEvent that dynamic renderers listen for so
 //   they re-emit their generated labels/buttons/toasts in the new language.
@@ -80,8 +79,6 @@ export function applyStaticText(root) {
 		const key = el.dataset.i18nTitle;
 		if (LOCALES[locale][key]) el.title = LOCALES[locale][key];
 	});
-	// Icon-only controls (the body picker's ▾, for one) have no text node to swap, so their
-	// accessible name needs its own attribute; title alone is not read out by every AT.
 	scope.querySelectorAll?.("[data-i18n-aria]").forEach((el) => {
 		const key = el.dataset.i18nAria;
 		if (LOCALES[locale][key]) el.setAttribute("aria-label", LOCALES[locale][key]);

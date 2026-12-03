@@ -1,12 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { bodyList, cardBodyInput, dialogBodyInput, openAddBlock, openBodyList, openSectionBody, pickBody, settle, typeBody } from "../body-picker.js";
 
-// The single body/language picker and the four parts around it. Conventions from
-// e2e/README.md: seed through [data-more] → [data-add] (shared as openAddBlock), and text-match
-// #out only with toHaveValue (it is a readonly textarea). The picker accepts the non-language
-// bodies' labels in any bundled locale, so 「只有文字」 works whichever language the app booted in.
-
-// The list opens with the app's pop-in animation, which scales it; measure it once settled.
 async function settled(page, selector) {
 	await page.waitForFunction((target) => {
 		const el = document.querySelector(target);
@@ -39,9 +33,6 @@ test("one field picks the body: a language the list has never heard of still wor
 	});
 });
 
-// The picker used to be a <datalist>, whose popup was drawn by the browser: in the dialog it landed
-// at the top-left corner of the viewport instead of under the field, and it filtered by the value
-// already in the field so a field holding "c" appeared to offer only c and cpp.
 test("the list belongs to its field: inside the dialog, under the field, showing everything", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 
@@ -53,9 +44,6 @@ test("the list belongs to its field: inside the dialog, under the field, showing
 	const list = bodyList(page);
 
 	await test.step("expect every choice, not the ones matching what is typed", async () => {
-		// The three bodies that are not languages are translated words, and which language the app
-		// boots in depends on the browser, so what is asserted here is the shape of the list; the
-		// wording of each row is checked in jsdom, where the dictionary is reachable.
 		const offered = await list.locator(".combo-value").allInnerTexts();
 		for (const language of ["c", "cpp", "python", "shell", "diff", "log", "json", "yaml"]) {
 			expect(offered).toContain(language);
@@ -109,9 +97,6 @@ test("the same field switches to a body of its own", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 
 	await test.step("pick shell", async () => {
-		// The title field stays whatever the user typed; only the hint follows the body. The hint's
-		// wording is locale-dependent, so it is asserted as "no longer the code body's", which is the
-		// thing that could actually regress (the value being refilled).
 		await dialog.locator("#abTitle").fill("開機流程");
 		await expect(dialog.locator("#abTitle")).toHaveAttribute("placeholder", "api.c");
 		await typeBody(dialogBodyInput(dialog), "shell");
@@ -124,7 +109,6 @@ test("the same field switches to a body of its own", async ({ page }) => {
 		await submit(dialog);
 		await enableFirstSection(page);
 		await expect(page.locator("#out")).toHaveValue(/<pre><code class="shell">\nsystemctl status/);
-		// structural: a command body has no annotation field, so no box whatever the labels say
 		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(/);
 	});
 });
@@ -144,7 +128,6 @@ test("changing the language on an existing block re-tags its code box", async ({
 		const block = page.locator("#sections [data-block]").first();
 		await expect(cardBodyInput(block)).toHaveValue("c");
 		await openBodyList(page, block);
-		// On a card there is no dialog to host it, so this is the same list hung off the page.
 		await expect(page.locator("body > .body-combo")).toBeVisible();
 		await bodyList(page).locator(".combo-option")
 			.filter({ has: page.locator('.combo-value:text-is("cpp")') })
@@ -159,11 +142,6 @@ test("changing the language on an existing block re-tags its code box", async ({
 	});
 });
 
-// The bug this pins, at the size it was reported: the dialog's entrance animation kept its
-// animation-fill transform, which makes an element the containing block for position:fixed
-// descendants — so the list, placed by viewport coordinates, was offset by the dialog's own origin,
-// hung out past its right edge, and the dialog grew a horizontal scrollbar that slid the fields
-// partly off screen.
 test("a narrow window holds the list inside the dialog instead of scrolling sideways", async ({ page }) => {
 	await page.setViewportSize({ width: 586, height: 900 });
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
@@ -187,10 +165,6 @@ test("a narrow window holds the list inside the dialog instead of scrolling side
 	});
 });
 
-// The bug this pins: the ▾ is a button, so pressing it moves focus, and losing focus is what
-// commits and closes the field's list. Closing happened first, the click handler then saw a closed
-// list and opened it again — the toggle could open the list but never shut it. jsdom cannot show
-// this at all (a dispatched click does not move focus), which is why it survived the unit tests.
 test("the toggle closes the list it just opened", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog", () => openAddBlock(page));
 	const list = bodyList(page);
@@ -212,17 +186,12 @@ test("the toggle closes the list it just opened", async ({ page }) => {
 	});
 
 	await test.step("clicking outside the list closes it", async () => {
-		// The dialog's title field is under the list — that is what a dropdown does — so click the
-		// head, which is outside it and above it.
 		await dialog.locator(".dialog-head").click();
 		await expect(list).toBeHidden();
 		await expect(dialog).toBeVisible();
 	});
 });
 
-// Folding whole blocks is gone from the UI: its box is the same {{collapse()}} as the annotation's,
-// and one body can carry one of the two. A note stored with a fold still gets exactly one control,
-// because a printed collapse box nobody can switch off is not something the reader chose.
 test("no folding for a new block, and a stored fold can still be undone", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog on a code body", () => openAddBlock(page));
 
@@ -260,30 +229,20 @@ test("no folding for a new block, and a stored fold can still be undone", async 
 		const section = page.locator("#sections .section").first();
 		await openSectionBody(page, section);
 		const block = section.locator("[data-block]").first();
-		// Whether the card comes back open is stored state, so open it only if it is closed — and
-		// wait for the card to stop moving before clicking anything inside it.
 		const toggle = block.locator("[data-block-toggle]");
 		if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 		await settle(page, "#sections [data-block]");
 		await expect(block.locator(".block-fold-label")).toBeVisible();
 		const foldSwitch = block.locator("[data-b-fold]");
 		await expect(foldSwitch).toBeChecked();
-		// click, not uncheck: switching the fold off removes this very row (it only exists while a
-		// block is folded), so uncheck would go looking for a node the repaint has just dropped.
 		await foldSwitch.click();
 		await expect(block.locator("[data-b-fold]")).toHaveCount(0);
 		await expect(block.locator(".block-fold-label")).toHaveCount(0);
-		// The block's own box (an unnamed fold falls back to "detail", which the outputer never
-		// translates) is gone; the annotation's box, which the user typed, stays.
 		await expect(page.locator("#out")).not.toHaveValue(/\{\{collapse\(detail\)/);
 		await expect(page.locator("#out")).toHaveValue(/\{\{collapse\([\s\S]*\/home\/work\/build/);
 	});
 });
 
-// The card's fields are one family and have to look like it. They are not styled by one rule: some
-// sit in a .field, some are direct children of a <details>, and because controls inherit their font,
-// that wrapper decided the text size — which is how the two narration paragraphs ended up 16px while
-// everything else on the same panel was 12px.
 test("every field a card shows is the same box", async ({ page }) => {
 	const dialog = await test.step("open the add-block dialog and add a code block", () => openAddBlock(page));
 	await dialog.locator("#abMain textarea").fill("int x;");
@@ -307,7 +266,6 @@ test("every field a card shows is the same box", async ({ page }) => {
 		};
 		return fields.map(read);
 	});
-	// The box is shared by every field; only multi-line controls carry the paragraph line-height.
 	const boxes = new Set(styles.map((style) => style.box));
 	expect(boxes.size, `每個欄位同一個框：\n${styles.map((s) => s.box).join("\n")}`).toBe(1);
 	const fonts = new Set(styles.filter((style) => style.multiline).map((style) => style.font));
@@ -330,8 +288,6 @@ test("the parts reach the output around the body", async ({ page }) => {
 
 	await test.step("expect the three parts in order", async () => {
 		await enableFirstSection(page);
-		// The outputer keeps the code box closed up against its content (generator.js's
-		// pre/code workaround), so the body's last line and </code></pre> share a line.
 		await expect(page.locator("#out")).toHaveValue(
 			/# 重試前\n先確認服務在跑\n <pre><code class="log">\nobmc-console\[412\]: client connected<\/code><\/pre>\n回程超過 3 秒就回頭看 UART/,
 		);

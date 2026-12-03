@@ -1,7 +1,3 @@
-// The body/language picker's vocabulary. One free-text word has to name both "which body"
-// and "which language" while the stored shape stays what it always was, so every stored block
-// must survive a round trip through the picker — and the two places where the word is
-// ambiguous (shell, diff, log on a code block) must resolve the way the user means it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyChoice, choiceOf, parseChoice, CODE_LANGUAGES } from "../../src/ui/editor/body-choice.js";
@@ -60,8 +56,6 @@ test("an unknown word is a language, not a mistake", () => {
 });
 
 test("a code block keeps being code when its language happens to name another body", () => {
-	// Patch imports produce exactly this: an Implementation Unit whose language is "diff".
-	// Re-picking the word must not drop the file name and the working path.
 	const unit = createImplementationBlock("sol.c", "src/sol", "diff", "+x");
 	applyChoice(unit, "diff");
 	assert.equal(unit.type, "implementation");
@@ -74,9 +68,6 @@ test("a code block keeps being code when its language happens to name another bo
 });
 
 test("a diagram is not a language, so its word is never sticky on a code card", () => {
-	// shell / diff / log legitimately appear as a code block's language (every patch import
-	// produces one), so re-typing them keeps the code body. "mermaid" never does — typing it on a
-	// code card means "turn this into a diagram", which is also what the list offers.
 	const unit = createImplementationBlock("flow.mmd", "/app", "mermaid", "graph TD;");
 	unit.fold = true;
 	applyChoice(unit, "mermaid");
@@ -112,8 +103,6 @@ test("folding is dropped when the body becomes a diagram", () => {
 });
 
 test("the non-language bodies are readable in every bundled locale", () => {
-	// A saved note is opened in whatever language the browser speaks; the picker must not
-	// read 「圖片」 as a programming language just because the UI is in English.
 	for (const dictionary of Object.values(LOCALES)) {
 		const code = createImplementationBlock("api.c", "/app", "c", "int x;");
 		applyChoice(code, dictionary["blocktype.image"]);

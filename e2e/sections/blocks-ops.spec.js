@@ -6,14 +6,6 @@ import { cardBodyInput, typeBody } from "../body-picker.js";
 //   [data-bup]/[data-bdown] -> move() (block-renderer.js:140-141), which does
 //        slideReorder() then renderAll(); the reorder lands in #out, so assert
 //        order via toHaveValue(RegExp) whose retries absorb the animation.
-//   [data-btype]             -> onchange (block-renderer.js): applyChoice(block, value) then
-//        changed(); the card is rebuilt only when the choice actually changed the block.
-//        applyDefaults() used to sit between those two and write the interface's label into the
-//        annotation's heading, which is why painting a card could change #out; it is gone, and
-//        block-parts-card.test.js pins that rendering writes nothing.
-//        Switching back to a language re-renders the card so the annotation group
-//        ([data-work-part]) appears again, empty.
-//   [data-work-part]         -> the annotation disclosure on the card, closed while it holds nothing
 //   [data-add-content]       -> onclick (block-renderer.js:142-146) pushes one
 //        more content slot; fill the new [data-cont-index=N] textarea
 //        (block-view.js:146) so generator.js:209-217 echoes a second <pre>.
@@ -58,9 +50,6 @@ test("block move up/down swaps block order in the section", async ({ page }) => 
 	});
 });
 
-// The code body owns the annotation, the prose body does not: switching away removes the group,
-// switching back brings it empty — an annotation nobody typed must not reach the output, which is
-// what the placeholder path used to do here.
 test("switching the body re-applies the code defaults and brings an empty annotation back", async ({ page }) => {
 	await test.step("open the editor and seed one block in an enabled section", async () => {
 		await page.goto("/");

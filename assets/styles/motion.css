@@ -152,9 +152,6 @@ button:not(:disabled):active,
 	animation: mo-pop var(--mo) var(--mo-ease) both;
 }
 
-/* backwards, not both: a finished animation that keeps filling its "to" transform leaves the
-   dialog as the containing block for position:fixed descendants — which is how a popup anchored to
-   a field inside it ended up offset by the dialog's own origin. The pop-in looks identical. */
 dialog[open] {
 	animation: mo-pop var(--mo-slow) var(--mo-ease) backwards;
 }

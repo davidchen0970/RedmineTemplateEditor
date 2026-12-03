@@ -22,9 +22,6 @@ export function block(type, title, content = "") {
 	};
 }
 
-// An empty workPath means the block has no annotation, so the defaults hold nothing: a block made
-// by a caller that passes no annotation prints no box. workPathTitle is likewise left to the
-// caller — the generator falls back to its own literal for notes saved before that was true.
 export function createImplementationBlock(
 	title = "api.c",
 	workPath = "",
@@ -44,8 +41,6 @@ export function createImplementationBlock(
 		contents: content ? [{ content, lang }] : [{ content: "", lang }],
 		level: 1,
 	};
-	// Only a hidden annotation needs recording: an annotation prints unless a saved note says it
-	// must not, so a block made from now on carries no field the editor has no control for.
 	if (showWorkPath === false) unit.showWorkPath = false;
 	return unit;
 }
@@ -190,10 +185,6 @@ function migrateImplementationBlock(block) {
 	delete block.codeLang;
 }
 
-// A block is four parts around a body: title line, lead-in (`intro`), body (`type`), closing
-// (`outro`), plus `fold` for a Redmine collapse box. Older documents stored two of those
-// parts as if they were bodies — text vs plainText only differed in "does the title line
-// show", and collapse was just a body in a box — so they are read back as parts.
 function migrateBlockParts(block) {
 	if (block.type === "text") block.type = "none";
 	else if (block.type === "plainText") {

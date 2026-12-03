@@ -5,10 +5,6 @@ import { dialogBodyInput, typeBody } from "../body-picker.js";
 // Lifecycle selectors (each grounded in src):
 //   #sections .section / [data-more-toggle] / [data-more] [data-add]
 //     -> opens the add-block dialog (same path as e2e/blocks.spec.js).
-//   dialog#abDialog, #abBody, #abMain textarea, #abForm button[type=submit]
-//     -> seed a block (add-block-dialog.js). This is intentionally a body with no
-//        code wrapper (只有文字 / Text only): a code body wraps its content in
-//        <pre><code>, while the prose body emits it on its own line, so a
 //        "!image.png!" marker becomes a real <img> in #preview.
 //   #sections [data-cont-index]
 //     -> the block content <textarea> image-drop writes into (block-view.js:146).
@@ -26,15 +22,10 @@ function seedImageBlock(page, section, marker) {
 		await section.locator("[data-more]").first().locator("[data-add]").click();
 		const dialog = page.locator("dialog#abDialog");
 		await expect(dialog).toBeVisible();
-		// A body without a code wrapper, so the image marker stays on its own
-		// top-level line and becomes an <img>.
-		// The picker accepts the labels of every bundled locale, so this works in
-		// whichever language the app booted in.
 		await typeBody(dialogBodyInput(dialog), "只有文字");
 		await dialog.locator("#abMain textarea").fill(marker);
 		await dialog.locator("#abForm button[type=submit]").click();
 		await expect(dialog).toBeHidden();
-		// Porting sections default disabled, so generator.js drops their blocks
 		// from #out and from the preview. Enable the seeded section first.
 		await page.locator("#sections .section").first().locator("[data-se]").first().check();
 	})();
@@ -50,8 +41,6 @@ test("image drop writes an image marker into the block content", async ({ page }
 		// The drop listener (app/image-drop.js) interprets any "drop" event with
 		// image/* files whose target is inside [data-cont-index]. We synthesize
 		// a real DataTransfer + File in page scope: supported by both Chromium
-		// and Firefox, and needs no navigator.clipboard. The bytes are a real PNG
-		// so the registered preview can actually be decoded and shown.
 		const target = page.locator("#sections [data-cont-index]").first();
 		await expect(target).toBeVisible();
 		const base64 = readFileSync("sol-uart-routing.png").toString("base64");
@@ -73,8 +62,6 @@ test("image drop writes an image marker into the block content", async ({ page }
 		await page.click("#previewbtn");
 		const image = page.locator("#preview img.preview-image");
 		await expect(image).toBeVisible();
-		// The dropped bytes were registered as a data URL, so this is the loaded case: no failure label
-		// belongs anywhere near it.
 		expect(await image.evaluate((el) => el.naturalWidth), "拖進去的是可解碼的圖").toBeGreaterThan(0);
 		await expect(page.locator("#preview .preview-image-pick-hint")).toHaveCount(0);
 	});
@@ -92,8 +79,6 @@ test("broken images open the image-replace picker", async ({ page }) => {
 		await page.click("#previewbtn");
 		const img = page.locator("#preview img.preview-image");
 		await expect(img).toBeVisible();
-		// image-replace-picker.js flags the failed image as clickable and words the box beside it, so
-		// the reader sees what to do without hunting for a broken icon.
 		await expect(img).toHaveClass(/preview-image-pick/);
 		const hint = page.locator("#preview .preview-image-pick-hint");
 		await expect(hint).toBeVisible();
@@ -101,9 +86,6 @@ test("broken images open the image-replace picker", async ({ page }) => {
 	});
 	await test.step("click the image, pick a replacement, and re-confirm", async () => {
 		// The click handler calls the hidden body>input[type=file].click()
-		// (image-replace-picker.js). Playwright maps that to a filechooser
-		// event that we fulfil with setFiles. A real PNG this browser can decode,
-		// so the replacement actually renders instead of failing again.
 		const img = page.locator("#preview img.preview-image");
 		const chooserPromise = page.waitForEvent("filechooser");
 		await img.click();

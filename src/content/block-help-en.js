@@ -1,15 +1,3 @@
-// English: what each body in the Body / language picker is for, behind the `?` next to that field.
-//
-// Shape: { why, fields: [{ key, hint }], tips: [], sample: {} }
-// - why: what belongs in this body (one or two sentences)
-// - fields: how to fill each field of the dialog / card. `key` is that field's key in
-//   src/locales/en.js, so the help shows whatever the interface shows today: copying the button's
-//   wording instead would leave the article stale the next time someone renames the button.
-// - tips: the traps and shortcuts, all of them what the code really does today
-// - sample: the lines fed to the example output (the rest of the sample lives in block-samples.js)
-//
-// "What it outputs" is deliberately not written here: that block is produced by running the
-// outputer on a sample block (blocksTextile), so changing the outputer cannot leave a stale example.
 export const blockHelpEn = {
 	none: {
 		why:

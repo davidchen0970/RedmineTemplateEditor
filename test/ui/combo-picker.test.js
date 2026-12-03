@@ -1,12 +1,7 @@
-// The body/language picker's list: what it offers, how a pick reaches the app, and where the
-// popup ends up. It replaces <datalist>, whose popup the browser positioned (wrongly, inside a
-// modal dialog), filtered by the field's own value, and painted in the browser's colours.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 
-// The two hosts are filled in below with the app's own markup builder, so these tests exercise
-// the attributes a real field carries rather than a hand-written approximation of them.
 const { w, errors } = makeDom(`
 	<div class="field" id="host1"></div>
 	<dialog id="other"><div id="host2"></div></dialog>
@@ -32,8 +27,6 @@ attachBodyCombo(field2, toggle2);
 
 const list = () => w.document.querySelector(".body-combo");
 const open = () => Boolean(list() && !list().hidden);
-// The rows the list already knew, and the row offering the word just typed, asserted apart: which
-// of the two a query produces is the behaviour under test.
 const offered = () => [...w.document.querySelectorAll(".combo-option:not(.combo-custom)")]
 	.map((el) => el.querySelector(".combo-value").textContent);
 const customRow = () => w.document.querySelector(".combo-custom .combo-value");
@@ -54,10 +47,6 @@ function reset() {
 	field2.value = "log";
 }
 
-// Emulate the browser's mouse behaviour, which jsdom does not have: pressing a button whose
-// mousedown is not prevented moves focus out of the field, and losing focus is what commits and
-// closes things. Without this rule applied by hand, the unit tests pass against code that is broken
-// the moment a real pointer touches the toggle.
 function mousePress(el, { from = null } = {}) {
 	const down = new w.MouseEvent("mousedown", { bubbles: true, cancelable: true });
 	el.dispatchEvent(down);
@@ -97,10 +86,6 @@ test("opening lists every choice, not the ones matching what is already typed", 
 	assert.ok(!open(), "the toggle closes it again");
 });
 
-// The reason this is a separate test rather than a second click(toggle) in the one above: a real
-// press moves focus, and the resulting blur closes the list before the click handler runs. If the
-// toggle's mousedown is not swallowed, the click then sees a closed list and opens it again — so
-// the button can open the list but never shut it.
 test("pressing ▾ again closes the list, in the browser's blur-then-click order", () => {
 	reset();
 	field.focus();
@@ -142,7 +127,6 @@ test("clicking a row commits it, closes the list and keeps the caret", () => {
 	type(field, "py");
 	const python = w.document.querySelector(".combo-option");
 	assert.ok(python.querySelector(".combo-value").textContent.includes("python"));
-	// Focus must not move to the list, or the blur handler would close it before the click lands.
 	const down = new w.MouseEvent("mousedown", { bubbles: true, cancelable: true });
 	list().dispatchEvent(down);
 	assert.ok(down.defaultPrevented, "the list never steals the caret");
@@ -158,8 +142,6 @@ test("picking the body that is already there announces it exactly once", () => {
 	const c = [...w.document.querySelectorAll(".combo-option")]
 		.find((el) => el.querySelector(".combo-value").textContent === "c");
 	click(c);
-	// One change event, no more: whether a body the block already has needs any rebuild at all is
-	// the handler's call, and both of them guard against it (block-renderer, add-block-dialog).
 	assert.deepEqual(commits, ["field:c"]);
 	assert.ok(!open());
 });
@@ -188,8 +170,6 @@ test("Enter with nothing highlighted accepts what was typed", () => {
 	reset();
 	click(toggle);
 	type(field, "dts");
-	// No arrowing: the word in the field is already the answer, and Enter should not make the
-	// user reach for the mouse to keep it.
 	key(field, "Enter");
 	assert.equal(field.value, "dts");
 	assert.deepEqual(commits, ["field:dts"]);
@@ -253,8 +233,6 @@ test("an icon-only toggle gets its accessible name from the dictionary", () => {
 	assert.equal(toggleNode.getAttribute("aria-label"), t("bodysuggest.openList"));
 });
 
-// Last on purpose: everything above drives the picker through its listeners, and a listener that
-// throws is something jsdom hides rather than something it fails the test on.
 test("driving the picker never threw inside a listener", () => {
 	assert.deepEqual(errors, []);
 });

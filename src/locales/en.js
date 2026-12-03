@@ -85,14 +85,11 @@ export const en = {
 	"block.delete": "Delete Block",
 	"block.delText": "Are you sure you want to delete block “{name}”?",
 	"block.more": "More",
-	// the add-block dialog's collapsible group; block.more is the card's menu button, and the
-	// two are different things that used to share one word
 	"block.moreFields": "Collapsible items",
 	"block.untitled": "Untitled",
 	"block.type": "Body / language",
 	"block.level": "Level",
 	"block.title": "Block title",
-	// the parts that wrap any body
 	"block.showTitle": "Show title",
 	"block.intro": "Add a lead-in paragraph",
 	"block.outro": "Add a closing paragraph",
@@ -143,13 +140,9 @@ export const en = {
 	"fmt.bgLightgreen": "Light-green background",
 	"fmt.clearBg": "Clear background",
 
-	// the three bodies that are not a language; code bodies are named by their language,
-	// which the picker types directly, so they need no label here
 	"blocktype.mermaid": "Flowchart",
 	"blocktype.image": "Image",
 	"blocktype.none": "Text only",
-	// names for the bodies the picker does NOT spell out (a code body is called by its language):
-	// the help dialog's heading and its body switcher use these
 	"blocktype.implementation": "Code",
 	"blocktype.command": "Terminal command",
 	"blocktype.diff": "Code diff",
@@ -158,9 +151,6 @@ export const en = {
 	"blocktitle.log": "Log",
 	"blocktitle.mermaid": "Flowchart",
 
-	// the body picker's list: group headings, and a one-line note on the entries whose
-	// wording does not already say what they output (a language needs no note — its code
-	// box is what it says on the tin)
 	"bodysuggest.groupBody": "Body",
 	"bodysuggest.groupLang": "Language",
 	"bodysuggest.none": "Prose, no code box",
@@ -172,11 +162,8 @@ export const en = {
 	"bodysuggest.useWord": "Use \"{word}\" as the language",
 	"bodysuggest.openList": "List bodies and languages",
 
-	// the "?" beside the body/language field (the copy itself lives in src/content/block-help-*.js)
 	"blockhelp.open": "How does “{type}” work?",
 	"blockhelp.heading": "Using “{type}”",
-	// used when the field holds a language rather than a body name, so the heading does not leave
-	// the reader wondering whether python is yet another body
 	"blockhelp.headingBody": "Using “{word}” (the {body} body)",
 	"blockhelp.bodies": "Read about another body",
 	"blockhelp.partsNote": "Every body has the same three parts: Show title, a lead-in paragraph and a closing paragraph. A part left empty adds no line to the output. Folding a whole block is no longer offered.",

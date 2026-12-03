@@ -2,10 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { textileToPreviewHtml } from "../../src/textile/preview.js";
 
-// A <code class="mermaid"> inside a <pre> matches the host query the diagram renderer uses, but it
-// carries no source attribute: the height cache, the download button and the sizing all read that
-// attribute, and the diagram came out 21px tall inside a code frame. So the preview turns the frame
-// into the same host the macro form always produced.
 test("a mermaid code frame becomes a diagram host, not a code frame", () => {
 	const html = textileToPreviewHtml(
 		' <pre><code class="mermaid">\n---\nconfig:\n  layout: dagre\n---\ngraph TD;\n  A-->B;\n</code></pre>',

@@ -81,7 +81,6 @@ body[data-theme="dark"] .top-actions.header-collapsible button {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
-	/* Not wrapped in .field, so it has to carry the field-label metrics itself. */
 	color: var(--muted);
 	font-size: 12px
 }

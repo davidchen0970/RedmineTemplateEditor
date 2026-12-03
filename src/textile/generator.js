@@ -93,12 +93,6 @@ function envTextileLines(label, value) {
 	return result;
 }
 
-/*
- * The one word the outputer may still invent, and it invents it in the note: the heading of the
- * collapsed annotation. `options.workPathLabel` / `workPathDiffLabel` let the caller say it in the
- * language the document is written in (see output-options.js); with no caller -- tests, a bare export
- * -- the neutral default below keeps the outputer usable on its own.
- */
 export const DEFAULT_WORK_PATH_LABEL = "file path";
 
 const labelWord = (value) => String(value ?? "").trim() || DEFAULT_WORK_PATH_LABEL;
@@ -106,14 +100,10 @@ const labelWord = (value) => String(value ?? "").trim() || DEFAULT_WORK_PATH_LAB
 function resolveLabels(options) {
 	return {
 		workPathLabel: labelWord(options?.workPathLabel),
-		// Two words, not one, because the box holds two different things: a patch import files its
-		// units under the directory the diff came from, which is a path; a code block's is a remark.
 		workPathDiffLabel: labelWord(options?.workPathDiffLabel),
 	};
 }
 
-// The rule that tells those two apart, written down once: the editor's field captions and this
-// heading both read it, so they cannot disagree about which block gets which word.
 export function isDiffUnit(blockData) {
 	return String(itemLang(blockData?.contents?.[0], "")).trim().toLowerCase() === "diff";
 }
@@ -193,9 +183,6 @@ export function sectionsTextile(sections = [], options) {
 	return joinTextile(outputLines);
 }
 
-// Render blocks only — no `h3.` heading, no document header. The add-block help dialog feeds one
-// sample block through this so the example it shows is the outputer's real answer for that body,
-// not a hand-written snippet that goes stale the next time the outputer changes.
 export function blocksTextile(blocks = [], unordered, options) {
 	return joinTextile(pushBlocks([], blocks, unordered, resolveLabels(options)));
 }
@@ -251,12 +238,6 @@ function codeContentForTextile(content, codeLang) {
 	);
 }
 
-// A block is up to four parts around one body: a title line, a lead-in paragraph (`intro`),
-// the body itself, and a closing paragraph (`outro`). `fold` puts the body inside a Redmine
-// collapse box so the reader opens it; `showTitle` is what used to be the plainText type.
-//
-// Each part is built into its own array before it is joined, because folding has to wrap
-// the whole body and a body builder should not have to know whether it ends up in a box.
 function push(outputLines, blockData, unordered, labels) {
 	ensureBlockContents(blockData);
 	pushTitleLine(outputLines, blockData, unordered);
@@ -265,8 +246,6 @@ function push(outputLines, blockData, unordered, labels) {
 	pushNarration(outputLines, blockData.outro);
 }
 
-// The block's body, wrapped in a collapse box when it asks for one. An empty body stays
-// empty — a box with nothing in it is only noise in the note.
 function buildBody(blockData, unordered, labels) {
 	const body = [];
 	pushBody(body, blockData, unordered, labels);
@@ -281,7 +260,6 @@ function pushNarration(outputLines, text) {
 
 function showsTitleLine(blockData) {
 	if (blockData.showTitle === false) return false;
-	// Image blocks never headed their body, so they never take the switch.
 	return blockData.type !== "image";
 }
 
@@ -289,7 +267,6 @@ function pushTitleLine(outputLines, blockData, unordered) {
 	if (!showsTitleLine(blockData)) return;
 	const title = (blockData.title || "").trim();
 	if (blockData.type === "implementation") {
-		// A code block is its file name: an unnamed unit still needs a list item.
 		outputLines.push(blockMarker(blockData, unordered) + (title || "api.c"));
 		return;
 	}
@@ -297,10 +274,6 @@ function pushTitleLine(outputLines, blockData, unordered) {
 }
 
 function pushImplementationBody(outputLines, blockData, contents, labels) {
-	// The annotation box exists when it has something to say: an empty annotation emits nothing,
-	// where it used to print a box around a placeholder path nobody typed. showWorkPath === false is
-	// still honoured so notes saved under the old switch come out unchanged; the editor no longer
-	// offers that switch to anyone who has not used it.
 	const annotation = String(blockData.workPath || "").trim();
 	if (annotation && blockData.showWorkPath !== false) {
 		outputLines.push(
@@ -312,9 +285,6 @@ function pushImplementationBody(outputLines, blockData, contents, labels) {
 		);
 	}
 	if ((blockData.description || "").trim()) outputLines.push(blockData.description);
-	// Same rule as every other body, applied one level down: pushBody already dropped segments with
-	// no text, so a code block whose content was never typed prints no frame. The old fallback here
-	// invented an empty <pre> the way it used to invent a placeholder path.
 	contents.forEach((contentItem) => {
 		const codeLang = itemLang(contentItem, DEFAULT_CODE_LANG);
 		outputLines.push(
@@ -326,9 +296,6 @@ function pushImplementationBody(outputLines, blockData, contents, labels) {
 	});
 }
 
-// "none" is the old text / plainText pair: whether the title line shows decides how the
-// content is indented. A folded body stays verbatim — a list marker inside a collapse box
-// would only be noise.
 function pushTextBody(outputLines, blockData, contents, unordered) {
 	const title = (blockData.title || "").trim();
 	if (blockData.fold) {
@@ -365,11 +332,6 @@ function pushBody(outputLines, blockData, unordered, labels) {
 		});
 	else if (blockData.type === "mermaid")
 		contents.forEach((contentItem) => {
-			// The same frame a content segment written in mermaid produces -- one output form for a
-			// diagram. Deliberately not the "{{mermaid … }}" macro: that needs a Redmine plugin which the
-			// sites these notes go to do not have, so every flowchart arrived as literal text. The form
-			// that does render is the one client-side mermaid.js picks up, and the one this app's own
-			// preview has always drawn.
 			outputLines.push(' <pre><code class="mermaid">');
 			outputLines.push(MERMAID_CLASSIC_FRONTMATTER);
 			itemContent(contentItem)

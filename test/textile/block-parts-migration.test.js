@@ -1,8 +1,3 @@
-// What the composite block model promises: the three old "types" that were really parts come
-// back as parts, every other block keeps today's defaults, and the four parts render where
-// the user expects them. Byte-for-byte compatibility with the old output is the golden pin's
-// job (golden-block-output.test.js, which renders these same stored shapes after
-// migration); this file checks the model and the two places the output changed on purpose.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSection, makeState, normalizeState } from "../../src/core/state.js";
@@ -56,17 +51,12 @@ test("migration: every block gains the four parts with today's defaults", () => 
 	}
 });
 
-// Deliberate change 1: a titled collapse box used to print its heading twice, as a "# detail"
-// list item above the box and again as the box's own title. If this fails because the line is
-// back, the duplicate heading has returned.
 test("collapse: the heading appears once", () => {
 	const out = textile(stateWith(migrate(storedBlocks("collapse / titled"))));
 	assert.ok(out.includes(" {{collapse(detail)"), "the box is still there");
 	assert.ok(!/^# detail$/m.test(out), "and no stray list item above it");
 });
 
-// Deliberate change 2: several contents used to become one numbered box each. They now share
-// a single box, which is what "fold this block" means; the #n titles are gone.
 test("collapse: several contents share one box", () => {
 	const block = { id: "b", type: "none", title: "附錄", contents: ["A", "B"], level: 1, showTitle: false, fold: true, intro: "", outro: "" };
 	const out = textile(stateWith([block]));
@@ -90,8 +80,6 @@ test("parts: intro and outro wrap the body, fold wraps only the body", () => {
 		},
 	]);
 	const out = textile(state);
-	// Parts sit on adjacent lines with no blank between them, the way a block's own lines
-	// already pack together — a blank line would break out of the list item in Textile.
 	assert.match(out, /# run\n先確認服務在跑\n \{\{collapse\(run\)/, "lead-in, then the box, title outside it");
 	assert.match(out, /ls<\/code><\/pre>\n\}\}\n回程超過 3 秒就要回頭看 UART\n$/, "body inside, closing paragraph after the box");
 });
@@ -110,10 +98,6 @@ test("parts: an empty lead-in or closing paragraph adds no line", () => {
 	assert.doesNotMatch(out, /\n[ \t]+\n/, "no whitespace-only line from the blank parts");
 });
 
-// Snapshot of a parser limitation, on purpose. preview.js closes a collapse box at the first
-// bare "}}" it meets, so a mermaid box nested inside one ends early and leaks a "}}"
-// paragraph. That is why the UI hides the fold switch for a mermaid body; if the parser is
-// ever taught to nest, this test failing is the cue to offer it again.
 test("parts: a mermaid box cannot live inside a collapse box", () => {
 	const html = textileToPreviewHtml(" {{collapse(flow)\n {{mermaid\ngraph TD;\n  A-->B;\n}}\n}}");
 	assert.match(html, /<details><summary>flow<\/summary>/, "the collapse box opens");

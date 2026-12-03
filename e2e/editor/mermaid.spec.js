@@ -4,13 +4,6 @@ test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem("redmine.locale", "zh"));
 });
 
-// One output form for a diagram, so one rendering path -- and both are pinned here because the bug this
-// guards was invisible in markup: a <pre><code class="mermaid"> frame satisfies the preview's host
-// query, so the SVG appeared, but with no data-mermaid-source the height cache and the download button
-// fell over and the diagram came out 21px tall inside a code frame. Ctrl+Shift+S exports the same hosts,
-// so a diagram that small is a broken screenshot as well.
-//
-// Mermaid itself comes from a CDN; like every other preview assertion, this test needs the network.
 const seedState = {
 	title: "兩種流程圖",
 	status: "PASS",
@@ -61,13 +54,9 @@ test("a flowchart outputs a code frame, never a macro", async ({ page }) => {
 });
 
 test("both diagrams draw, at a height worth looking at, each with its own PNG button", async ({ page }) => {
-	// Loading mermaid from the CDN and drawing two diagrams does not fit the suite's 10s default.
 	test.setTimeout(45_000);
 	await test.step("seed one document holding both diagrams", () => seed(page));
 	await test.step("open the preview and wait for mermaid", async () => {
-		// mermaid.js draws the hosts one after another, and it comes from a CDN: waiting for the first
-		// SVG and then measuring every host is a race, which is how this test first failed (the second
-		// diagram reported no SVG at all).
 		await page.click("#previewbtn");
 		await expect(page.locator("#preview .mermaid svg")).toHaveCount(2, { timeout: 20_000 });
 	});
