@@ -2,9 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolveLabelColor, wrapLabelRuns } from "../../src/ui/output/mermaid-label.js";
 
-/* The wrap budget is measured with fallback 0.58 * fontSize per char under node
-   (no canvas), so we can assert line structure deterministically. */
-
 test("resolveLabelColor: keeps 6-digit hex, expands 3-digit hex", () => {
 	assert.equal(resolveLabelColor("#aabbcc"), "#aabbcc");
 	assert.equal(resolveLabelColor("#abc"), "#aabbcc");
@@ -56,7 +53,6 @@ test("wrapLabelRuns: preserves per-run colour and bold across wrapping", () => {
 	];
 	const out = wrapLabelRuns(runs, 90, 16, "sans-serif");
 	const linesText = out.map((line) => line.map((run) => run.text).join(" "));
-	// Every word must survive and the two bold red ones must keep their styling.
 	const redBold = out.flat().filter((run) => run.text === "alpha" || run.text === "beta");
 	for (const run of redBold) {
 		assert.equal(run.color, "#dc2626");

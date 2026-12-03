@@ -1,8 +1,3 @@
-# Editor style guide. The repo-wide established style is:
-#   - LF line endings, UTF-8, final newline at EOF, no trailing whitespace (tabs).
-#   - Source (JS/PY) indented with TABs — this matches src/*.js.
-#   - Data files (JSON/MD/etc.) stay as-authored.
-
 root = true
 
 [*]

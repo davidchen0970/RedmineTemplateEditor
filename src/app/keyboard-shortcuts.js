@@ -3,17 +3,12 @@ import { textileOptions } from "../textile/output-options.js";
 import { exportMermaidPng } from "../ui/output/mermaid-export.js";
 import { t } from "../i18n.js";
 
-// Single source of truth for every shortcut the app registers. The keydown handler
-// and the shortcut-help dialog both read from this list so they can never drift.
 export const SHORTCUTS = [
 	{ code: "KeyC", keys: "Ctrl/⌘ + Shift + C", actionKey: "shortcut.copy" },
 	{ code: "KeyJ", keys: "Ctrl/⌘ + Shift + J", actionKey: "shortcut.json" },
 	{ code: "KeyS", keys: "Ctrl/⌘ + Shift + S", actionKey: "shortcut.mermaid" },
 ];
 
-// Screenshot_YYYYMMDD_HHMMSS.png (local time); disambiguate repeats.
-// `now` is injectable so the timestamp logic is unit-testable without a clock.
-// The app never passes it; the default is the real local clock.
 export function screenshotPngName(index, names, now = () => new Date()) {
 	const d = now();
 	const pad = (n) => String(n).padStart(2, "0");

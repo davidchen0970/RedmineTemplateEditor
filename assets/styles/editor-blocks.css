@@ -26,8 +26,6 @@
 	font-weight: 700
 }
 
-/* The custom test-environment item is an <input> (only that one is type="text"):
-   cap its width so it does not flex across the whole .section-head. */
 .section-title-btn[type="text"] {
 	flex: 0 1 220px;
 	max-width: 220px;
@@ -175,10 +173,6 @@
 	display: none
 }
 
-/* When the menu would spill past the bottom viewport edge, main.js flips it above its
-   toggle by adding .up. It then rises into view (mo-float-up) instead of using
-   mo-pop's drop-down translate, keeping the direction natural, just like the block
-   more-popup flip. */
 .more-items.up {
 	top: auto;
 	bottom: calc(100% + 4px);

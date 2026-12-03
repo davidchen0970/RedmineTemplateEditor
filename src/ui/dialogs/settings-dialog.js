@@ -1,10 +1,6 @@
 import { t } from "../../i18n.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 
-// Settings dialog: hosts the three true-settings controls (language, dark mode,
-// keyboard shortcuts). Each control sits in its own labeled row so the dialog reads
-// like a real settings sheet. It reuses the shared .add-block-dialog chrome
-// (head / body / actions / backdrop) for consistent look with the other dialogs.
 const ROWS = [
 	{ id: "langToggle", key: "settings.lang" },
 	{ id: "themeToggle", key: "settings.theme" },
@@ -62,10 +58,8 @@ export function setupSettingsDialog(rows = ROWS) {
 	dialog.appendChild(form);
 	document.body.appendChild(dialog);
 
-	// Clicking the backdrop closes the settings dialog.
 	dismissOnBackdrop(dialog);
 
-	// Open when the (lazily created) #settingsOpen button is clicked.
 	document.addEventListener("click", (event) => {
 		if (event.target.closest("#settingsOpen")) dialog.showModal();
 	});

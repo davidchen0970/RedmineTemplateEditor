@@ -8,14 +8,11 @@ test("model: makeState assembles a porting document with an environment grid", a
 	assert.equal(state.title, "Porting SOL function");
 	assert.equal(state.status, "PASS");
 	assert.equal(state.environmentEnabled, true);
-	// Every standard field becomes a custom:false env item.
 	assert.equal(state.environment.length, environmentFields.length);
 	assert.ok(state.environment.every((item) => item.custom === false));
 	assert.equal(state.environment[0].label, "System Model");
 	assert.equal(state.environment[0].enabled, false);
-	// Sections come from the presets.
 	assert.ok(Array.isArray(state.sections));
-	// updatedAt is a valid ISO timestamp.
 	assert.equal(Number.isNaN(new Date(state.updatedAt).getTime()), false);
 });
 
@@ -34,7 +31,7 @@ test("model: normalizeEnvironment maps an object bundle or passes through an arr
 	const fromObject = normalizeEnvironment({ systemModel: "DVT2" });
 	const systemModel = fromObject.find((item) => item.label === "System Model");
 	assert.equal(systemModel.value, "DVT2");
-	assert.equal(systemModel.custom, false); // flags are normalized to primitives
+	assert.equal(systemModel.custom, false);
 	const fromArray = normalizeEnvironment([{ label: "自訂", value: "7", enabled: true, custom: true }]);
 	assert.equal(fromArray[0].label, "自訂");
 	assert.equal(fromArray[0].enabled, true);
@@ -50,7 +47,7 @@ test("model: normalizeState clamps block level to the previous block + 1", async
 	state.sections = [section];
 	state.sections[0].blocks.push({ id: "b", type: "implementation", title: "b.c", contents: [""], level: 99 });
 	normalizeState(state);
-	assert.equal(state.sections[0].blocks[1].level, 2); // clamped to previous.level + 1
+	assert.equal(state.sections[0].blocks[1].level, 2);
 });
 
 test("model: normalizeState migrates a legacy content/codeLang block into contents[]", async () => {

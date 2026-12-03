@@ -1,6 +1,3 @@
-// Zero-dependency static server used only to host the app for Playwright e2e.
-// The app uses <script type="module">, so it must be served over HTTP (a bare
-// file:// url is blocked by the browser's module CORS rules).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -28,7 +25,6 @@ const server = createServer(async (req, res) => {
 		try {
 			raw = await readFile(filePath);
 		} catch {
-			// The path points at a directory (e.g. "/") -> serve its index.html.
 			filePath = join(filePath, "index.html");
 			raw = await readFile(filePath);
 		}

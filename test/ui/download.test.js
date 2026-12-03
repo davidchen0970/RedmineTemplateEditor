@@ -2,8 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "../_dom.js";
 
-// download.js is browser-only (it clicks a real <a download>); stub the pieces
-// jsdom can't do (URL.createObjectURL / anchor navigation) and observe the anchor.
 test("download: triggerDownload wires a blob URL + filename and clicks once", async () => {
 	const { w } = makeDom();
 	const clicked = [];

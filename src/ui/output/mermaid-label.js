@@ -1,12 +1,3 @@
-// Pure SVG-label helpers lifted out of the Mermaid PNG exporter so the label
-// colour and wrapping logic can be unit-tested without a DOM or a canvas. The
-// browser path measures real glyph widths via an off-screen <canvas>; when no
-// canvas is available (e.g. under node), measurement falls back to a 0.58em-per
-// char estimate, which keeps wrapLabelRuns deterministic and testable.
-
-// Turn a normalized color ("red", "rgb(220,38,38)", "#abc", "#aabbcc", "rgba(…)")
-// into something a plain SVG renderer reliably paints (#rrggbb or a named keyword),
-// or null when there is no usable color.
 export function resolveLabelColor(value) {
 	const v = String(value ?? "").trim().toLowerCase();
 	if (!v || v === "transparent" || v === "currentcolor" || v === "none") return null;
@@ -40,8 +31,6 @@ function getLabelMeasureCtx(fontSize, fontFamily) {
 	return labelMeasureCtx;
 }
 
-// Measure a word/line width with the same (loaded) font the label uses. Falls back
-// to a rough 0.58em-per-char estimate if the browser has no canvas measureText.
 export function measureLabelText(text, fontSize, fontFamily) {
 	let width = 0;
 	let ctx = null;
@@ -55,10 +44,6 @@ export function measureLabelText(text, fontSize, fontFamily) {
 	return width;
 }
 
-// Wrap a label *line* (an array of styled runs) into as many sub-lines as fit the
-// given box width, measured in REAL pixels via canvas.measureText -- the same metric
-// the live preview wraps on -- so exported line breaks match the on-screen preview.
-// Words keep the colour/bold of the pop-run they came from.
 export function wrapLabelRuns(runs, maxWidth, fontSize, fontFamily) {
 	const words = [];
 	runs.forEach((run) => {
@@ -87,9 +72,6 @@ export function wrapLabelRuns(runs, maxWidth, fontSize, fontFamily) {
 		currentWords = [];
 	};
 
-	// Longest prefix of `text` whose real measured width still fits the budget,
-	// preferring to stop at a `.` / `_` break so dotted identifiers don't get
-	// chopped mid-token.
 	const fitBoundary = (text) => {
 		let best = 1;
 		let lo = 1;
@@ -119,10 +101,7 @@ export function wrapLabelRuns(runs, maxWidth, fontSize, fontFamily) {
 				flush();
 				continue;
 			}
-			// The word fits on the current line, or on its own line.
 			if (measureLabelText(piece, fontSize, fontFamily) <= budget) break;
-			// A lone word wider than the box: slice it at a measured fit boundary
-			// (preferring a dot / underscore) so the exported label never overflows.
 			const boundary = fitBoundary(piece);
 			if (boundary < 1) {
 				flush();

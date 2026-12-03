@@ -1,6 +1,3 @@
-// Pure helpers: filter any CSS string (`background:yellow; color:red`) down to a safe inline style,
-// turn a `%{style}body%` textile style span into a <span style=...>,
-// and when a background is high-brightness (so it would wash out in dark mode), force a dark text color.
 export function normalizePreviewCssColor(value) {
 	return String(value ?? "")
 		.trim()

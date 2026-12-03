@@ -10,7 +10,6 @@ import {
 	renderPreviewImage,
 } from "./preview-inline.js";
 
-// Re-exported for callers that historically imported from preview.js.
 export {
 	registerPreviewImage,
 	getPreviewImage,
@@ -81,9 +80,6 @@ export function textileToPreviewHtml(text) {
 		if (!inTable) return;
 		html.push("</table>");
 		inTable = false;
-		// If the table was nested inside a list (rendered indented under the
-		// surrounding #/## heading), close that list now so following blocks
-		// return to the top level.
 		if (tableListDepth > 0) {
 			closeList();
 			tableListDepth = 0;
@@ -297,8 +293,6 @@ export function textileToPreviewHtml(text) {
 			mermaidLines = [];
 			continue;
 		}
-		// table{...}. declares attributes for the immediately following table
-		// (Redmine): e.g. table{margin-left:2em}. / table{width:100%}.
 		const tableAttrMatch = trimmed.match(/^table\{([^{}\n]*)\}\.\s*$/);
 		if (tableAttrMatch) {
 			pendingTableStyle = tableAttrMatch[1];
@@ -311,8 +305,6 @@ export function textileToPreviewHtml(text) {
 				resetTableAttr();
 				html.push(`<table class="preview-table"${tableStyle ? ` style="${tableStyle}"` : ""}>`);
 				inTable = true;
-				// Nest the table inside the current list level (indents it
-				// under a preceding #/## heading) instead of closing the list.
 				tableListDepth = listStack.length;
 			}
 			html.push(parsePreviewTableRow(trimmed));

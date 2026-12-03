@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { dialogBodyInput, typeBody } from "../body-picker.js";
 
-// The porting preset starts with zero blocks, so the clone/delete flows seed one
-// through the proven add-block dialog path before they count.
 async function seedBlock(page, section) {
 	await section.locator("[data-more-toggle]").first().click();
 	await section.locator("[data-more]").first().locator("[data-add]").click();
@@ -37,8 +35,6 @@ test("add section button at the form bottom can add a section", async ({ page })
 	const before = await sections.count();
 	await test.step("use the bottom add-section button and confirm", async () => {
 		await page.locator("#formAddSection").click();
-		// Same prompt dialog as [data-add-section] (prompt-dialog.js): [data-value]
-		// names it, [data-confirm] confirms, and the dialog must then dismiss.
 		await expect(page.locator("[data-value]")).toBeVisible();
 		await page.locator("[data-value]").fill(`e2e-bottom-${Date.now()}`);
 		await page.locator("[data-confirm]").click();
@@ -77,8 +73,6 @@ test("delete button removes a block after confirming", async ({ page }) => {
 		await page.locator(".more-popup").getByRole("button", { name: /刪除|Delete/ }).click();
 	});
 	await test.step("confirm the delete dialog", async () => {
-		// The seed also creates #abDialog; "dialog.add-block-dialog" would match
-		// two nodes. [data-confirm] exists only on the confirm dialog.
 		await expect(page.locator("[data-confirm]")).toBeVisible();
 		await page.locator("[data-confirm]").click();
 	});
@@ -91,8 +85,6 @@ test("block more menu rides its block while the page scrolls", async ({ page }) 
 	await test.step("open the editor, seed a block, and make the page scrollable", async () => {
 		await page.goto("/");
 		await seedBlock(page, page.locator("#sections .section").first());
-		// A tall spacer guarantees a real document scroll so the re-anchor path
-		// (window scroll listener in block-renderer.js) is actually exercised.
 		await page.evaluate(() => {
 			const spacer = document.createElement("div");
 			spacer.style.height = "2400px";
@@ -110,9 +102,6 @@ test("block more menu rides its block while the page scrolls", async ({ page }) 
 			return el.getBoundingClientRect().top - t.bottom;
 		});
 		await page.mouse.wheel(0, 300);
-		// placeMore() re-anchors top = toggle.bottom + 4 on every scroll, so the
-		// gap stays between 0 and 20px. Without re-anchoring the position:fixed
-		// popup stays put and the gap grows by the scroll delta (~300px).
 		await expect.poll(async () => {
 			const g = await gap();
 			return g >= 0 && g <= 20;

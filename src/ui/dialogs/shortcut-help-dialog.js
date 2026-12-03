@@ -30,7 +30,6 @@ function ensureDialog() {
 		).join("");
 	};
 	dialog.querySelector("#shortcutClose").onclick = () => dialog.close();
-	// Clicking the backdrop closes the dialog too.
 	dismissOnBackdrop(dialog);
 	document.body.appendChild(dialog);
 	return dialog;

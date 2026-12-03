@@ -6,7 +6,6 @@ test("app shell loads the editor", async ({ page }) => {
 		await expect(page).toHaveTitle(/Redmine Textile/);
 	});
 	await test.step("expect section cards", async () => {
-		// The porting preset renders section cards in the side form.
 		await expect(page.locator("#sections .section").first()).toBeVisible();
 	});
 	await test.step("expect the title and Textile output", async () => {

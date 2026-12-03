@@ -1,14 +1,3 @@
-// Minimal zero-build i18n for the Redmine Textile outputer.
-//
-// - locale is chosen at startup from a saved preference (localStorage key
-//   "redmine.locale"), falling back to navigator.language ("zh*" -> zh, else en).
-//   setLocale() persists the choice so the chosen language survives a reload.
-// - t(key) reads the current locale's dictionary.
-// - applyStaticText(locale) pushes locale strings into [data-i18n] / [data-i18n-ph]
-// - setLocale(locale) swaps the current locale, re-applies static text, and
-//   broadcasts an "i18n:change" CustomEvent that dynamic renderers listen for so
-//   they re-emit their generated labels/buttons/toasts in the new language.
-
 import { zh } from "./locales/zh.js";
 import { en } from "./locales/en.js";
 
@@ -21,7 +10,6 @@ function readStoredLocale() {
 		const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
 		if (saved === "zh" || saved === "en") return saved;
 	} catch {
-		// localStorage unavailable — fall back to navigator detection.
 	}
 	return null;
 }
@@ -47,7 +35,6 @@ export function setLocale(next) {
 	try {
 		localStorage.setItem(LOCALE_STORAGE_KEY, next);
 	} catch {
-		// ignore persistence errors
 	}
 	if (typeof document !== "undefined") {
 		applyStaticText();
@@ -64,7 +51,6 @@ export function t(key, vars) {
 	);
 }
 
-// Push the active locale into elements annotated in the static HTML.
 export function applyStaticText(root) {
 	const scope = root || document;
 	scope.querySelectorAll?.("[data-i18n]").forEach((el) => {

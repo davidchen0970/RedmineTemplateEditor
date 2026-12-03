@@ -63,9 +63,6 @@ export function setupTextCodeContextMenu() {
 			return menu;
 		}
 
-		// Fallback: if this module is used without text-color-menu.js, create an
-		// independent menu. In this repo, prefer loading text-color-menu.js first so
-		// color, background, and code actions share the same right-click menu.
 		ownMenu = document.createElement("div");
 		ownMenu.id = "textCodeMenu";
 		ownMenu.className = "text-color-menu text-code-menu";
@@ -116,8 +113,6 @@ export function setupTextCodeContextMenu() {
 		targetInput = targetElement;
 		const activeMenu = renderCodeButtons();
 
-		// If text-color-menu.js exists, it owns preventDefault and positioning.
-		// If it does not exist, this module behaves independently.
 		if (activeMenu === ownMenu) {
 			event.preventDefault();
 			ownMenu.style.left = `${event.clientX}px`;

@@ -97,7 +97,7 @@ test("parsePreviewColorRgb understands css3 colours but not rgba hex or urls", (
 	assert.deepEqual(parsePreviewColorRgb("#ffffff"), [255, 255, 255]);
 	assert.deepEqual(parsePreviewColorRgb("rgb(10,20,30)"), [10, 20, 30]);
 	assert.equal(parsePreviewColorRgb("transparent"), null);
-	assert.equal(parsePreviewColorRgb("#fff0"), null); // 4-digit rgba hex is unsupported
+	assert.equal(parsePreviewColorRgb("#fff0"), null);
 	assert.equal(parsePreviewColorRgb(""), null);
 });
 

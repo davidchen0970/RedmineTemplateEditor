@@ -35,7 +35,6 @@ function ensure() {
 		event.preventDefault();
 		confirm();
 	};
-	// Clicking the backdrop dismisses like cancel (no confirm action runs).
 	dismissOnBackdrop(dialog, () => {
 		pending = null;
 	});

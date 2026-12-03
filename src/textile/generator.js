@@ -166,9 +166,6 @@ export function textile(state, options) {
 	return applyPreCodeWorkarounds(result);
 }
 
-// Render only the given sections as Textile, without the document header
-// (title / conclusion / environment). Used by the "copy specified sections" button; the caller
-// passes exactly the sections the user selected, so no `enabled` filter is applied.
 export function sectionsTextile(sections = [], options) {
 	const labels = resolveLabels(options);
 	const outputLines = [];

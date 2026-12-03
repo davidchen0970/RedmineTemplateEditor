@@ -1,9 +1,6 @@
 node_modules/
 
-# Playwright run artifacts
 test-results/
 playwright-report/
 
-# Windows writes this sidecar next to a file saved from a browser, so a fixture
-# downloaded that way arrives as a pair. Only the file itself belongs in the repo.
 *:Zone.Identifier

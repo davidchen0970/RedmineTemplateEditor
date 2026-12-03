@@ -10,7 +10,7 @@ test("text color menu: right-click on a selection wraps it in %{color:...}", asy
 
 	const ta = w.document.getElementById("ta");
 	ta.value = "hello world";
-	ta.setSelectionRange(0, 5); // select "hello"
+	ta.setSelectionRange(0, 5);
 
 	ta.dispatchEvent(new w.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
 
@@ -25,12 +25,11 @@ test("text color menu: a collapsed selection does not wrap text", async () => {
 	const { w } = makeDom('<textarea id="ta"></textarea>');
 	const { setupTextColorContextMenu } = await import("../../src/ui/formatting/text-color-menu.js");
 
-	// Module already imported in this file; call again to bind listeners.
 	setupTextColorContextMenu();
 
 	const ta = w.document.getElementById("ta");
 	ta.value = "hello world";
-	ta.setSelectionRange(3, 3); // caret, no selection
+	ta.setSelectionRange(3, 3);
 
 	const before = ta.value;
 	ta.dispatchEvent(new w.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));

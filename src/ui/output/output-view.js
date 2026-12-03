@@ -116,7 +116,6 @@ function addMermaidDownloadButtons(preview) {
 
 let pendingMermaidExport = null;
 
-// Screenshot_YYYYMMDD_HHMMSS.png (local time)
 function screenshotFileName() {
 	const d = new Date();
 	const pad = (n) => String(n).padStart(2, "0");
@@ -172,7 +171,6 @@ function ensureMermaidExportDialog() {
 			</div>
 		</form>`;
 	document.body.appendChild(dialog);
-	// Clicking the backdrop closes the dialog like cancel (aborts the export).
 	dismissOnBackdrop(dialog, () => {
 		pendingMermaidExport = null;
 	});

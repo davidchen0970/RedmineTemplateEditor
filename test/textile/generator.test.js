@@ -53,7 +53,6 @@ test("textile prepends classic to a mermaid-language code frame", () => {
 	s.sections = [createSection("概念", true, [block])];
 	const out = textile(s);
 	assert.match(out, /<code class="mermaid">\n---\nconfig:\n  layout: dagre\n  look: classic\n  theme: default\n---\nflowchart TD/);
-	// 其它 lang 的 code frame 不得被塞入 classic
 	const shellBlock = { type: "implementation", title: "cmd", contents: [{ content: "echo hi", lang: "shell" }], showWorkPath: false };
 	const s2 = makeState();
 	s2.sections = [createSection("實例", true, [shellBlock])];
@@ -146,7 +145,6 @@ test("environment values with list markers and blank lines are cleaned", () => {
 test("blockLevel below 1 or fractional is normalised to a real textile heading", () => {
 	const b = { type: "none", title: "t", contents: ["內文"], level: 1.9 };
 	const out = textile(stateWith([b]));
-	// the `# ` heading marker is produced from the floored level
 	assert.doesNotMatch(out, /undefined/);
 	assert.match(out, /内文|內文/);
 });
@@ -222,7 +220,6 @@ test("code spans (%{color:red}..%) inside a shell block are moved outside the co
 		]),
 	];
 	const out = textile(s);
-	// the %{} span must not be swallowed inside the code text unchanged
 	assert.match(out, /PASSED%/);
 });
 
@@ -236,9 +233,7 @@ test("sectionsTextile renders only the given sections and their blocks", () => {
 	const out = sectionsTextile([keep, skip]);
 	assert.match(out, /h3\. 實作/);
 	assert.match(out, /# 子項目/);
-	// The disabled section is still copied because the caller selects it explicitly.
 	assert.match(out, /a\.c/);
-	// No document header leaks in.
 	assert.doesNotMatch(out, /h2\./);
 });
 

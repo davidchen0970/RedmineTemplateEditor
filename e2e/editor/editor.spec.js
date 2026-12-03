@@ -47,7 +47,6 @@ test("theme toggle flips body back and forth light/dark", async ({ page }) => {
 		await expect(page.locator("body")).toHaveAttribute("data-theme", "dark");
 	});
 	await test.step("toggle back to light", async () => {
-		// The settings dialog is still up, so #themeToggle is directly reachable.
 		await page.click("#themeToggle");
 		await expect(page.locator("body")).toHaveAttribute("data-theme", "light");
 	});

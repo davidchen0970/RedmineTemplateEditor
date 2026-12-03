@@ -36,7 +36,6 @@ function prepareExportSvg(live) {
 	root.setAttribute("width", String(size.w));
 	root.setAttribute("height", String(size.h));
 
-	// inline computed styles so the clone doesn't rely on page CSS
 	const STYLE_PROPS = [
 		"font-family", "font-size", "font-weight", "font-style",
 		"fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity",
@@ -53,7 +52,6 @@ function prepareExportSvg(live) {
 		clone.setAttribute("style", (clone.getAttribute("style") || "") + ";" + inline);
 	});
 
-	// foreignObject taints canvas in Chromium/Edge, so replace it with <text>
 	const liveFOs = [...live.querySelectorAll("foreignObject")];
 	const metrics = liveFOs.map((fo) => labelMetrics(fo));
 	const cloneFOs = [...root.querySelectorAll("foreignObject")];
@@ -61,7 +59,6 @@ function prepareExportSvg(live) {
 		replaceForeignObjectWithText(fo, metrics[index]);
 	});
 
-	// opaque white background
 	const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
 	background.setAttribute("x", String(size.x));
 	background.setAttribute("y", String(size.y));
@@ -116,11 +113,6 @@ function labelMetrics(fo) {
 	return { fontSize, fontFamily, fill };
 }
 
-// Walk the HTML inside a <foreignObject> label and split it into *lines* (at <br>
-// and block elements), each line being an array of styled *runs* -- contiguous
-// pieces of text carrying the resolved text color and bold flag of the element they
-// came from (e.g. <font color='red'>…</font> / <b>…</b>). This preserves
-// per-word colour instead of flattening the label to the wrapper's computed style.
 function labelRuns(fo) {
 	const BLOCK_TAGS = new Set([
 		"p", "div", "section", "article", "header", "footer", "li", "ul", "ol", "tr", "table",
@@ -185,10 +177,6 @@ function labelRuns(fo) {
 	return lines;
 }
 
-// Replace a <foreignObject> with a <g> of <text> elements -- one <text> per
-// label line, each line containing one <tspan> per styled run. Keeps <br> line
-// breaks, adds width-based auto wrapping for long labels, and preserves per-word
-// text colour and bold (foreignObject also taints the canvas, so it must be removed).
 function replaceForeignObjectWithText(fo, metrics) {
 	const baseLines = labelRuns(fo);
 	if (!baseLines.length) {
@@ -232,8 +220,6 @@ function replaceForeignObjectWithText(fo, metrics) {
 			const tsp = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
 			tsp.setAttribute("fill", resolveLabelColor(run.color) || defaultFill);
 			if (run.bold) tsp.setAttribute("font-weight", "700");
-			// Separate differently-styled runs with a single space so adjacent
-			// coloured fragments don't render as one concatenated word.
 			tsp.textContent = (ri > 0 ? " " : "") + run.text;
 			text.appendChild(tsp);
 		});

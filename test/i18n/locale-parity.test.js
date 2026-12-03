@@ -1,5 +1,3 @@
-// zh/en dictionary parity — the regression guard for the "one language blanked,
-// the other still translated" bug class (a key left "" in en while zh keeps text).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { en } from "../../src/locales/en.js";

@@ -21,7 +21,6 @@ function setupHeaderActionGroups() {
 
 	const groups = [];
 
-	// Notes keeps the localStorage document toolbar whole (like a File menu).
 	const storageGroup = createActionGroup({
 		name: "notes",
 		labelKey: "header.group.notes",
@@ -31,11 +30,6 @@ function setupHeaderActionGroups() {
 	actions.appendChild(storageGroup.root);
 	groups.push(storageGroup);
 
-	// The two hidden <input type=file> are not listed in any group, so they stay
-	// invisible. The copy action lives in a "File" menu group. The true settings
-	// (language / theme / shortcuts) move into a separate settings dialog, so "More"
-	// holds the remaining overflow actions (incl. download .textile) plus its settings
-	// opener.
 	const groupSpecs = [
 		{
 			name: "file",
@@ -70,7 +64,6 @@ function setupHeaderActionGroups() {
 		groups.push(group);
 	});
 
-	// Pin Notes to the left, ahead of the flat copy/download buttons.
 	actions.insertBefore(storageGroup.root, actions.firstChild);
 
 	groups.forEach((group) => {
@@ -97,11 +90,9 @@ function setupHeaderActionGroups() {
 		openGroup.toggle.focus();
 	});
 
-	// Keep all groups collapsed until the user explicitly opens one.
 	openGroups(groups, null);
 	actions.dataset.headerActionGroupsReady = "true";
 
-	// Re-label the toggles whenever the language changes.
 	document.addEventListener("i18n:change", () => {
 		groups.forEach((group) => {
 			group.toggle.textContent = t(group.labelKey);

@@ -1,6 +1,4 @@
-// zh (Traditional Chinese) dictionary for the Redmine Textile outputer.
 export const zh = {
-	// header groups + flat actions
 	"header.group.notes": "文件清單",
 	"header.group.file": "檔案",
 	"header.group.settings": "更多",
@@ -15,7 +13,6 @@ export const zh = {
 	"blockLevel.show": "顯示",
 	"close": "關閉",
 
-	// shortcut help dialog + shortcut toasts
 	"shortcut.label": "目前支援的快捷鍵",
 	"shortcut.note": "按住 Ctrl（Mac 為 ⌘）+ Shift，再按對應的字母鍵。",
 	"shortcut.copy": "複製 Redmine Textile 到剪貼簿",
@@ -35,15 +32,12 @@ export const zh = {
 	"action.reset": "重設",
 	"action.source": "專案網站",
 
-	// language toggle (label shows the OTHER language you'll switch to)
 	"lang.toggle": "英文模式",
 
-	// brand
 	"brand.title": "Redmine Textile 輸出器",
 	"brand.subtitle": "",
 	"header.openMenuAria": "展開功能選單",
 
-	// storage
 	"storage.selectTitle": "載入已儲存的文件",
 	"storage.namePlaceholder": "文件名稱",
 	"storage.nameTitle": "目前文件名稱",
@@ -51,7 +45,6 @@ export const zh = {
 	"storage.new": "新增文件",
 	"storage.delete": "刪除文件",
 
-	// generic
 	"delete": "刪除",
 	"copy": "複製",
 	"cancel": "取消",
@@ -59,7 +52,6 @@ export const zh = {
 	"up": "上移",
 	"down": "下移",
 
-	// sections & blocks
 	"section.newDefault": "新段落",
 	"section.newHeading": "新增段落",
 	"section.titleLabel": "段落標題 (h3.)",
@@ -117,7 +109,6 @@ export const zh = {
 	"ndd.defaultName": "新文件",
 	"ndd.create": "建立",
 
-	// confirm dialog (delete document)
 	"confirm.deleteTitle": "刪除文件",
 	"confirm.deleteMsg": "確定要刪除文件「{name}」？",
 	"storage.toast.deleted": "已刪除文件",
@@ -128,7 +119,6 @@ export const zh = {
 	"storage.toast.missing": "找不到目前文件",
 	"storage.toast.created": "已建立 {name}",
 
-	// right-click formatting menus
 	"fmt.red": "標成紅色",
 	"fmt.green": "標成綠色",
 	"fmt.orange": "標成橘色",
@@ -177,12 +167,10 @@ export const zh = {
 	"blockhelp.copied": "已複製範例 Textile",
 	"blockhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
 
-	// render status
 	"status.saveDefault": "已自動儲存 --",
 	"status.exported": "已包含於輸出",
 	"status.notExported": "未包含於輸出",
 
-	// form
 	"form.env.addCustom": "＋ 新增自訂測試項目",
 	"form.env.customPlaceholder": "自訂項目名稱",
 	"form.env.customDefault": "自訂項目",
@@ -191,7 +179,6 @@ export const zh = {
 	"form.env.delHeading": "刪除測試環境",
 	"form.env.delText": "此環境將不再包含於輸出內容中，確定要刪除嗎？",
 
-	// form (static panel)
 	"form.panel.title": "互動式表單",
 	"form.title": "標題 (h2.)",
 	"form.status": "執行狀態",
@@ -203,14 +190,12 @@ export const zh = {
 	"form.env.addItem": "新增測試項目",
 	"workspace.resizerAria": "調整輸出面板與表單面板寬度",
 
-	// output panel
 	"output.eyebrow": "工作區",
 	"output.title": "Redmine 輸出結果",
 	"output.preview": "預覽",
 	"output.textile": "Textile",
 	"output.json": "JSON",
 
-	// theme toggle (label = the theme you will switch to)
 	"theme.dark": "深色主題",
 	"theme.light": "淺色主題",
 

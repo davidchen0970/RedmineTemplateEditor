@@ -5,7 +5,6 @@ test("text: escapeHtml escapes the textile-hazardous characters", async () => {
 	const escapeHtml = (await import("../../src/core/text.js")).escapeHtml;
 	assert.equal(escapeHtml(`a<b>&c"d`), "a&lt;b&gt;&amp;c&quot;d");
 	assert.equal(escapeHtml("plain"), "plain");
-	// Non-string input is coerced, null becomes "". 
 	assert.equal(escapeHtml(null), "");
 	assert.equal(escapeHtml(undefined), "");
 });

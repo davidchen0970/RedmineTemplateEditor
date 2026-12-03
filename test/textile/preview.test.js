@@ -96,8 +96,6 @@ test("plain heading text wraps in a <p>", () => {
 });
 
 test("empty input renders the empty-preview note", () => {
-	// The note text is locale-driven (t("preview.empty")), so assert the
-	// container contract instead of a zh/en-specific string.
 	const html = textileToPreviewHtml("");
 	assert.match(html, /<p class="note">/);
 	assert.ok(html.length > 0);
@@ -122,7 +120,6 @@ test("textile link uses opener-link href and no-opener attrs", () => {
 
 test("only http(s) links are made clickable; ftp scheme stays text", () => {
 	const out = render('"連結":ftp://example.com');
-	// ftp scheme must NOT become an <a>
 	assert.doesNotMatch(out, /<a href="ftp/);
 });
 
@@ -134,7 +131,6 @@ test("raw HTML event attributes from a textile line are not passed through", () 
 
 test("nested bullet list builds nested <ul>", () => {
 	const out = textileToPreviewHtml("\n* a\n** b\n");
-	// proper HTML nests the inner <ul> inside the <li>
 	assert.match(out, /<li>a\s*<ul>\s*<li>b\s*<\/li>\s*<\/ul>\s*<\/li>/);
 });
 
@@ -167,7 +163,6 @@ test("CRLF and lone CR are normalised to LF", () => {
 });
 
 test("double-asterisk emphasis keeps a single pair of strong the same as textile", () => {
-	// **bold** must become *<strong>bold</strong>*, not <strong><strong>
 	const out = renderInlineTextile("**bold**");
 	assert.match(out, /^\*<strong>bold<\/strong>\*$/);
 });
