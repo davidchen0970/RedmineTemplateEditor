@@ -186,3 +186,27 @@ test("a sample picture that cannot load asks for one, and takes it", async ({ pa
 
 	expect(await help(page).isVisible(), "replacing the image must not close the help dialog").toBe(true);
 });
+
+test("the flowchart example is drawn, the way the document preview draws it", async ({ page }) => {
+	test.setTimeout(60_000);
+
+	await test.step("open the ? on the flowchart body", async () => {
+		const dialog = await openAddBlockDialog(page);
+		await dialog.locator("[data-body-help]").click();
+		await page.waitForFunction(() => document.querySelector("dialog#blockHelpDialog").getAnimations().every((a) => a.playState === "finished"));
+		await help(page).locator('[data-body-help-type="mermaid"]').click();
+	});
+
+	await test.step("the example draws into the dialog, so it is no longer source text", async () => {
+		const preview = help(page).locator('[data-role="preview"]');
+		await expect(preview.locator(".mermaid.mermaid-drawn svg")).toHaveCount(1, { timeout: 30_000 });
+		const box = await preview.locator(".mermaid svg").boundingBox();
+		expect(box.height, "a dialog drawn into a hidden box comes out at nothing").toBeGreaterThan(60);
+		await expect(preview.locator(".mermaid").first()).not.toContainText("graph", "the source is gone once the picture is in");
+		await expect(help(page).locator('[data-role="previewNote"]')).toBeHidden();
+	});
+
+	await test.step("an example carries no PNG export of its own", async () => {
+		await expect(help(page).locator(".mermaid-download")).toHaveCount(0);
+	});
+});

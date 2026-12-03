@@ -589,7 +589,7 @@
 	font-size: 12px
 }
 
-.block-help-dialog .block-help-preview .mermaid {
+.block-help-dialog .block-help-preview .mermaid:not(.mermaid-drawn) {
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 	font-size: 12px;
 	white-space: pre-wrap

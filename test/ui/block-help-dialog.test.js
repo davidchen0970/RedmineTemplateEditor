@@ -167,6 +167,91 @@ test("a body with no article opens nothing rather than an empty dialog", () => {
 	assert.ok(text(".dialog-head").length > 0, "the last good dialog is untouched");
 });
 
+function fakeChartLibrary() {
+	const calls = [];
+	return {
+		calls,
+		run({ nodes }) {
+			calls.push({ onScreen: help()?.open === true, hosts: nodes.length });
+			nodes.forEach((host) => {
+				host.innerHTML = "<svg></svg>";
+				host.setAttribute("data-processed", "true");
+			});
+			return Promise.resolve();
+		},
+	};
+}
+
+const settled = async () => {
+	for (let turn = 0; turn < 8; turn++) await Promise.resolve();
+};
+
+test("the diagram is drawn in the help preview, and the note about its source goes away", async () => {
+	const chart = fakeChartLibrary();
+	w.mermaid = chart;
+	try {
+		help()?.close();
+		openBlockHelp("mermaid", { trigger });
+		await settled();
+		const preview = help().querySelector('[data-role="preview"]');
+		assert.ok(preview.querySelector(".mermaid svg"), "the picture is in the help preview");
+		assert.ok(preview.querySelector(".mermaid").classList.contains("mermaid-drawn"), "and the host says it is drawn");
+		assert.equal(help().querySelector('[data-role="previewNote"]').hidden, true, "nothing to warn about once it is drawn");
+	} finally {
+		delete w.mermaid;
+	}
+});
+
+test("the chart library is only asked once the dialog is on screen", async () => {
+	const chart = fakeChartLibrary();
+	w.mermaid = chart;
+	try {
+		help()?.close();
+		openBlockHelp("mermaid", { trigger });
+		await settled();
+		assert.ok(chart.calls.length >= 1, "the diagram was asked for");
+		assert.deepEqual(
+			[...new Set(chart.calls.map((call) => call.onScreen))],
+			[true],
+			"a hidden dialog measures nothing, so nothing may be drawn into one",
+		);
+	} finally {
+		delete w.mermaid;
+	}
+});
+
+test("the help preview offers no PNG export, unlike the document's own preview", async () => {
+	const chart = fakeChartLibrary();
+	w.mermaid = chart;
+	try {
+		help()?.close();
+		openBlockHelp("mermaid", { trigger });
+		await settled();
+		assert.equal(help().querySelectorAll(".mermaid-download").length, 0, "an example is not a diagram to ship");
+		assert.equal(help().querySelectorAll(".mermaid-with-toolbar").length, 0);
+	} finally {
+		delete w.mermaid;
+	}
+});
+
+test("while the chart library is on its way the note stays, and it goes once it lands", async () => {
+	help()?.close();
+	openBlockHelp("mermaid", { trigger });
+	const note = help().querySelector('[data-role="previewNote"]');
+	assert.equal(note.hidden, false, "no library yet, so the source is what is showing");
+	const chart = fakeChartLibrary();
+	w.mermaid = chart;
+	try {
+		help().querySelector('[data-body-help-type="implementation"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+		help().querySelector('[data-body-help-type="mermaid"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+		await settled();
+		assert.ok(help().querySelector('[data-role="preview"] .mermaid svg'), "the diagram arrives late and gets drawn");
+		assert.equal(note.hidden, true, "and the note is no longer true");
+	} finally {
+		delete w.mermaid;
+	}
+});
+
 test("driving the help dialog never threw inside a listener", () => {
 	assert.deepEqual(errors, []);
 });
