@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyChoice, choiceOf, parseChoice, CODE_LANGUAGES } from "../../src/ui/editor/body-choice.js";
-import { LOCALES } from "../../src/i18n.js";
+import {
+	applyChoice,
+	choiceOf,
+	parseChoice,
+	bodyChoices,
+	choiceSignature,
+	annotationWords,
+	CHOICE_GROUPS,
+	CODE_LANGUAGES,
+} from "../../src/ui/editor/body-choice.js";
+import { LOCALES, getLocale } from "../../src/i18n.js";
 import { block, createImplementationBlock } from "../../src/core/state.js";
 
 const storedShapes = [
@@ -133,4 +142,86 @@ test("the picker is case and space insensitive", () => {
 	applyChoice(code, "  DTS ");
 	assert.equal(code.contents[0].lang, "dts", "the language is stored lower-cased");
 	assert.ok(CODE_LANGUAGES.includes("yaml"));
+});
+
+test("the picker lists the bodies first and the languages after them", () => {
+	const rows = bodyChoices();
+	assert.deepEqual([...new Set(rows.map((row) => row.group))], ["body", "lang"], "two groups, in this order");
+	assert.equal(rows.filter((row) => row.group === "body").length, 3, "the bodies that are not languages");
+	assert.equal(rows.filter((row) => row.group === "lang").length, CODE_LANGUAGES.length);
+	for (const row of rows) assert.ok(String(row.value).trim(), "every row has a word to insert");
+});
+
+test("only the rows whose word does not say what they print carry a note", () => {
+	const hints = new Map(bodyChoices().map((row) => [row.value, row.hint]));
+	for (const row of bodyChoices().filter((item) => item.group === "body")) {
+		assert.ok(row.hint, `${row.value} is a body, so it has to say what it outputs`);
+	}
+	for (const language of ["c", "python", "json", "yaml"]) {
+		assert.equal(hints.get(language), "", `${language} is already self-explanatory`);
+	}
+	for (const language of ["shell", "diff", "log"]) {
+		assert.ok(hints.get(language), `${language} is also a body of its own, so it needs the line`);
+	}
+});
+
+test("the picker's words come from the dictionary on screen", () => {
+	const words = Object.values(LOCALES[getLocale()]);
+	for (const row of bodyChoices().filter((item) => item.group === "body")) {
+		assert.ok(words.includes(row.value), `${row.value} is translated, not hardcoded`);
+	}
+	for (const row of bodyChoices()) {
+		assert.ok(row.hint === "" || words.includes(row.hint), `${row.value}'s note is a translated word`);
+	}
+});
+
+test("both group headings have words in both dictionaries", () => {
+	assert.deepEqual(Object.keys(CHOICE_GROUPS).sort(), ["body", "lang"]);
+	for (const [group, key] of Object.entries(CHOICE_GROUPS)) {
+		for (const [name, dictionary] of Object.entries(LOCALES)) {
+			assert.ok(String(dictionary[key] ?? "").trim(), `the ${group} group needs a name in ${name}`);
+		}
+	}
+});
+
+test("annotationWords asks for path words when the body is a diff", () => {
+	const diff = annotationWords({ type: "implementation", contents: [{ content: "+x", lang: "diff" }] });
+	assert.deepEqual(diff, {
+		titleKey: "block.workPathTitleDiff",
+		bodyKey: "block.workPathDiff",
+		showKey: "block.showWorkPathDiff",
+		headingKey: "block.workPathDiff",
+	});
+
+	const code = annotationWords({ type: "implementation", contents: [{ content: "int x;", lang: "c" }] });
+	assert.deepEqual(code, {
+		titleKey: "block.workPathTitle",
+		bodyKey: "block.workPath",
+		showKey: "block.showWorkPath",
+		headingKey: "block.workPathLabel",
+	});
+
+	for (const key of [...Object.values(diff), ...Object.values(code)]) {
+		for (const [name, dictionary] of Object.entries(LOCALES)) {
+			assert.ok(String(dictionary[key] ?? "").trim(), `${key} is missing from ${name}`);
+		}
+	}
+});
+
+test("choiceSignature sees a language change but not a typing change", () => {
+	const dts = { type: "implementation", contents: [{ content: "struct s {};", lang: "dts" }] };
+	assert.equal(choiceSignature(dts), "implementation/dts");
+	assert.equal(
+		choiceSignature({ type: "implementation", contents: [{ content: "other words", lang: "dts" }] }),
+		choiceSignature(dts),
+		"the words are not the choice",
+	);
+	assert.notEqual(choiceSignature({ type: "implementation", contents: [{ content: "struct s {};", lang: "c" }] }), choiceSignature(dts));
+	assert.equal(choiceSignature({ type: "none", contents: ["prose"] }), "none/", "a plain line carries no language");
+	assert.equal(choiceSignature({ type: "image" }), "image/", "a block with no lines still has a signature");
+	assert.equal(
+		choiceSignature({ type: "implementation", contents: [{ content: "x" }] }),
+		"implementation/",
+		"a line typed before any language was picked",
+	);
 });

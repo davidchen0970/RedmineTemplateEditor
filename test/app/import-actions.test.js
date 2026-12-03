@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitPatch, elide } from "../../src/app/import-actions.js";
+import { splitPatch, elide, patchItemPath } from "../../src/app/import-actions.js";
 
 const SAMPLE_DIFF = `diff --git a/src/editor/block-view.js b/src/editor/block-view.js
 index 111..222 100644
@@ -69,4 +69,18 @@ test("elide truncates a long name to keep max-1 chars including the ellipsis", (
 	assert.ok(cutDefault.length <= 22);
 	assert.ok(cutDefault.includes("…"));
 	assert.notEqual(cutDefault, long);
+});
+
+test("patchItemPath names a file by the folder the diff came from", () => {
+	assert.equal(patchItemPath({ folder: "src/core", name: "state.c" }), "src/core/state.c");
+	assert.equal(patchItemPath({ name: "state.c" }), "state.c", "no folder, just the name");
+	assert.equal(patchItemPath({ folder: "", name: "state.c" }), "state.c");
+	assert.equal(patchItemPath({ folder: ".", name: "state.c" }), "state.c", "the diff's own root is not a folder");
+	assert.equal(patchItemPath({ folder: "a/b", name: "" }), "a/b/", "an empty name still sits in its folder");
+});
+
+test("patchItemPath keeps nested and unusual paths readable", () => {
+	assert.equal(patchItemPath({ folder: "drivers/gpu/drm", name: "panel.c" }), "drivers/gpu/drm/panel.c");
+	assert.equal(patchItemPath({ folder: "附記", name: "說明.txt" }), "附記/說明.txt", "the path is not required to be ascii");
+	assert.equal(patchItemPath({ folder: " ", name: "x.c" }), " /x.c", "a blank folder is a real, if odd, directory name");
 });

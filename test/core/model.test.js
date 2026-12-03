@@ -62,3 +62,36 @@ test("model: normalizeState migrates a legacy content/codeLang block into conten
 	assert.equal(b.content, undefined);
 	assert.equal(b.codeLang, undefined);
 });
+
+test("model: createId is short, storage safe and does not repeat", async () => {
+	const { createId } = await import("../../src/core/model.js");
+	const ids = Array.from({ length: 500 }, () => createId());
+	assert.equal(new Set(ids).size, ids.length, "ids are how a block is found again");
+	for (const id of ids) {
+		assert.match(id, /^[0-9a-z]+$/, `${id} has to survive a storage key`);
+		assert.ok(id.length >= 4, `${id} is long enough not to collide by accident`);
+	}
+});
+
+test("model: the english preset answers cover every preset the app offers", async () => {
+	const { presets, presetsEn } = await import("../../src/core/model.js");
+	assert.deepEqual(Object.keys(presetsEn).sort(), Object.keys(presets).sort(), "no preset is offered in one language only");
+	for (const [name, preset] of Object.entries(presets)) {
+		const english = presetsEn[name];
+		assert.ok(english.desc.trim(), `${name} needs an english description`);
+		assert.equal(english.sections.length, preset.sections.length, `${name} keeps its section count when translated`);
+		for (const title of english.sections) assert.ok(title.trim() && title === title.trim(), `${name}: "${title}"`);
+	}
+	assert.deepEqual(presetsEn.blank.sections, [], "a blank document starts with no sections in either language");
+	assert.ok(presetsEn.blank.label, "and the blank entry is still nameable");
+});
+
+test("model: makeState is a fresh copy every time, not one shared object", async () => {
+	const { makeState } = await import("../../src/core/state.js");
+	const a = makeState("porting");
+	const b = makeState("porting");
+	assert.notEqual(a, b);
+	assert.notEqual(a.sections, b.sections, "the section list is copied, not aliased");
+	a.sections[0].title = "changed";
+	assert.notEqual(b.sections[0].title, "changed", "so editing one document cannot reach into another");
+});
