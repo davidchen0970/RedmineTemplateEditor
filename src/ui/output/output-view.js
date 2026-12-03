@@ -4,6 +4,7 @@ import { textileToPreviewHtml } from "../../textile/preview.js";
 import { exportMermaidPng } from "./mermaid-export.js";
 import { createMermaidRenderer } from "./mermaid-render.js";
 import { onPreviewReRender } from "../editor/preview-scroll-burst.js";
+import { closeDialog } from "../dialogs/animated-close.js";
 import { dismissOnBackdrop } from "../dialogs/dismiss-on-backdrop.js";
 import { t } from "../../i18n.js";
 
@@ -133,13 +134,13 @@ function ensureMermaidExportDialog() {
 	dialog.querySelector("#mermaidSizeMode").onchange = () => syncMermaidSizeFields(dialog);
 	dialog.querySelector("#mermaidExportCancel").onclick = () => {
 		pendingMermaidExport = null;
-		dialog.close();
+		closeDialog(dialog);
 	};
 	dialog.querySelector("#mermaidExportForm").onsubmit = (event) => {
 		event.preventDefault();
 		const target = pendingMermaidExport;
 		pendingMermaidExport = null;
-		dialog.close();
+		closeDialog(dialog);
 		if (!target) return;
 		let options = {};
 		if (dialog.querySelector("#mermaidSizeMode").value === "width") {

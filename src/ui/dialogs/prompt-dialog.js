@@ -1,3 +1,4 @@
+import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { t } from "../../i18n.js";
 
@@ -21,13 +22,13 @@ function ensure() {
 	dialog.querySelector("[data-cancel]").textContent = t("cancel");
 	dialog.querySelector("[data-cancel]").onclick = () => {
 		pending = null;
-		dialog.close();
+		closeDialog(dialog);
 	};
 	const confirm = () => {
 		const job = pending;
 		pending = null;
 		const value = dialog.querySelector("[data-value]").value;
-		dialog.close();
+		closeDialog(dialog);
 		if (job) job(value);
 	};
 	dialog.querySelector("[data-confirm]").onclick = confirm;

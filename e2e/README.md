@@ -17,6 +17,7 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `collapse-reset.spec.js` | section 摺疊 reload 持久化、`#reset` 回預設 |
 | `layout.spec.js` | 分隔條拖曳改變側欄寬、段落標題/說明 → `#out` |
 | `visual.spec.js` | 深/淺色整頁 screenshots |
+| `dialog-exit.spec.js` | dialog 的「消失」也有動畫：取消／建立、Esc、點背景、`method="dialog"` 表單送出四條關閉路徑，都要真的跑 `mo-pop-out` + 背後的 `mo-fade-out` 才收掉 |
 
 ## sections/  — 段落與區塊
 

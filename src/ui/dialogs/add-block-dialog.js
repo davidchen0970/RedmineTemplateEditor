@@ -4,6 +4,7 @@ import { attachBodyCombo, bodyComboField, closeBodyCombo, labelHelpButton } from
 import { openBlockHelp } from "./block-help-dialog.js";
 import { defaultTitle } from "../editor/block-view.js";
 import { markEntering } from "../motion/card-stage.js";
+import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { blockCard } from "../dom/card.js";
 import { patchItemPath, splitPatch } from "../../app/import-actions.js";
@@ -252,7 +253,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 		dialog.querySelector("#abBody").onchange = () => applyBodyChoice(dialog);
 		dialog.querySelector("#abCancel").onclick = () => {
 			pendingSectionId = null;
-			dialog.close();
+			closeDialog(dialog);
 		};
 		dismissOnBackdrop(dialog, () => {
 			pendingSectionId = null;
@@ -283,7 +284,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 				pendingDiffFiles = [];
 				pendingSectionId = null;
 				pendingIndex = undefined;
-				dialog.close();
+				closeDialog(dialog);
 				changed();
 				renderAll({ openBlockId: openId });
 				markEntering(openId, blockCard);
@@ -296,7 +297,7 @@ export function createAddBlockDialog({ findSection, changed, renderAll }) {
 			section.blocks.splice(target, 0, newBlock);
 			pendingSectionId = null;
 			pendingIndex = undefined;
-			dialog.close();
+			closeDialog(dialog);
 			changed();
 			renderAll({ openBlockId: newBlock.id });
 			markEntering(newBlock.id, blockCard);

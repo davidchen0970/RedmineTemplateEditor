@@ -1,5 +1,6 @@
 import { SHORTCUTS } from "../../app/keyboard-shortcuts.js";
 import { t } from "../../i18n.js";
+import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 
 let dialog = null;
@@ -29,7 +30,7 @@ function ensureDialog() {
 				`<div class="shortcut-row"><kbd class="shortcut-keys">${shortcut.keys}</kbd><span class="shortcut-action">${escapeHtml(t(shortcut.actionKey))}</span></div>`,
 		).join("");
 	};
-	dialog.querySelector("#shortcutClose").onclick = () => dialog.close();
+	dialog.querySelector("#shortcutClose").onclick = () => closeDialog(dialog);
 	dismissOnBackdrop(dialog);
 	document.body.appendChild(dialog);
 	return dialog;

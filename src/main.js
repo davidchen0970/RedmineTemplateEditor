@@ -21,6 +21,7 @@ import { setupWorkspaceResize } from "./ui/shell/workspace-resize.js";
 import { setupImageReplacePicker } from "./ui/dialogs/image-replace-picker.js";
 import { refreshBlockHelp } from "./ui/dialogs/block-help-dialog.js";
 import { setupSettingsDialog } from "./ui/dialogs/settings-dialog.js";
+import { setupAnimatedDialogClose } from "./ui/dialogs/animated-close.js";
 import { setupDetailsSlide } from "./ui/motion/details-slide.js";
 import { applyStaticText, getLocale, setLocale, t } from "./i18n.js";
 
@@ -191,6 +192,7 @@ setupImageReplacePicker(() => {
 });
 setupSettingsDialog();
 setupDetailsSlide();
+setupAnimatedDialogClose();
 setupI18n();
 save();
 renderer.render();
