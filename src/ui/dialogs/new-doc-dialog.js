@@ -173,10 +173,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName")) {
 		if (event.key === "Enter") { event.preventDefault(); addSection(); }
 	};
 
-	sectionRows = (sectionsOf(noteType) || []).map((section) => ({
-		title: section.title,
-		enabled: true,
-	}));
+	sectionRows = baseSections();
 	renderTemplateCards();
 	renderSectionRows();
 

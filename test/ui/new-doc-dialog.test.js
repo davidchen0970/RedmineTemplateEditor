@@ -51,7 +51,7 @@ test("the new-document dialog opens as a modal on the porting template", async (
 	assert.equal(counts.showed, 1, "it opens as a modal, not inline");
 	assert.equal(dialog.querySelector("#ndName").value, i18n.t("ndd.defaultName"), "the name arrives ready to type over");
 	assert.equal(checked(), presets.porting.sections.length, "its sections come in ticked");
-	assert.equal(rows().length, presets.porting.sections.length, "and nothing else is on the list yet");
+	assert.equal(rows().length, presets.porting.sections.length + 4, "and the optional ones are offered from the start");
 });
 
 test("one card per template, exactly one of them active", async () => {
@@ -130,14 +130,17 @@ test("what the reader typed is on, what the template only offers is off", async 
 test("unticking a section leaves it on the list but out of the document", async () => {
 	const { dialog, rows, checked, tick } = await open();
 	const first = rows()[0];
+	const before = checked();
 
 	tick(0, false);
 
 	assert.ok(first.classList.contains("nd-unused"), "it goes grey so the list still shows the choice");
-	assert.equal(checked(), rows().length - 1);
+	assert.equal(checked(), before - 1, "one row off, the rest untouched");
+	assert.equal(rows().length, before + 4, "and the unticked row stays on the list");
 
 	tick(0, true);
 	assert.equal(first.classList.contains("nd-unused"), false, "and comes back when ticked again");
+	assert.equal(checked(), before);
 });
 
 test("removing a section takes it off the list entirely", async () => {
@@ -149,7 +152,7 @@ test("removing a section takes it off the list entirely", async () => {
 
 	assert.equal(rows().length, before - 1);
 	assert.ok(!titles().includes(removed), "and it is gone, not merely unticked");
-	assert.equal(rows().length, presets.porting.sections.length - 1);
+	assert.equal(rows().length, presets.porting.sections.length + 4 - 1);
 });
 
 test("confirming hands back the name, the template and only the ticked sections", async () => {
