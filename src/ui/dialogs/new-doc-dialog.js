@@ -6,13 +6,18 @@ const EXTRA_SECTIONS = {
 	zh: ["測試環境", "參考資料", "附圖", "結論補充"],
 	en: ["Test environment", "Reference", "Screenshot", "Conclusion supplement"],
 };
-const extraSections = () => EXTRA_SECTIONS[getLocale() === "en" ? "en" : "zh"];
 const inEn = () => getLocale() === "en";
+const localeKey = () => (inEn() ? "en" : "zh");
 const presetEn = (preset, key) => (inEn() && presetsEn[key] ? presetsEn[key] : preset);
+const asTitle = (entry) => (typeof entry === "string" ? entry : entry.title);
+const paired = (zhList, enList) => zhList.map((zh, index) => ({ zh, en: enList[index] || zh }));
 const sectionsOf = (type) =>
-	(presetEn(presets[type], type).sections || []).map((entry) => ({
-		title: typeof entry === "string" ? entry : entry.title,
-	}));
+	paired(
+		(presets[type]?.sections || []).map(asTitle),
+		(presetsEn[type]?.sections || []).map(asTitle),
+	);
+const extrasOf = () => paired(EXTRA_SECTIONS.zh, EXTRA_SECTIONS.en);
+const rowTitle = (row) => (row.titles ? row.titles[localeKey()] : row.title);
 
 let dialog = null;
 let pendingResolve = null;
@@ -93,8 +98,8 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingTyp
 	document.addEventListener("i18n:change", onLocaleChange);
 
 	const baseSections = () => [
-		...(sectionsOf(noteType) || []).map((section) => ({ title: section.title, enabled: true })),
-		...extraSections().map((title) => ({ title, enabled: false })),
+		...sectionsOf(noteType).map((titles) => ({ titles, enabled: true })),
+		...extrasOf().map((titles) => ({ titles, enabled: false })),
 	];
 
 	const renderTemplateCards = () => {
@@ -129,7 +134,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingTyp
 				rowElement.classList.toggle("nd-unused", !box.checked);
 			};
 			const title = document.createElement("span");
-			title.textContent = row.title;
+			title.textContent = rowTitle(row);
 			const remove = document.createElement("button");
 			remove.type = "button";
 			remove.textContent = t("ndd.remove");
@@ -159,7 +164,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingTyp
 
 	confirmBtn.onclick = () => {
 		const name = nameInput.value.trim() || defaultName;
-		const sections = sectionRows.filter((row) => row.enabled).map((row) => ({ title: row.title, enabled: true }));
+		const sections = sectionRows.filter((row) => row.enabled).map((row) => ({ title: rowTitle(row), enabled: true }));
 		finish({ name, noteType, sections });
 		closeAnimated();
 	};

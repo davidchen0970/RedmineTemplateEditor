@@ -211,10 +211,12 @@ test("Enter in the name field is the same as pressing create", async () => {
 	assert.equal((await promise).name, "用按的");
 });
 
-test("switching language re-renders the templates and the chrome around them", async () => {
-	const { dialog, presets, presetsEn, pick, i18n } = await open({ locale: "zh" });
+test("switching language re-labels the templates, the chrome and the offered sections", async () => {
+	const { dialog, presets, presetsEn, pick, i18n, titles, checked } = await open({ locale: "zh" });
 	pick("porting");
 	const zhDescriptions = [...dialog.querySelectorAll("#ndTemplates .card span")].map((node) => node.textContent);
+	const zhTitles = titles();
+	const zhTicks = [...dialog.querySelectorAll("#ndSections input")].map((box) => box.checked);
 	const zhRemove = dialog.querySelector("#ndSections button").textContent;
 
 	try {
@@ -225,17 +227,35 @@ test("switching language re-renders the templates and the chrome around them", a
 		for (const key of ["hardware", "porting", "debug"]) {
 			assert.ok(enDescriptions.includes(presetsEn[key].desc), `${key} carries its english description`);
 		}
-
-		const enRemove = dialog.querySelector("#ndSections button").textContent;
-		assert.notEqual(enRemove, zhRemove, "the buttons are re-labelled too");
+		assert.notEqual(dialog.querySelector("#ndSections button").textContent, zhRemove, "the buttons follow too");
 		assert.ok(dialog.classList.contains("nd-single-col"), "the english layout gets its own column count");
 		assert.ok(dialog.querySelector(".dialog-head").textContent.trim(), "the heading is filled in, not left blank");
 
+		const enTitles = titles();
+		assert.deepEqual(enTitles.slice(0, presets.porting.sections.length), presetsEn.porting.sections, "the template's sections follow");
+		assert.equal(enTitles.length, zhTitles.length, "the same rows, in the other words");
+		assert.notDeepEqual(enTitles.slice(presets.porting.sections.length), zhTitles.slice(presets.porting.sections.length),
+			"and the offered extras are translated with them");
 		assert.deepEqual(
-			[...dialog.querySelectorAll("#ndSections label span")].map((node) => node.textContent).slice(0, presets.porting.sections.length),
-			presets.porting.sections.map((section) => section.title),
-			"sections already on the list keep the titles the reader is working on",
+			[...dialog.querySelectorAll("#ndSections input")].map((box) => box.checked),
+			zhTicks,
+			"while the ticks stay exactly where the reader left them",
 		);
+		assert.equal(checked(), presetsEn.porting.sections.length);
+	} finally {
+		i18n.setLocale("zh");
+	}
+});
+
+test("a section the reader typed keeps its words through a language switch", async () => {
+	const { i18n, titles, add } = await open({ locale: "zh" });
+	add("我自己加的段落");
+
+	try {
+		i18n.setLocale("en");
+
+		assert.ok(titles().includes("我自己加的段落"), "nothing rewrites what was typed in");
+		assert.equal(titles().at(-1), "我自己加的段落", "and it stays last, where it was added");
 	} finally {
 		i18n.setLocale("zh");
 	}
