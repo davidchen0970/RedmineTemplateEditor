@@ -99,7 +99,7 @@ test("the level field rides the title row rather than a row of its own", () => {
 	const element = card({ type: "command", title: "run", contents: ["ls"] });
 	const level = element.querySelector("[data-blevel]");
 	const header = element.querySelector(".field-header");
-	assert.equal(level.closest(".field-header"), header, "所在層級 belongs with the heading it deepens");
+	assert.equal(level.closest(".field-header"), header, "the level field belongs with the heading it deepens");
 	assert.ok(header.querySelector("[data-b-showtitle]"), "beside the title-line switch");
 	assert.ok(header.textContent.includes(t("block.level")));
 	assert.equal(element.querySelectorAll(".grid-2").length, 0, "which frees the body field to a full row");

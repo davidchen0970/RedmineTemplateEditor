@@ -42,7 +42,7 @@ test("image drop writes an image marker into the block content", async ({ page }
 		await page.click("#previewbtn");
 		const image = page.locator("#preview img.preview-image");
 		await expect(image).toBeVisible();
-		expect(await image.evaluate((el) => el.naturalWidth), "拖進去的是可解碼的圖").toBeGreaterThan(0);
+		expect(await image.evaluate((el) => el.naturalWidth), "the dropped file decodes as an image").toBeGreaterThan(0);
 		await expect(page.locator("#preview .preview-image-pick-hint")).toHaveCount(0);
 	});
 });
@@ -77,7 +77,7 @@ test("broken images open the image-replace picker", async ({ page }) => {
 		await expect(page.locator("#out")).toHaveValue(new RegExp(`!${brokenName}!`));
 		const img = page.locator("#preview img.preview-image");
 		await expect(img).toBeVisible();
-		expect(await img.evaluate((el) => el.naturalWidth), "換進去的是真的圖").toBeGreaterThan(0);
-		await expect(page.locator("#preview .preview-image-pick-hint"), "提示跟著圖片一起消失").toHaveCount(0);
+		expect(await img.evaluate((el) => el.naturalWidth), "the replacement is a real image").toBeGreaterThan(0);
+		await expect(page.locator("#preview .preview-image-pick-hint"), "the hint disappears along with the image").toHaveCount(0);
 	});
 });

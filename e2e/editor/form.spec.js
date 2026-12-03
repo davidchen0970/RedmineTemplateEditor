@@ -5,7 +5,7 @@ test("summary lines become conclusion bullets in the Textile", async ({ page }) 
 	await test.step("fill the summary", async () => {
 		await page.fill("#summary", "機器重開後HANG");
 	});
-	await test.step("expect a bullet under 結論", async () => {
+	await test.step("expect a bullet under the conclusion heading", async () => {
 		await expect(page.locator("#out")).toHaveValue(/結論/);
 		await expect(page.locator("#out")).toHaveValue(/\* 機器重開後HANG/);
 	});

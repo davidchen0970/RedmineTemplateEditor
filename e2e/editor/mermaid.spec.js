@@ -47,8 +47,8 @@ test("a flowchart outputs a code frame, never a macro", async ({ page }) => {
 	await test.step("seed one document holding both diagrams", () => seed(page));
 	await test.step("expect the frame form in the Textile", async () => {
 		const out = await page.locator("#out").inputValue();
-		expect(out.match(/<pre><code class="mermaid">/g), "兩個圖都該是 code 框架").toHaveLength(2);
-		expect(out, "宏形式會讓沒有外掛的 Redmine 原樣顯示文字").not.toContain("{{mermaid");
+		expect(out.match(/<pre><code class="mermaid">/g), "both diagrams should come out as code frames").toHaveLength(2);
+		expect(out, "the macro form prints the text raw on a Redmine with no plugin").not.toContain("{{mermaid");
 		expect(out).not.toContain("}}");
 	});
 });
@@ -70,10 +70,10 @@ test("both diagrams draw, at a height worth looking at, each with its own PNG bu
 			tag: el.tagName.toLowerCase(),
 		})));
 		for (const [index, host] of measured.entries()) {
-			expect(host.tag, `${index}: 宿主是 div，不是留在 <pre> 裡的 code`).toBe("div");
-			expect(host.svg, `${index}: 畫出圖了`).toBe(true);
-			expect(host.source, `${index}: 高度快取與 PNG 都要靠這個來源`).toContain("graph");
-			expect(host.height, `${index}: 21px 那種壞態不能再回來`).toBeGreaterThan(60);
+			expect(host.tag, `${index}: the host is a div, not a code left inside <pre>`).toBe("div");
+			expect(host.svg, `${index}: the diagram was drawn`).toBe(true);
+			expect(host.source, `${index}: the height cache and the PNG both read this source`).toContain("graph");
+			expect(host.height, `${index}: the broken 21px height must not come back`).toBeGreaterThan(60);
 		}
 	});
 	await test.step("one download button per diagram", async () => {

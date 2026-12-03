@@ -117,7 +117,7 @@ test("status PASS / FAILED / WIP each carry their textile color span", () => {
 	}
 });
 
-test("N/A status keeps the 結論 block but drops the 執行狀態 line", () => {
+test("N/A status keeps the conclusion block but drops the status line", () => {
 	const out = textile(stateWith([], { status: "N/A" }));
 	assert.match(out, /h3\. 結論/);
 	assert.doesNotMatch(out, /執行狀態/);
