@@ -31,7 +31,7 @@ test("collapse all blocks collapses every block in the section", async ({ page }
 		}
 	});
 
-	await test.step("open the section menu and run 全部收闔區塊", async () => {
+	await test.step("open the section menu and run the collapse-all-blocks item", async () => {
 		const section = page.locator("#sections .section").first();
 		await section.locator("[data-more-toggle]").first().click();
 		await section.locator("[data-more]").first().locator("[data-collapse-block]").click();

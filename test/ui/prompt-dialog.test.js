@@ -23,7 +23,7 @@ test("prompt: confirm resolves the typed value and cancel settles with none", as
 	openPrompt({ heading: "h", label: "l", value: "x", onConfirm: (value) => confirmed.push(value) });
 	box.querySelector("[data-value]").value = "點擊";
 	box.querySelector("[data-confirm]").click();
-	assert.equal(box.hasAttribute("open"), false, "clicking 確定 closes the dialog");
+	assert.equal(box.hasAttribute("open"), false, "clicking the confirm button closes the dialog");
 	assert.deepEqual(confirmed, ["重命名", "點擊"]);
 
 	openPrompt({ heading: "h", label: "l", value: "v", onConfirm: (value) => confirmed.push(value) });

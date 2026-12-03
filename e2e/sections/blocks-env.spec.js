@@ -32,7 +32,7 @@ test("block level is clamped to the previous block level plus one", async ({ pag
 });
 
 test("environment toggle includes values in output only when enabled", async ({ page }) => {
-	await test.step("open the editor and expand the 測試環境 panel", async () => {
+	await test.step("open the editor and expand the test-environment panel", async () => {
 		await page.goto("/");
 		await page.locator('[data-collapse-target="section-env"]').click();
 		await expect(page.locator("#env")).toBeVisible();

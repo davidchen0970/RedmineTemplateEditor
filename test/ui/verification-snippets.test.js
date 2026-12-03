@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-test("verification: addVerificationSnippet appends a 結果驗證 command block", async () => {
+test("verification: addVerificationSnippet appends a result-verification command block", async () => {
 	const { makeState, createSection } = await import("../../src/core/state.js");
 	const { addVerificationSnippet } = await import("../../src/ui/formatting/verification-snippets.js");
 

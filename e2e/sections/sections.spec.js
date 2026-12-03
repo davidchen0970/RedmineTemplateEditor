@@ -40,7 +40,7 @@ test("move up/down button reorders sections", async ({ page }) => {
 	});
 });
 
-test("changing the section title button reflects into #out as h3.", async ({ page }) => {
+test("changing the section title button reflects into #out as h3", async ({ page }) => {
 	await test.step("open the editor", () => page.goto("/"));
 	const section = page.locator("#sections .section").first();
 	const ts = Date.now();

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("shortcut help dialog lists every registered shortcut", async ({ page }) => {
 	await test.step("open the editor", () => page.goto("/"));
-	await test.step("open the 更多 group, the settings dialog, and the shortcut dialog", async () => {
+	await test.step("open the More group, the settings dialog, and the shortcut dialog", async () => {
 		await page.locator('[data-header-action-group="more"] .header-action-group-toggle').click();
 		await page.click("#settingsOpen");
 		await page.click("#shortcutHelp");

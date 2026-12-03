@@ -67,15 +67,15 @@ test("the dialog's ? explains the body in the field, and offers the rest", async
 				code: Math.round(document.querySelector('#blockHelpDialog [data-role="preview"] pre').getBoundingClientRect().width),
 			};
 		});
-		expect(geometry.preview, "預覽框與 Textile 框必須左右對齊").toEqual(geometry.source);
-		expect(geometry.dialog, "說明對話框不該沿用新增表單的 420px").toBeGreaterThanOrEqual(640);
+		expect(geometry.preview, "the preview and the Textile box must line up").toEqual(geometry.source);
+		expect(geometry.dialog, "the help dialog must not inherit the 420px of the add form").toBeGreaterThanOrEqual(640);
 	});
 
 	await test.step("a sample image that does exist renders as that picture", async () => {
 		await help(page).locator('[data-body-help-type="image"]').click();
 		const image = help(page).locator('[data-role="preview"] img.preview-image');
 		await expect(image).toBeVisible();
-		expect(await image.evaluate((el) => el.naturalWidth), "載入成功就該看到圖").toBeGreaterThan(0);
+		expect(await image.evaluate((el) => el.naturalWidth), "a successful load shows the diagram").toBeGreaterThan(0);
 		await expect(help(page).locator(".preview-image-pick-hint")).toHaveCount(0, "沒有失敗就不該有提示");
 	});
 
@@ -139,8 +139,8 @@ test("neither output box needs its own scrolling", async ({ page }) => {
 					output: extra("#blockHelpDialog .block-help-output"),
 				};
 			});
-			expect(overflow.preview, `${body}: 預覽框不該有自己的捲動`).toBeLessThanOrEqual(1);
-			expect(overflow.output, `${body}: Textile 框不該有自己的捲動`).toBeLessThanOrEqual(1);
+			expect(overflow.preview, `${body}: the preview box must not scroll on its own`).toBeLessThanOrEqual(1);
+			expect(overflow.output, `${body}: the Textile box must not scroll on its own`).toBeLessThanOrEqual(1);
 		});
 	}
 
@@ -149,7 +149,7 @@ test("neither output box needs its own scrolling", async ({ page }) => {
 			const el = document.querySelector("#blockHelpDialog .dialog-body");
 			return { scroll: el.scrollHeight, view: el.clientHeight };
 		});
-		expect(room.scroll, "外層該接手多出來的內容").toBeGreaterThan(room.view);
+		expect(room.scroll, "the outer box takes the content that overflows").toBeGreaterThan(room.view);
 	});
 });
 
@@ -166,7 +166,7 @@ test("a sample picture that cannot load asks for one, and takes it", async ({ pa
 	await test.step("the missing picture says so, in the box it belongs to", async () => {
 		const hint = help(page).locator(".preview-image-pick-hint");
 		await expect(hint).toBeVisible();
-		expect((await hint.textContent()).trim().length, "看得懂的字，不是破圖圖示").toBeGreaterThan(6);
+		expect((await hint.textContent()).trim().length, "readable words, not a broken-image icon").toBeGreaterThan(6);
 		await expect(help(page).locator('[data-role="preview"] img.preview-image')).toHaveClass(/preview-image-pick/);
 	});
 
@@ -180,9 +180,9 @@ test("a sample picture that cannot load asks for one, and takes it", async ({ pa
 		});
 		const image = help(page).locator('[data-role="preview"] img.preview-image[src^="data:"]');
 		await expect(image).toBeVisible();
-		expect(await image.evaluate((el) => el.naturalWidth), "重新渲染後是真的圖").toBeGreaterThan(0);
-		await expect(help(page).locator(".preview-image-pick-hint"), "提示該跟著消失").toHaveCount(0);
+		expect(await image.evaluate((el) => el.naturalWidth), "after a re-render it is a real image").toBeGreaterThan(0);
+		await expect(help(page).locator(".preview-image-pick-hint"), "the hint goes away with it").toHaveCount(0);
 	});
 
-	expect(await help(page).isVisible(), "換圖不該把說明關掉").toBe(true);
+	expect(await help(page).isVisible(), "replacing the image must not close the help dialog").toBe(true);
 });

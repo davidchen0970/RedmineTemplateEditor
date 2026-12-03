@@ -263,7 +263,7 @@ test("duplicating and deleting a segment change the block", () => {
 	assert.equal(block.contents[0].content, "");
 });
 
-test("the annotation group sits below 前面加一段說明, as the output orders them", () => {
+test("the annotation group sits below the intro field, as the output orders them", () => {
 	const { element } = harness(codeBlock());
 	const annotation = element.querySelector("[data-work]");
 	const intro = element.querySelector("[data-b-intro]");
