@@ -220,7 +220,7 @@ export const zh = {
 	"shortcut.err.run": "快捷鍵失敗: {msg}",
 	"preview.empty": "尚無可預覽內容",
 	"image.loadFailTitle": "圖片載入失敗，點一下可重新選擇圖片",
-	"image.pickHint": "点这里选择预览图片",
+	"image.pickHint": "點這裡選擇預覽圖片",
 	"toast.exportCopied": "已複製 Textile，並同時儲存成 JSON 檔案",
 	"mermaid.exportTitle": "下載 PNG",
 	"mermaid.size": "尺寸方式",

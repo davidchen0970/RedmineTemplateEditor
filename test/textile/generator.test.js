@@ -146,7 +146,7 @@ test("blockLevel below 1 or fractional is normalised to a real textile heading",
 	const b = { type: "none", title: "t", contents: ["內文"], level: 1.9 };
 	const out = textile(stateWith([b]));
 	assert.doesNotMatch(out, /undefined/);
-	assert.match(out, /内文|內文/);
+	assert.match(out, /內文/);
 });
 
 test("showTitle false emits content untouched (not marker-prefixed)", () => {

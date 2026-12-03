@@ -68,7 +68,7 @@ test("the dialog's ? explains the body in the field, and offers the rest", async
 			};
 		});
 		expect(geometry.preview, "預覽框與 Textile 框必須左右對齊").toEqual(geometry.source);
-		expect(geometry.dialog, "說明對話框不該沿用新增表单的 420px").toBeGreaterThanOrEqual(640);
+		expect(geometry.dialog, "說明對話框不該沿用新增表單的 420px").toBeGreaterThanOrEqual(640);
 	});
 
 	await test.step("a sample image that does exist renders as that picture", async () => {
@@ -184,5 +184,5 @@ test("a sample picture that cannot load asks for one, and takes it", async ({ pa
 		await expect(help(page).locator(".preview-image-pick-hint"), "提示該跟著消失").toHaveCount(0);
 	});
 
-	expect(await help(page).isVisible(), "換圖不该把說明關掉").toBe(true);
+	expect(await help(page).isVisible(), "換圖不該把說明關掉").toBe(true);
 });

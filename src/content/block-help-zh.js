@@ -93,7 +93,7 @@ export const blockHelpZh = {
             { key: "block.type", hint: "支援任意程式語言（如 c / cpp / python / dts / cfg 等），未在下拉清單中亦可直接輸入，該字串將作為語法高亮依據。" },
             { key: "block.title", hint: "填入檔案或單元名稱（例如 sol-main.cpp），將輸出為該區塊的首行標題；留白時會退回 api.c。" },
             { key: "block.content", hint: "填入程式碼本體；若需加入多段程式碼，可點擊「新增內容」，各段可分別指定所屬語言。" },
-            { key: "block.moreFields", hint: "附記標題與附記收納於此。附記留空就不會輸出任何东西；要改掉既有附記，直接編輯或清空文字即可。" },
+            { key: "block.moreFields", hint: "附記標題與附記收納於此。附記留空就不會輸出任何東西；要改掉既有附記，直接編輯或清空文字即可。" },
         ],
         tips: [
             "附記本身會以收合框輸出，而一個主體只能包一層框。",
