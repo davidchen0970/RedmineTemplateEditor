@@ -172,11 +172,11 @@ dialog::backdrop,
 	to { opacity: 0; }
 }
 
-dialog.closing {
+dialog[open].closing {
 	animation: mo-pop-out var(--mo) var(--mo-ease) both;
 }
 
-dialog.closing::backdrop {
+dialog[open].closing::backdrop {
 	animation: mo-fade-out var(--mo) var(--mo-easeio) both;
 }
 

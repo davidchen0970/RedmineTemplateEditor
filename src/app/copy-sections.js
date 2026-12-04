@@ -1,5 +1,6 @@
 import { sectionsTextile } from "../textile/generator.js";
 import { textileOptions } from "../textile/output-options.js";
+import { closeDialog } from "../ui/dialogs/animated-close.js";
 import { dismissOnBackdrop } from "../ui/dialogs/dismiss-on-backdrop.js";
 import { t } from "../i18n.js";
 
@@ -32,7 +33,7 @@ function ensureDialog() {
 		resolveSelected = null;
 		if (settle) settle([]);
 	});
-	boxRef.querySelector("[data-cancel]").onclick = () => boxRef.close();
+	boxRef.querySelector("[data-cancel]").onclick = () => closeDialog(boxRef);
 	dismissOnBackdrop(boxRef);
 	return boxRef;
 }
@@ -69,7 +70,7 @@ async function copySections(state, renderer) {
 		const selected = sections.filter((_, index) => checks[index].checked);
 		const settle = resolveSelected;
 		resolveSelected = null;
-		box.close();
+		closeDialog(box);
 		if (settle) settle(selected);
 	};
 

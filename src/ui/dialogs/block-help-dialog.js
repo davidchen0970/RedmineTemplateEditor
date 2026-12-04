@@ -8,6 +8,7 @@ import { createMermaidRenderer } from "../output/mermaid-render.js";
 import { bodyName, parseChoice } from "../editor/body-choice.js";
 import { defaultTitle } from "../editor/block-view.js";
 import { toast } from "../shell/notifications.js";
+import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { getLocale, t } from "../../i18n.js";
 
@@ -53,7 +54,7 @@ function ensureDialog() {
 			<button type="button" class="primary" data-role="close"></button>
 		</div>`;
 	dialog.querySelector('[data-role="copy"]').onclick = () => copyOutput(dialog);
-	dialog.querySelector('[data-role="close"]').onclick = () => dialog.close();
+	dialog.querySelector('[data-role="close"]').onclick = () => closeDialog(dialog);
 	dismissOnBackdrop(dialog);
 	dialog.addEventListener("close", () => {
 		if (sourceButton && document.contains(sourceButton)) sourceButton.focus();

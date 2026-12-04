@@ -1,4 +1,5 @@
 import { presets, presetsEn } from "../../core/state.js";
+import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
 import { applyStaticText, getLocale, t } from "../../i18n.js";
 
@@ -58,18 +59,6 @@ function finish(value) {
 	const resolve = pendingResolve;
 	pendingResolve = null;
 	resolve(value);
-}
-
-function closeAnimated() {
-	if (!dialog) return;
-	dialog.classList.add("closing");
-	const onEnd = (event) => {
-		if (event.target !== dialog) return;
-		dialog.removeEventListener("animationend", onEnd);
-		dialog.classList.remove("closing");
-		dialog.close();
-	};
-	dialog.addEventListener("animationend", onEnd);
 }
 
 export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingType = "") {
@@ -159,14 +148,14 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingTyp
 	};
 
 	cancelBtn.onclick = () => {
-		closeAnimated();
+		closeDialog(root);
 	};
 
 	confirmBtn.onclick = () => {
 		const name = nameInput.value.trim() || defaultName;
 		const sections = sectionRows.filter((row) => row.enabled).map((row) => ({ title: rowTitle(row), enabled: true }));
 		finish({ name, noteType, sections });
-		closeAnimated();
+		closeDialog(root);
 	};
 
 	nameInput.value = defaultName;

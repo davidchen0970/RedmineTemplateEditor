@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { segmentedIndicatorPosition } from "../../src/ui/output/output-view.js";
+import { DIALOG_LEAVE_MS } from "../../src/ui/motion/timing.js";
 
 const cssPath = join(dirname(fileURLToPath(import.meta.url)), "../../assets/styles/motion.css");
 const css = readFileSync(cssPath, "utf8");
@@ -64,4 +65,16 @@ test("the sliding tab indicator rides under the active tab", () => {
 test("segmentedIndicatorPosition maps the active tab rect", () => {
 	assert.deepEqual(segmentedIndicatorPosition({ left: 40 }, { left: 152, width: 84 }), { left: 112, width: 84 });
 	assert.deepEqual(segmentedIndicatorPosition({ left: 12 }, { left: 0, width: 60 }), { left: -12, width: 60 });
+});
+
+test("a dialog leaves with an animation of its own instead of vanishing", () => {
+	assert.match(css, /dialog\[open\]\.closing\s*\{\s*animation:\s*mo-pop-out var\(--mo\) var\(--mo-ease\) both/);
+	assert.match(css, /dialog\[open\]\.closing::backdrop\s*\{\s*animation:\s*mo-fade-out var\(--mo\)/);
+	assert.match(css, /@keyframes mo-pop-out\s*\{\s*from \{[^}]*opacity: 1;[\s\S]*?to \{[^}]*opacity: 0;/);
+	assert.match(css, /@keyframes mo-fade-out\s*\{\s*from \{[^}]*opacity: 1;[\s\S]*?to \{[^}]*opacity: 0;/);
+});
+
+test("the dialog exit runs for the length of time closeDialog holds the dialog open", () => {
+	assert.match(css, new RegExp(`--mo:\\s*${DIALOG_LEAVE_MS}ms`),
+		"closeDialog waits on --mo, so the mirror in timing.js has to be the stylesheet's number");
 });
