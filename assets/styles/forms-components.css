@@ -327,39 +327,3 @@
 	margin-top: 3px
 }
 
-.field-help-dialog {
-	width: min(620px, calc(100vw - 32px))
-}
-
-.field-help-dialog .field-help-label {
-	margin: 16px 0 5px;
-	font-size: 12px
-}
-
-.field-help-dialog .field-help-why {
-	font-size: 13px;
-	line-height: 1.65
-}
-
-.field-help-dialog .field-help-output {
-	max-height: 300px;
-	padding: 10px 12px;
-	background: var(--panel-2);
-	font-size: 12px
-}
-
-.field-help-dialog .field-help-tips {
-	padding-left: 20px;
-	font-size: 13px;
-	line-height: 1.65
-}
-
-.field-help-dialog .field-help-tips li + li {
-	margin-top: 5px
-}
-
-.field-help-dialog .dialog-actions {
-	display: flex;
-	justify-content: flex-end;
-	margin-top: 18px
-}

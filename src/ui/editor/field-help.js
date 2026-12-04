@@ -118,7 +118,7 @@ function copyButton(output, pre) {
 	return copy;
 }
 
-export function renderHelpBody(entry, { body = "", onArticle = null } = {}) {
+export function renderHelpBody(entry, { body = "", onArticle = null, preview = null } = {}) {
 	const parts = [];
 	parts.push(el("div", "field-help-label", t("formhelp.why")));
 	parts.push(el("p", "field-help-why", entry.why));
@@ -133,6 +133,8 @@ export function renderHelpBody(entry, { body = "", onArticle = null } = {}) {
 		head.appendChild(copyButton(output, pre));
 		parts.push(head);
 	}
+
+	if (output && preview) parts.push(...preview(output));
 
 	if (entry.tips?.length) {
 		parts.push(el("div", "field-help-label", t("formhelp.tips")));

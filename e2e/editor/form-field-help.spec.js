@@ -187,6 +187,21 @@ test("the popover expands into a dialog and hands the field back", async ({ page
 		await expect(pop(page)).toBeHidden();
 	});
 
+	await test.step("and show what Redmine renders from it", async () => {
+		const preview = dialog.locator(".field-help-preview");
+		const items = preview.locator("li");
+		await expect(preview).toBeVisible();
+		expect(await items.count()).toBeGreaterThanOrEqual(2);
+		await expect(items.first()).not.toBeEmpty();
+		await expect(page.locator(".field-help-preview")).toHaveCount(1, "one rendered block, in the expanded view");
+		const shape = await preview.evaluate((box) => ({
+			height: box.getBoundingClientRect().height,
+			content: box.scrollHeight,
+		}));
+		expect(shape.height - shape.content, "the rendered block is sized by its content, not by the output panel's height")
+			.toBeLessThan(2);
+	});
+
 	await test.step("leaving it returns to the form with the words intact", async () => {
 		await page.keyboard.press("Escape");
 		await expect(dialog).toBeHidden();

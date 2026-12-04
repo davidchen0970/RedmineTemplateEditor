@@ -38,6 +38,7 @@ async function harness() {
 
 const { formFieldHelpZh } = await import("../../src/content/form-field-help-zh.js");
 const { formFieldHelpEn } = await import("../../src/content/form-field-help-en.js");
+const { textileToPreviewHtml } = await import("../../src/textile/preview.js");
 const { FIELD_HELP_KEYS } = await import("../../src/ui/editor/field-help.js");
 const { getLocale, setLocale, t } = await import("../../src/i18n.js");
 const entry = (key) => (getLocale() === "en" ? formFieldHelpEn : formFieldHelpZh)[key];
@@ -56,7 +57,7 @@ test("the popover offers to expand every field it explains", async () => {
 	}
 });
 
-test("expanding opens the same three sections in a dialog", async () => {
+test("expanding opens the same article in a dialog", async () => {
 	const h = await harness();
 	h.click(h.btn("summary"));
 	h.click(h.expand());
@@ -113,6 +114,34 @@ test("the content field's dialog still reaches the body article", async () => {
 	h.click(article);
 	assert.ok(h.article(), "the body article opened");
 	assert.match(h.article().querySelector(".dialog-head").textContent, /log/, "for the body the box is using");
+});
+
+test("the expanded dialog shows the note as Redmine will render it", async () => {
+	const h = await harness();
+	h.click(h.btn("summary"));
+	h.click(h.expand());
+
+	const sample = h.fieldSampleTextile(entry("summary").sample, "");
+	const preview = h.dialog().querySelector('[data-role="preview"]');
+	assert.ok(preview, "the expanded help shows the rendered result, not only its Textile");
+	assert.equal(preview.innerHTML, textileToPreviewHtml(sample), "rendered by the app's own preview, not a second parser");
+	assert.ok(preview.querySelectorAll("li").length >= 2, "the bullets really came out as a list");
+});
+
+test("the popover stays the quick look: source only, no rendered block", async () => {
+	const h = await harness();
+	h.click(h.btn("summary"));
+	assert.ok(h.pop().querySelector(".field-help-output"), "the popover keeps the Textile");
+	assert.equal(h.pop().querySelector(".field-help-preview"), null, "and leaves the picture for the expanded view");
+});
+
+test("a diagram box's preview says the chart is drawn by the CDN component", async () => {
+	const h = await harness();
+	h.open({ key: "blockContent", body: "mermaid" });
+	const preview = h.dialog().querySelector('[data-role="preview"]');
+	assert.ok(preview.querySelector(".mermaid"), "the mermaid body reaches the preview as a diagram host");
+	const note = h.dialog().querySelector('[data-role="previewNote"]');
+	assert.equal(note.hidden, false, "while it is still the diagram's own source, the reader is told why");
 });
 
 test("an unknown field has nothing to expand", async () => {

@@ -171,6 +171,7 @@ export const en = {
 	"formhelp.why": "What belongs here",
 	"formhelp.tips": "Good to know",
 	"formhelp.output": "This is what it outputs",
+	"formhelp.preview": "This is how it looks in Redmine",
 	"formhelp.sampleTitle": "SOL goes silent after the host reboots",
 	"formhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
 	"formhelp.copied": "Example Textile copied",

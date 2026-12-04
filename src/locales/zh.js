@@ -172,6 +172,7 @@ export const zh = {
 	"formhelp.why": "適合放什麼",
 	"formhelp.tips": "小提醒",
 	"formhelp.output": "這樣填會輸出成",
+	"formhelp.preview": "Redmine 上看起來會像這樣",
 	"formhelp.sampleTitle": "SOL 在 host 重啟後沒有輸出",
 	"formhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
 	"formhelp.copied": "已複製範例 Textile",
