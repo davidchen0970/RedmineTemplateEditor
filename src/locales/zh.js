@@ -167,6 +167,16 @@ export const zh = {
 	"blockhelp.copied": "已複製範例 Textile",
 	"blockhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
 
+	"formhelp.open": "「{field}」這一欄怎麼填？",
+	"formhelp.heading": "「{field}」這一欄怎麼填",
+	"formhelp.why": "適合放什麼",
+	"formhelp.tips": "小提醒",
+	"formhelp.output": "這樣填會輸出成",
+	"formhelp.sampleTitle": "SOL 在 host 重啟後沒有輸出",
+	"formhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
+	"formhelp.copied": "已複製範例 Textile",
+	"formhelp.bodyHelp": "看這個主體的說明",
+
 	"status.saveDefault": "已自動儲存 --",
 	"status.exported": "已包含於輸出",
 	"status.notExported": "未包含於輸出",

@@ -1,5 +1,6 @@
 import { createEnvItem, normalizeEnvironment, presets, escapeHtml } from "../../core/state.js";
 import { confirmDelete } from "../dialogs/confirm-dialog.js";
+import { fieldHelpNode } from "./field-help.js";
 import { t } from "../../i18n.js";
 
 const ENV_HINTS = {
@@ -179,6 +180,7 @@ export function createFormRenderer({ getState, changed, onPresetClick, findSecti
 
 			const actions = document.createElement("div");
 			actions.className = "actions";
+			actions.appendChild(fieldHelpNode("envValue", { name: item.label }));
 			let hintEl = null;
 			const hint = ENV_HINTS[item.label];
 			if (hint) {

@@ -166,6 +166,16 @@ export const en = {
 	"blockhelp.copied": "Example Textile copied",
 	"blockhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
 
+	"formhelp.open": "How do I fill in “{field}”?",
+	"formhelp.heading": "Filling in “{field}”",
+	"formhelp.why": "What belongs here",
+	"formhelp.tips": "Good to know",
+	"formhelp.output": "This is what it outputs",
+	"formhelp.sampleTitle": "SOL goes silent after the host reboots",
+	"formhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
+	"formhelp.copied": "Example Textile copied",
+	"formhelp.bodyHelp": "Read the article for this body",
+
 	"status.saveDefault": "Auto-saved --",
 	"status.exported": "Exported",
 	"status.notExported": "Not exported",

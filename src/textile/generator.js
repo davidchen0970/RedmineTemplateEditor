@@ -74,7 +74,7 @@ function cleanEnvListLine(lineText) {
 	return noNumber;
 }
 
-function envTextileLines(label, value) {
+export function envTextileLines(label, value) {
 	const raw = String(value ?? "");
 	const formattedLines = raw
 		.replace(/\r\n?/g, "\n")
