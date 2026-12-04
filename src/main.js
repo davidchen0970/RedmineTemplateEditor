@@ -20,6 +20,7 @@ import { setupBlockLevelToggle } from "./ui/theme/block-level.js";
 import { setupWorkspaceResize } from "./ui/shell/workspace-resize.js";
 import { setupImageReplacePicker } from "./ui/dialogs/image-replace-picker.js";
 import { openBlockHelp, refreshBlockHelp } from "./ui/dialogs/block-help-dialog.js";
+import { openFieldHelpDialog } from "./ui/dialogs/field-help-dialog.js";
 import { installFieldHelp } from "./ui/editor/field-help.js";
 import { setupSettingsDialog } from "./ui/dialogs/settings-dialog.js";
 import { setupAnimatedDialogClose } from "./ui/dialogs/animated-close.js";
@@ -196,6 +197,7 @@ setupDetailsSlide();
 setupAnimatedDialogClose();
 installFieldHelp({
 	openBodyHelp: (type, trigger, word) => openBlockHelp(type, { word, trigger }),
+	openFullHelp: (field) => openFieldHelpDialog(field),
 });
 setupI18n();
 save();

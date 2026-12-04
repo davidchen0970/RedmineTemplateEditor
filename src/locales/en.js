@@ -175,6 +175,7 @@ export const en = {
 	"formhelp.copyFail": "Copy failed — the example is selected, press Ctrl/⌘ + C",
 	"formhelp.copied": "Example Textile copied",
 	"formhelp.bodyHelp": "Read the article for this body",
+	"formhelp.expand": "Expand",
 
 	"status.saveDefault": "Auto-saved --",
 	"status.exported": "Exported",

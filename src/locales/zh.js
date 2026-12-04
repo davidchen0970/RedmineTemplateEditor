@@ -176,6 +176,7 @@ export const zh = {
 	"formhelp.copyFail": "複製失敗，已把範例選起來，請按 Ctrl/⌘ + C",
 	"formhelp.copied": "已複製範例 Textile",
 	"formhelp.bodyHelp": "看這個主體的說明",
+	"formhelp.expand": "展開來看",
 
 	"status.saveDefault": "已自動儲存 --",
 	"status.exported": "已包含於輸出",

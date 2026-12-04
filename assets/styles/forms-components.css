@@ -256,8 +256,31 @@
 }
 
 .field-help-head {
+	flex: 1 1 auto;
 	font-size: 13px;
 	font-weight: 700
+}
+
+.field-help-top {
+	display: flex;
+	align-items: baseline;
+	gap: 8px
+}
+
+.field-help-expand {
+	flex: 0 0 auto;
+	padding: 1px 7px;
+	border-color: transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--primary);
+	font-size: 11px;
+	font-weight: 650
+}
+
+.field-help-expand:hover,
+.field-help-expand:focus-visible {
+	border-color: var(--primary)
 }
 
 .field-help-label {
@@ -276,7 +299,7 @@
 	margin: 0;
 	padding: 8px 10px;
 	max-height: 168px;
-	overflow: auto;
+	overflow-y: auto;
 	border: 1px solid var(--line);
 	border-radius: 10px;
 	background: var(--field);
@@ -284,7 +307,8 @@
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 11px;
 	line-height: 1.5;
-	white-space: pre
+	white-space: pre-wrap;
+	overflow-wrap: anywhere
 }
 
 .field-help-output-head {
@@ -301,4 +325,41 @@
 
 .field-help-tips li + li {
 	margin-top: 3px
+}
+
+.field-help-dialog {
+	width: min(620px, calc(100vw - 32px))
+}
+
+.field-help-dialog .field-help-label {
+	margin: 16px 0 5px;
+	font-size: 12px
+}
+
+.field-help-dialog .field-help-why {
+	font-size: 13px;
+	line-height: 1.65
+}
+
+.field-help-dialog .field-help-output {
+	max-height: 300px;
+	padding: 10px 12px;
+	background: var(--panel-2);
+	font-size: 12px
+}
+
+.field-help-dialog .field-help-tips {
+	padding-left: 20px;
+	font-size: 13px;
+	line-height: 1.65
+}
+
+.field-help-dialog .field-help-tips li + li {
+	margin-top: 5px
+}
+
+.field-help-dialog .dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 18px
 }

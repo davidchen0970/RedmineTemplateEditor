@@ -294,6 +294,13 @@ test("the sample can be taken to the clipboard", () => {
 	closeFieldHelp();
 });
 
+test("the popover only offers to expand when a larger view is wired up", () => {
+	closeFieldHelp();
+	click(btn("ref"));
+	assert.equal(pop().querySelector('[data-role="expand"]'), null, "this harness installed no full view, so it must not advertise one");
+	closeFieldHelp();
+});
+
 test("driving the help never threw inside a listener", () => {
 	assert.deepEqual(errors, []);
 });

@@ -27,6 +27,7 @@ const popup = createAnchoredPopup({ className: "field-help-pop" });
 let trigger = null;
 let owner = null;
 let openBodyHelp = null;
+let openFullHelp = null;
 
 function entryOf(button) {
 	return helpFor()[button.dataset.fieldHelp] || null;
@@ -117,48 +118,79 @@ function copyButton(output, pre) {
 	return copy;
 }
 
+export function renderHelpBody(entry, { body = "", onArticle = null } = {}) {
+	const parts = [];
+	parts.push(el("div", "field-help-label", t("formhelp.why")));
+	parts.push(el("p", "field-help-why", entry.why));
+
+	const output = fieldSampleTextile(entry.sample, body);
+	if (output) {
+		parts.push(el("div", "field-help-label", t("formhelp.output")));
+		const pre = el("pre", "field-help-output", output);
+		pre.tabIndex = 0;
+		parts.push(pre);
+		const head = el("div", "field-help-output-head");
+		head.appendChild(copyButton(output, pre));
+		parts.push(head);
+	}
+
+	if (entry.tips?.length) {
+		parts.push(el("div", "field-help-label", t("formhelp.tips")));
+		const list = el("ul", "field-help-tips");
+		list.append(...entry.tips.map((tip) => el("li", "", tip)));
+		parts.push(list);
+	}
+
+	if (entry.sample?.bodyHelp && onArticle && body) {
+		const toArticle = el("button", "small", t("formhelp.bodyHelp"));
+		toArticle.type = "button";
+		toArticle.dataset.role = "article";
+		toArticle.onclick = onArticle;
+		parts.push(toArticle);
+	}
+	return parts;
+}
+
+function articleOpener(button) {
+	if (!openBodyHelp || !button?.dataset?.helpBody) return null;
+	return () => {
+		const from = trigger;
+		const choice = from?.dataset?.helpWord || "";
+		close();
+		openBodyHelp(button.dataset.helpBody, from, choice);
+	};
+}
+
+function expandButton(button) {
+	if (!openFullHelp) return null;
+	const node = el("button", "field-help-expand", t("formhelp.expand"));
+	node.type = "button";
+	node.dataset.role = "expand";
+	node.onclick = () => {
+		openFullHelp({
+			key: button.dataset.fieldHelp,
+			name: wordOf(button),
+			body: button.dataset.helpBody || "",
+			word: button.dataset.helpWord || "",
+			trigger: button,
+		});
+		close();
+	};
+	return node;
+}
+
 function buildNode(node, button, entry) {
-	const body = button.dataset.helpBody;
 	const word = wordOf(button);
 	node.replaceChildren();
 	node.dataset.fieldHelpKey = button.dataset.fieldHelp;
 	node.setAttribute("role", "dialog");
 	node.setAttribute("aria-label", t("formhelp.heading", { field: word }));
-	node.appendChild(el("div", "field-help-head", t("formhelp.heading", { field: word })));
-
-	node.appendChild(el("div", "field-help-label", t("formhelp.why")));
-	node.appendChild(el("p", "field-help-why", entry.why));
-
-	const output = fieldSampleTextile(entry.sample, body);
-	if (output) {
-		node.appendChild(el("div", "field-help-label", t("formhelp.output")));
-		const pre = el("pre", "field-help-output", output);
-		pre.tabIndex = 0;
-		node.appendChild(pre);
-		const head = el("div", "field-help-output-head");
-		head.appendChild(copyButton(output, pre));
-		node.appendChild(head);
-	}
-
-	if (entry.tips?.length) {
-		node.appendChild(el("div", "field-help-label", t("formhelp.tips")));
-		const list = el("ul", "field-help-tips");
-		list.append(...entry.tips.map((tip) => el("li", "", tip)));
-		node.appendChild(list);
-	}
-
-	if (entry.sample?.bodyHelp && openBodyHelp && body) {
-		const toArticle = el("button", "small", t("formhelp.bodyHelp"));
-		toArticle.type = "button";
-		toArticle.dataset.role = "article";
-		toArticle.onclick = () => {
-			const from = trigger;
-			const choice = from?.dataset?.helpWord || "";
-			close();
-			openBodyHelp(body, from, choice);
-		};
-		node.appendChild(toArticle);
-	}
+	const top = el("div", "field-help-top");
+	top.appendChild(el("div", "field-help-head", t("formhelp.heading", { field: word })));
+	const expand = expandButton(button);
+	if (expand) top.appendChild(expand);
+	node.appendChild(top);
+	node.append(...renderHelpBody(entry, { body: button.dataset.helpBody, onArticle: articleOpener(button) }));
 }
 
 function isOpen() {
@@ -214,8 +246,9 @@ export function closeFieldHelp() {
 	close();
 }
 
-export function installFieldHelp({ openBodyHelp: openBody } = {}) {
+export function installFieldHelp({ openBodyHelp: openBody, openFullHelp: openFull } = {}) {
 	if (openBody) openBodyHelp = openBody;
+	if (openFull) openFullHelp = openFull;
 	owner = document;
 	labelAll();
 	document.addEventListener("click", (event) => {

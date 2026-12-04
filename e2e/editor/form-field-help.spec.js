@@ -169,6 +169,41 @@ test("the lead-in ? opens the copy without folding the part shut", async ({ page
 	});
 });
 
+test("the popover expands into a dialog and hands the field back", async ({ page }) => {
+	const dialog = page.locator("dialog#fieldHelpDialog");
+
+	await test.step("open the editor and the summary help", async () => {
+		await page.goto("/");
+		await openHelp(page, "summary");
+	});
+
+	await test.step("expand it", async () => {
+		await pop(page).locator('[data-role="expand"]').click();
+		await settle(page, "dialog#fieldHelpDialog");
+		await expect(dialog).toBeVisible();
+		await expect(dialog.locator(".field-help-why")).not.toBeEmpty();
+		await expect(dialog.locator(".field-help-tips li").first()).toBeVisible();
+		await expect(dialog.locator(".field-help-output")).toContainText("* ");
+		await expect(pop(page)).toBeHidden();
+	});
+
+	await test.step("leaving it returns to the form with the words intact", async () => {
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(page.locator('[data-field-help="summary"]')).toBeFocused();
+		await expect(page.locator("#summary")).not.toBeFocused();
+	});
+
+	await test.step("another field reuses the same dialog", async () => {
+		await openHelp(page, "ref");
+		await pop(page).locator('[data-role="expand"]').click();
+		await settle(page, "dialog#fieldHelpDialog");
+		await expect(dialog).toBeVisible();
+		await expect(page.locator("dialog#fieldHelpDialog")).toHaveCount(1);
+		await expect(dialog.locator(".dialog-head")).toContainText((await page.locator("label.field:has(#ref) span").first().textContent()).trim());
+	});
+});
+
 test("the help is written in the language the interface is in", async ({ page }) => {
 	let first;
 	await test.step("open the editor and read the reference help", async () => {
