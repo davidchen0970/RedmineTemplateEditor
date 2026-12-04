@@ -126,7 +126,6 @@ export const formFieldHelpZh = {
 			"每一段各包一個框，兩段就是兩個框，中間不會自己插入標題。",
 			"implementation 主體下，第二段之後會出現「語言」欄位，各段可以用不同語言。",
 			"內容全空的段落不會進輸出。",
-			"右鍵可以在純文字裡快速上色彩、背景與行內程式碼（`@code@`）。",
 		],
 		sample: {
 			source: "block",

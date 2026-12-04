@@ -285,6 +285,28 @@ test("a ? built by a later render is wired by the same listener", () => {
 	late.innerHTML = "";
 });
 
+test("the popover tells the reader about the selection menu", () => {
+	closeFieldHelp();
+	click(btn("ref"));
+	const notes = pop().querySelectorAll(".field-help-selection");
+	assert.equal(notes.length, 1, "每個框都講，而且只講一次");
+	assert.equal(notes[0].textContent, t("formhelp.selectionNote"));
+	assert.ok(pop().textContent.includes(t("formhelp.selection")), "and it is labelled, not just a stray paragraph");
+	closeFieldHelp();
+});
+
+test("the selection hint sits where a quick look will actually find it", () => {
+	closeFieldHelp();
+	click(btn("summary"));
+	const parts = [...pop().children];
+	const hint = parts.indexOf(pop().querySelector(".field-help-selection"));
+	const sample = parts.indexOf(pop().querySelector(".field-help-output"));
+	const tips = parts.indexOf(pop().querySelector(".field-help-tips"));
+	assert.ok(hint >= 0 && sample > hint, "above the sample, not buried under the tips");
+	assert.ok(tips > sample, "the tips stay last, as the part a reader skims when they want more");
+	closeFieldHelp();
+});
+
 test("the sample can be taken to the clipboard", () => {
 	closeFieldHelp();
 	click(btn("ref"));

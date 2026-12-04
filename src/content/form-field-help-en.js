@@ -126,7 +126,6 @@ export const formFieldHelpEn = {
 			"Every segment gets its own box: two segments are two boxes, and no heading is inserted between them.",
 			"For an implementation body, every segment after the first grows a Language field, so segments can use different languages.",
 			"A segment whose content is blank adds nothing to the output.",
-			"The right-click menu adds colour, background and inline code (`@code@`) to plain text.",
 		],
 		sample: {
 			source: "block",

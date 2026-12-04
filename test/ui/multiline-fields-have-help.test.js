@@ -213,6 +213,16 @@ test("會產出多行框的檔案都被這張網抓住了", () => {
 	}
 });
 
+test("右鍵選單還是掛在每一種框上，說明才敢保證它", () => {
+	const menus = ["text-color-menu.js", "text-background-menu.js", "text-code-menu.js"];
+	for (const file of menus) {
+		const path = join(ROOT, "src", "ui", "formatting", file);
+		const code = readFileSync(path, "utf8");
+		assert.match(code, /TEXTAREA/, `${file} 不再把 textarea 當成目標，但每個欄位的說明都保證選字按右鍵會開選單`);
+		assert.match(code, /selectionStart/, `${file} 不再看選取範圍，說明的「選好文字再按右鍵」就不對了`);
+	}
+});
+
 test("載入這些渲染器沒有在監聽器裡丟出錯誤", () => {
 	assert.deepEqual(errors, []);
 });

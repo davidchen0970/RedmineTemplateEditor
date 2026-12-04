@@ -122,6 +122,8 @@ export function renderHelpBody(entry, { body = "", onArticle = null, preview = n
 	const parts = [];
 	parts.push(el("div", "field-help-label", t("formhelp.why")));
 	parts.push(el("p", "field-help-why", entry.why));
+	parts.push(el("div", "field-help-label", t("formhelp.selection")));
+	parts.push(el("p", "field-help-selection", t("formhelp.selectionNote")));
 
 	const output = fieldSampleTextile(entry.sample, body);
 	if (output) {

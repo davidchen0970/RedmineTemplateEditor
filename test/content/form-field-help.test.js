@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formFieldHelpZh } from "../../src/content/form-field-help-zh.js";
 import { formFieldHelpEn } from "../../src/content/form-field-help-en.js";
+import { BACKGROUND_PROP, COLOR_PROP, buildStyleSpan } from "../../src/ui/formatting/inline-styles.js";
+import { applyCodeWrap } from "../../src/ui/formatting/code-markers.js";
 import { LOCALES } from "../../src/i18n.js";
 
 const DICTIONARIES = { zh: formFieldHelpZh, en: formFieldHelpEn };
@@ -59,6 +61,32 @@ test("every field a help names is a real dictionary key in both languages", () =
 				const value = LOCALES[locale][labelKey];
 				assert.ok(typeof value === "string" && value.trim(), `${key}: ${labelKey} 在 ${locale} 裡不存在`);
 				assert.notEqual(value, labelKey, `${key}: ${labelKey} 在 ${locale} 裡原樣吐出鍵名，是打錯了吧`);
+			}
+		}
+	}
+});
+
+test("the selection note quotes the markup the menu really builds", () => {
+	const colour = buildStyleSpan(`${COLOR_PROP}:red`, "…");
+	const background = buildStyleSpan(`${BACKGROUND_PROP}:yellow`, "…");
+	const wrapped = applyCodeWrap("see the note", 8, 12).value;
+	assert.equal(wrapped, "see the @note@", "the inline-code item wraps in @…@");
+	for (const locale of Object.keys(LOCALES)) {
+		const note = LOCALES[locale]["formhelp.selectionNote"];
+		assert.ok(note.includes(colour), `${locale}: the note no longer shows the colour markup the menu inserts (${colour})`);
+		assert.ok(note.includes(background), `${locale}: the note no longer shows the background markup (${background})`);
+		assert.ok(note.includes("@…@"), `${locale}: the note no longer shows the inline-code marker`);
+		assert.match(note, /Textile/, `${locale}: the note must say the inserted text is Textile, not styling`);
+	}
+});
+
+test("the selection menu is explained once, not in every article too", () => {
+	const repeated = [/右鍵/, /right-click/i];
+	for (const [locale, dictionary] of Object.entries(DICTIONARIES)) {
+		for (const [key, entry] of Object.entries(dictionary)) {
+			const prose = [entry.why, ...entry.tips].join("\n");
+			for (const phrase of repeated) {
+				assert.ok(!phrase.test(prose), `${locale}/${key} repeats the right-click story; the shared note covers every box`);
 			}
 		}
 	}

@@ -604,7 +604,8 @@
 	font-size: 12px
 }
 
-.field-help-dialog .field-help-why {
+.field-help-dialog .field-help-why,
+.field-help-dialog .field-help-selection {
 	font-size: 13px;
 	line-height: 1.65
 }

@@ -171,6 +171,8 @@ export const zh = {
 	"formhelp.heading": "「{field}」這一欄怎麼填",
 	"formhelp.why": "適合放什麼",
 	"formhelp.tips": "小提醒",
+	"formhelp.selection": "選好文字再按右鍵",
+	"formhelp.selectionNote": "在這類框裡選取一段文字後按右鍵，會開出同一個選單：顏色、背景、行內程式碼。三個選單插進去的都是 Textile 標記（%{color:red}…%、%{background:yellow}…%、@…@），不是樣式設定，所以只有在 Redmine 會解析 Textile 的地方才會真的變色；寫在程式碼框或日誌框裡時，標記會照字面留在那邊。",
 	"formhelp.output": "這樣填會輸出成",
 	"formhelp.preview": "Redmine 上看起來會像這樣",
 	"formhelp.sampleTitle": "SOL 在 host 重啟後沒有輸出",

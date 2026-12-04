@@ -290,7 +290,8 @@
 	font-weight: 700
 }
 
-.field-help-why {
+.field-help-why,
+.field-help-selection {
 	margin: 0;
 	line-height: 1.55
 }

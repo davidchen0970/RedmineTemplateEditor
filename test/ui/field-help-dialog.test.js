@@ -144,6 +144,14 @@ test("a diagram box's preview says the chart is drawn by the CDN component", asy
 	assert.equal(note.hidden, false, "while it is still the diagram's own source, the reader is told why");
 });
 
+test("the expanded dialog shows the selection menu too", async () => {
+	const h = await harness();
+	h.click(h.btn("summary"));
+	h.click(h.expand());
+	assert.equal(h.dialog().querySelectorAll(".field-help-selection").length, 1);
+	assert.equal(h.dialog().querySelector(".field-help-selection").textContent, t("formhelp.selectionNote"));
+});
+
 test("an unknown field has nothing to expand", async () => {
 	const h = await harness();
 	assert.equal(h.open({ key: "no-such-field" }), null);

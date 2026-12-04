@@ -219,6 +219,43 @@ test("the popover expands into a dialog and hands the field back", async ({ page
 	});
 });
 
+test("選字後按右鍵真的開出說明裡承諾的那個選單", async ({ page }) => {
+	await test.step("open the editor and type a line", async () => {
+		await page.goto("/");
+		await page.fill("#summary", "SOL output restored after the reboot");
+	});
+
+	const menu = page.locator("#textColorMenu");
+
+	await test.step("without a selection there is nothing to offer", async () => {
+		await page.locator("#summary").click({ position: { x: 30, y: 16 } });
+		await page.locator("#summary").click({ button: "right", position: { x: 30, y: 16 } });
+		await expect(menu).not.toHaveClass(/show/);
+	});
+
+	await test.step("select the line and right-click inside it", async () => {
+		await page.locator("#summary").evaluate((box) => {
+			box.focus();
+			box.setSelectionRange(0, box.value.length);
+		});
+		const box = await page.locator("#summary").boundingBox();
+		await page.mouse.click(box.x + 40, box.y + 16, { button: "right" });
+		await expect(menu).toHaveClass(/show/);
+		await expect(menu.locator('[data-color="red"]')).toBeVisible();
+		expect(await menu.locator("[data-background-color]").count()).toBeGreaterThan(0);
+		expect(await menu.locator("[data-inline-code]").count()).toBeGreaterThan(0);
+	});
+
+	await test.step("and the help says what it inserts", async () => {
+		await page.keyboard.press("Escape");
+		await openHelp(page, "summary");
+		const note = await pop(page).locator(".field-help-selection").textContent();
+		expect(note).toContain("%{color:red}");
+		expect(note).toContain("%{background:yellow}");
+		expect(note).toContain("@…@");
+	});
+});
+
 test("the help is written in the language the interface is in", async ({ page }) => {
 	let first;
 	await test.step("open the editor and read the reference help", async () => {

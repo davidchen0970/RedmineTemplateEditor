@@ -170,6 +170,8 @@ export const en = {
 	"formhelp.heading": "Filling in “{field}”",
 	"formhelp.why": "What belongs here",
 	"formhelp.tips": "Good to know",
+	"formhelp.selection": "Select text, then right-click",
+	"formhelp.selectionNote": "Selecting text in a box like this one and right-clicking opens one shared menu: colour, background, inline code. All three insert Textile markup (%{color:red}…%, %{background:yellow}…%, @…@) rather than any styling, so it only turns coloured where Redmine reads Textile - inside a code or log frame the markup stays there exactly as typed.",
 	"formhelp.output": "This is what it outputs",
 	"formhelp.preview": "This is how it looks in Redmine",
 	"formhelp.sampleTitle": "SOL goes silent after the host reboots",
