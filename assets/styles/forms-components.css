@@ -74,6 +74,12 @@
 	line-height: 16px
 }
 
+.field-help-btn::before {
+	content: "";
+	position: absolute;
+	inset: -4px
+}
+
 .field-help-btn:hover,
 .field-help-btn:focus-visible {
 	opacity: 1;

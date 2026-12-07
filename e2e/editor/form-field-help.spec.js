@@ -256,6 +256,34 @@ test("the quick look spends its height on that field, not on the shared menu sto
 	});
 });
 
+test("the ? is a target a thumb can hit, not only a cursor", async ({ page }) => {
+	await test.step("open the editor", () => page.goto("/"));
+
+	await test.step("measure every ? on screen", async () => {
+		const shapes = await page.evaluate(() =>
+			[...document.querySelectorAll("[data-field-help]")]
+				.map((node) => {
+					const box = node.getBoundingClientRect();
+					const reached = (x, y) => document.elementFromPoint(x, y) === node;
+					return {
+						key: node.dataset.fieldHelp,
+						drawn: reached(box.left + box.width / 2, box.top + box.height / 2),
+						width: box.width + 8,
+						height: box.height + 8,
+						left: reached(box.left - 3, box.top + box.height / 2),
+						top: reached(box.left + box.width / 2, box.top - 3),
+					};
+				})
+				.filter((shape) => shape.drawn),
+		);
+		expect(shapes.length).toBeGreaterThanOrEqual(3);
+		for (const shape of shapes) {
+			expect(Math.min(shape.width, shape.height), `${shape.key}: 24px is the floor for a target`).toBeGreaterThanOrEqual(24);
+			expect([shape.left, shape.top], `${shape.key}: the hit area reaches 3px past the ink`).toEqual([true, true]);
+		}
+	});
+});
+
 test("selecting text and right-clicking opens the very menu the copy promises", async ({ page }) => {
 	await test.step("open the editor and type a line", async () => {
 		await page.goto("/");
@@ -292,6 +320,22 @@ test("selecting text and right-clicking opens the very menu the copy promises", 
 		expect(note).toContain("%{color:red}");
 		expect(note).toContain("%{background:yellow}");
 		expect(note).toContain("@…@");
+	});
+
+	await test.step("and a phone-width screen keeps the whole menu on it", async () => {
+		await page.keyboard.press("Escape");
+		await page.setViewportSize({ width: 375, height: 667 });
+		await page.locator("#summary").evaluate((box) => {
+			box.focus();
+			box.setSelectionRange(0, box.value.length);
+		});
+		const field = await page.locator("#summary").boundingBox();
+		await page.mouse.click(field.x + field.width - 4, field.y + 14, { button: "right" });
+		await expect(menu).toHaveClass(/show/);
+		const onScreen = await menu.boundingBox();
+		const size = page.viewportSize();
+		expect(onScreen.x + onScreen.width, "the menu does not hang off the right edge").toBeLessThanOrEqual(size.width);
+		expect(onScreen.y + onScreen.height, "nor off the bottom edge").toBeLessThanOrEqual(size.height);
 	});
 });
 
