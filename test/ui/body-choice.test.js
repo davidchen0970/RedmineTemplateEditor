@@ -5,11 +5,14 @@ import {
 	choiceOf,
 	parseChoice,
 	bodyChoices,
+	bodyKeepsMarkupLiteral,
 	choiceSignature,
 	annotationWords,
 	CHOICE_GROUPS,
 	CODE_LANGUAGES,
 } from "../../src/ui/editor/body-choice.js";
+import { blocksTextile } from "../../src/textile/generator.js";
+import { textileOptions } from "../../src/textile/output-options.js";
 import { LOCALES, getLocale } from "../../src/i18n.js";
 import { block, createImplementationBlock } from "../../src/core/state.js";
 
@@ -224,4 +227,47 @@ test("choiceSignature sees a language change but not a typing change", () => {
 		"implementation/",
 		"a line typed before any language was picked",
 	);
+});
+
+const LITERAL_EXPECTATIONS = [
+	["none", false],
+	["command", true],
+	["diff", true],
+	["log", true],
+	["mermaid", true],
+	["image", true],
+	["implementation", true],
+	["", false],
+	["no-such-body", false],
+];
+
+test("only the bodies Redmine reads as markup answer that markup renders", () => {
+	for (const [type, expected] of LITERAL_EXPECTATIONS) {
+		assert.equal(bodyKeepsMarkupLiteral(type), expected, `${type || "(empty)"}: wrong verdict on what the frame does to markup`);
+	}
+});
+
+const SENTINEL = "SENTINEL-HERE";
+
+function outputFor(type) {
+	const unit = type === "implementation"
+		? createImplementationBlock("api.c", "(docker)$ pwd", "c", SENTINEL)
+		: block(type, "note", SENTINEL);
+	return blocksTextile([unit], undefined, textileOptions());
+}
+
+function staysLiteralIn(output) {
+	const frames = [...output.matchAll(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((frame) => frame[1]);
+	return frames.some((frame) => frame.includes(SENTINEL)) || new RegExp(`![^!\\n]*${SENTINEL}`).test(output);
+}
+
+test("that verdict is the outputer's, not a table kept honest by hand", () => {
+	for (const [type, expected] of LITERAL_EXPECTATIONS.filter(([, value]) => value)) {
+		const output = outputFor(type);
+		assert.ok(output.includes(SENTINEL), `${type}: the sample text never reached the output`);
+		assert.equal(staysLiteralIn(output), true, `${type}: the copy says the frame keeps markup literal, the output says otherwise`);
+	}
+	for (const type of LITERAL_EXPECTATIONS.filter(([, value]) => !value).map(([name]) => name).filter(Boolean)) {
+		assert.equal(staysLiteralIn(outputFor(type)), false, `${type}: it prints as a paragraph, so Textile does reach it`);
+	}
 });

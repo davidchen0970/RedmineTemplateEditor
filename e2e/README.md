@@ -12,6 +12,7 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `app.smoke.spec.js` | app shell 載入 editor |
 | `editor.spec.js` | 標題 → Textile、Textile/預覽/JSON 三視圖、主題切換、加程式碼區塊、「顯示標題」關掉後標題不進輸出、diff 上傳欄位 |
 | `form.spec.js` | summary 標題→結論 bullet、狀態/修改/ref、執行狀態 |
+| `form-field-help.spec.js` | 多行框的 `?`：每個框都有一個、點它不會把 caret 帶進欄位、Esc 關掉且不動已打的字、範例與 `#out` 的形狀一致、重新渲染後還是同一個浮層、內容框的 `?` 接到主體說明、`<summary>` 裡的 `?` 不會把該段收起來、浮層可展開成 dialog（同一個節點、含 Redmine 渲染結果、關掉-focus 回 `?`）、選字按右鍵真的開出顏色/背景/程式碼同一個選單且說明的標記與之相符、說明跟著語系換 |
 | `export.spec.js` | 下載 `.textile`、匯出狀態成 JSON |
 | `storage.spec.js` | 新增文件進 picker 並切換 |
 | `collapse-reset.spec.js` | section 摺疊 reload 持久化、`#reset` 回預設 |

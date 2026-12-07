@@ -52,6 +52,15 @@ const DIALOGS = [
 		},
 	},
 	{
+		what: "field help dialog",
+		async open(w) {
+			const { openFieldHelpDialog } = await freshModule("field-help-dialog");
+			openFieldHelpDialog({ key: "summary", name: "總結備註" });
+			const dialog = w.document.getElementById("fieldHelpDialog");
+			return { dialog, dismiss: () => dialog.querySelector('[data-role="close"]').click() };
+		},
+	},
+	{
 		what: "shortcut help dialog",
 		markup: '<button id="shortcutHelp" type="button">快捷鍵</button>',
 		async open(w) {

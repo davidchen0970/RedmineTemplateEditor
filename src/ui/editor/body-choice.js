@@ -36,6 +36,12 @@ export function bodyName(type) {
 	return key ? t(key) : String(type ?? "");
 }
 
+const LITERAL_BODIES = ["implementation", "command", "diff", "log", "mermaid", "image"];
+
+export function bodyKeepsMarkupLiteral(type) {
+	return LITERAL_BODIES.includes(String(type ?? ""));
+}
+
 function labelsOf(key) {
 	return Object.values(LOCALES).map((dictionary) => String(dictionary[key] ?? "").trim().toLowerCase()).filter(Boolean);
 }

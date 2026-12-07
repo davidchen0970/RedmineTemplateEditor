@@ -56,6 +56,7 @@ python3 -m http.server 8000 # Served at: http://localhost:8000/
 - **Automated Patch/Diff Parsing**: Upload or paste `.patch` / `.diff` files; `diff --git` chunks are automatically parsed into individual Implementation Units.
 - **Rich-Text Context Menu**: Right-click within text areas to apply text color highlights, background colors, or wrap selections in `@inline_code@` Textile markup.
 - **Bilingual Interface**: Ships with full English and Traditional Chinese UI support. Language preferences persist in local storage and synchronize default document titles and headings.
+- **Per-field Help**: Every multi-line box in the interactive form carries a `?` that explains what belongs there and what to watch out for, and shows "this is what it outputs" computed by the outputer itself. The popover expands into a dialog for a longer read - with the note rendered the way Redmine will show it, not only its Textile - and the content box's `?` also opens the article for that block's body. Every article also points out that selecting text and right-clicking inserts colour, background and inline-code Textile markup.
 
 ## Template System
 

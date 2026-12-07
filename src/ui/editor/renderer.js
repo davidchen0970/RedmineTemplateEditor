@@ -1,4 +1,5 @@
 import { createFormRenderer } from "./form-renderer.js";
+import { syncFieldHelp } from "./field-help.js";
 import { createBlockRenderer } from "./block-renderer.js";
 import { createAddBlockDialog } from "../dialogs/add-block-dialog.js";
 import { createSectionRenderer } from "./section-renderer.js";
@@ -69,6 +70,7 @@ export function createRenderer(context) {
 		sections.render(options);
 		renderOut();
 		renderSaveStatus();
+		syncFieldHelp();
 	}
 
 	function addVerificationSnippet(type) {
