@@ -6,6 +6,7 @@ import {
 	findStyleSpan,
 } from "./inline-styles.js";
 import { applyStaticText } from "../../i18n.js";
+import { placeMenuAt } from "../dom/menu-placement.js";
 
 function applyColorToTextareaSelection(inputElement, color) {
 	const start = inputElement.selectionStart;
@@ -196,9 +197,8 @@ export function setupTextColorContextMenu() {
 		targetInput = targetElement;
 		event.preventDefault();
 
-		menu.style.left = `${event.clientX}px`;
-		menu.style.top = `${event.clientY}px`;
 		menu.classList.add("show");
+		placeMenuAt(menu, event.clientX, event.clientY);
 	});
 
 	menu.addEventListener("click", (event) => {
@@ -216,7 +216,7 @@ export function setupTextColorContextMenu() {
 		hideMenu();
 	});
 
-	document.addEventListener("click", (event) => {
+	document.addEventListener("pointerdown", (event) => {
 		if (!menu.contains(event.target)) {
 			hideMenu();
 		}

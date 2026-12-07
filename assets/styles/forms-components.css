@@ -42,6 +42,51 @@
 	user-select: none
 }
 
+.field-help-host {
+	position: relative;
+	display: block
+}
+
+.field-help-host > .field-help-btn {
+	position: absolute;
+	top: 0;
+	right: 0
+}
+
+.field-help-btn {
+	position: relative;
+	flex: 0 0 auto;
+	width: auto;
+	padding: 0 6px;
+	border-color: transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 17px;
+	opacity: .7
+}
+
+.field-help-btn::before {
+	content: "";
+	position: absolute;
+	inset: -4px
+}
+
+.field-collapse .field-help-btn,
+.actions .field-help-btn {
+	padding: 1px 7px;
+	line-height: 16px
+}
+
+.field-help-btn:hover,
+.field-help-btn:focus-visible {
+	opacity: 1;
+	border-color: var(--primary);
+	color: var(--primary)
+}
+
 .section-label {
 	margin: 14px 0 8px;
 	color: var(--muted);
@@ -191,3 +236,102 @@
 	flex-wrap: wrap;
 	gap: 7px
 }
+
+.field-help-pop {
+	position: fixed;
+	z-index: 8;
+	box-sizing: border-box;
+	width: min(360px, var(--combo-host, 360px));
+	max-height: min(60vh, 420px);
+	overflow-y: auto;
+	padding: 10px 12px 12px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--panel);
+	box-shadow: 0 10px 22px rgba(15, 23, 42, .12);
+	color: var(--text);
+	font-size: 12px;
+	animation: mo-pop var(--mo) var(--mo-ease) both
+}
+
+.field-help-pop[hidden] {
+	display: none
+}
+
+.field-help-pop.flip {
+	animation: mo-rise var(--mo) var(--mo-ease) both
+}
+
+.field-help-head {
+	flex: 1 1 auto;
+	font-size: 13px;
+	font-weight: 700
+}
+
+.field-help-top {
+	display: flex;
+	align-items: baseline;
+	gap: 8px
+}
+
+.field-help-expand {
+	flex: 0 0 auto;
+	padding: 1px 7px;
+	border-color: transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--primary);
+	font-size: 11px;
+	font-weight: 650
+}
+
+.field-help-expand:hover,
+.field-help-expand:focus-visible {
+	border-color: var(--primary)
+}
+
+.field-help-label {
+	margin: 11px 0 3px;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 700
+}
+
+.field-help-why,
+.field-help-selection {
+	margin: 0;
+	line-height: 1.55
+}
+
+.field-help-output {
+	margin: 0;
+	padding: 8px 10px;
+	max-height: 168px;
+	overflow-y: auto;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--field);
+	color: var(--text);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 11px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere
+}
+
+.field-help-output-head {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 6px
+}
+
+.field-help-tips {
+	margin: 0;
+	padding-left: 17px;
+	line-height: 1.6
+}
+
+.field-help-tips li + li {
+	margin-top: 3px
+}
+

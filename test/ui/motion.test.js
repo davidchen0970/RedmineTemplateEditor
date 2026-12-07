@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { segmentedIndicatorPosition } from "../../src/ui/output/output-view.js";
-import { DIALOG_LEAVE_MS } from "../../src/ui/motion/timing.js";
+import { DIALOG_LEAVE_MS, POPUP_LEAVE_MS } from "../../src/ui/motion/timing.js";
 
 const cssPath = join(dirname(fileURLToPath(import.meta.url)), "../../assets/styles/motion.css");
 const css = readFileSync(cssPath, "utf8");
@@ -77,4 +77,17 @@ test("a dialog leaves with an animation of its own instead of vanishing", () => 
 test("the dialog exit runs for the length of time closeDialog holds the dialog open", () => {
 	assert.match(css, new RegExp(`--mo:\\s*${DIALOG_LEAVE_MS}ms`),
 		"closeDialog waits on --mo, so the mirror in timing.js has to be the stylesheet's number");
+});
+
+test("every anchored popup leaves with an exit as well", () => {
+	assert.match(
+		css,
+		/\.field-help-pop\.closing,\s*\.body-combo\.closing,\s*\.more-popup\.closing\s*\{\s*animation:\s*mo-pop-out var\(--mo-fast\) var\(--mo-ease\) both;\s*pointer-events:\s*none/,
+		"one rule for the popups anchored-popup.js mounts: the field's help, the body picker's list, the block's more menu - and a box on its way out stops answering clicks, so a dismissal cannot block the next one",
+	);
+});
+
+test("the popup exit runs for the length of time anchored-popup waits on it", () => {
+	assert.match(css, new RegExp(`--mo-fast:\\s*${POPUP_LEAVE_MS}ms`),
+		"anchored-popup waits on animationend, so the mirror in timing.js has to be the stylesheet's number");
 });

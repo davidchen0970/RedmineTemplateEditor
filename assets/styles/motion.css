@@ -176,6 +176,13 @@ dialog[open].closing {
 	animation: mo-pop-out var(--mo) var(--mo-ease) both;
 }
 
+.field-help-pop.closing,
+.body-combo.closing,
+.more-popup.closing {
+	animation: mo-pop-out var(--mo-fast) var(--mo-ease) both;
+	pointer-events: none
+}
+
 dialog[open].closing::backdrop {
 	animation: mo-fade-out var(--mo) var(--mo-easeio) both;
 }

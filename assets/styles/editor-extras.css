@@ -595,6 +595,66 @@
 	white-space: pre-wrap
 }
 
+.field-help-dialog {
+	width: min(620px, calc(100vw - 32px))
+}
+
+.field-help-dialog .field-help-label {
+	margin: 16px 0 5px;
+	font-size: 12px
+}
+
+.field-help-dialog .field-help-why,
+.field-help-dialog .field-help-selection {
+	font-size: 13px;
+	line-height: 1.65
+}
+
+.field-help-dialog .field-help-output {
+	max-height: 300px;
+	padding: 10px 12px;
+	background: var(--panel-2);
+	font-size: 12px
+}
+
+.field-help-dialog .field-help-tips {
+	padding-left: 20px;
+	font-size: 13px;
+	line-height: 1.65
+}
+
+.field-help-dialog .field-help-preview {
+	width: 100%;
+	height: auto;
+	margin: 6px 0 0;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel-2);
+	color: var(--text);
+	overflow: auto
+}
+
+.field-help-dialog .field-help-preview-note {
+	margin: 6px 0 0;
+	color: var(--muted);
+	font-size: 12px
+}
+
+.field-help-dialog .field-help-preview-note[hidden] {
+	display: none
+}
+
+.field-help-dialog .field-help-preview .mermaid:not(.mermaid-drawn) {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	font-size: 12px;
+	white-space: pre-wrap
+}
+
+.field-help-dialog .field-help-tips li + li {
+	margin-top: 5px
+}
+
 .block-help-dialog .block-help-output {
 	margin: 6px 0 0;
 	padding: 10px 12px;

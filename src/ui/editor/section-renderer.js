@@ -5,6 +5,7 @@ import { markEntering, markLeaving } from "../motion/card-stage.js";
 import { confirmDelete } from "../dialogs/confirm-dialog.js";
 import { openPrompt } from "../dialogs/prompt-dialog.js";
 import { sectionCard } from "../dom/card.js";
+import { fieldHelpButton } from "./field-help.js";
 import { t } from "../../i18n.js";
 export function createSectionRenderer({
 	getState,
@@ -146,7 +147,7 @@ export function createSectionRenderer({
 				</div>
 				<div class="section-body ${bodyClass}" id="section-body-${section.id}">
 					<label class="field">${t("section.titleLabel")}<input data-title value="${title}"></label>
-					<label class="field">${t("section.descLabel")}<textarea data-description>${description}</textarea></label>
+					<span class="field-help-host"><label class="field"><span>${t("section.descLabel")}</span><textarea data-description>${description}</textarea></label>${fieldHelpButton("sectionDesc")}</span>
 					<div data-blocks></div>
 					<div class="section-footer" style="margin-top: 1rem; display: flex; justify-content: flex-end;">
 						${actionsHtml}

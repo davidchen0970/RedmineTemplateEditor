@@ -1,5 +1,6 @@
 import { applyCodeWrap, clearCodeWrap } from "./code-markers.js";
 import { applyStaticText } from "../../i18n.js";
+import { placeMenuAt } from "../dom/menu-placement.js";
 
 function applyEdit(inputElement, result) {
 	if (!result) return false;
@@ -115,9 +116,8 @@ export function setupTextCodeContextMenu() {
 
 		if (activeMenu === ownMenu) {
 			event.preventDefault();
-			ownMenu.style.left = `${event.clientX}px`;
-			ownMenu.style.top = `${event.clientY}px`;
 			ownMenu.classList.add("show");
+			placeMenuAt(ownMenu, event.clientX, event.clientY);
 		}
 	});
 

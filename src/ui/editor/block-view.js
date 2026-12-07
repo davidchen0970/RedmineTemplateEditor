@@ -1,6 +1,7 @@
 import { escapeHtml } from "../../core/state.js";
 import { annotationWords, choiceOf } from "./body-choice.js";
 import { bodyComboField } from "./body-combo.js";
+import { fieldHelpButton } from "./field-help.js";
 import { t } from "../../i18n.js";
 
 export function canFold(block) {
@@ -45,7 +46,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 			<summary class="field-collapse">${t("block.moreFields")}</summary>
 			${legacyHidden ? `<label class="field checkbox-field"><input type="checkbox" data-show-work><span>${t(words.showKey)}</span></label>` : ""}
 			<label class="field"><span>${t(words.titleKey)}</span><input data-work-title value="${workTitle}" placeholder="${escapeHtml(t(words.headingKey))}"></label>
-			<label class="field"><span>${t(words.bodyKey)}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>
+			<span class="field-help-host"><label class="field"><span>${t(words.bodyKey)}</span><textarea data-work placeholder="(docker)$ pwd">${workPath}</textarea></label>${fieldHelpButton("blockWork", { name: t(words.bodyKey), body: "implementation" })}</span>
 		</details>
 	` : "";
 	const foldable = canFold(block);
@@ -88,7 +89,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 		</div>
 		<label class="field"><input data-btitle value="${blockTitle}" placeholder="${escapeHtml(defaultTitle(block.type))}"></label>
 		<details class="block-part" ${intro ? "open" : ""}>
-			<summary class="field-collapse">${t("block.intro")}</summary>
+			<summary class="field-collapse">${t("block.intro")}${fieldHelpButton("blockIntro", { body: block.type, word: choiceOf(block) })}</summary>
 			<textarea data-b-intro class="content-editor" placeholder="${t("block.narrationHint")}">${intro}</textarea>
 		</details>
 		${implementation}
@@ -96,7 +97,7 @@ export function createBlockElement(block, maxLevel, { open = false, onToggle = n
 		<button class="small primary" data-add-content>${t("block.addContent")}</button>
 		${foldRow}
 		<details class="block-part" ${outro ? "open" : ""}>
-			<summary class="field-collapse">${t("block.outro")}</summary>
+			<summary class="field-collapse">${t("block.outro")}${fieldHelpButton("blockOutro", { body: block.type, word: choiceOf(block) })}</summary>
 			<textarea data-b-outro class="content-editor" placeholder="${t("block.narrationHint")}">${outro}</textarea>
 		</details>
 		</div>
@@ -143,10 +144,13 @@ export function renderContents(element, block) {
 				</span>
 			</div>
 			${langField}
-			<label class="field">
-				${t("block.content")}
-				<textarea data-cont-index="${index}" class="${contentClass}">${contentText}</textarea>
-			</label>
+			<span class="field-help-host">
+				<label class="field">
+					<span>${t("block.content")}</span>
+					<textarea data-cont-index="${index}" class="${contentClass}">${contentText}</textarea>
+				</label>
+				${fieldHelpButton("blockContent", { body: block.type, word: choiceOf(block) })}
+			</span>
 		`;
 
 		root.appendChild(item);
