@@ -1,12 +1,26 @@
-export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, margin = 6 } = {}) {
+import { POPUP_LEAVE_SETTLE_MS } from "../motion/timing.js";
+
+const LEAVING = "closing";
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const MIN_POPUP_HEIGHT = 120;
+
+export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, margin = 6, chrome = ".app-header" } = {}) {
 	let element = null;
 	let anchor = null;
 	let host = null;
 	let flipped = false;
+	let leave = null;
+
+	function chromeBottom() {
+		const bar = chrome ? document.querySelector?.(chrome) : null;
+		if (!bar) return 0;
+		const rect = bar.getBoundingClientRect();
+		return rect.height ? rect.bottom : 0;
+	}
 
 	function bounds() {
 		if (!host || host === document.body) {
-			return { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
+			return { top: chromeBottom(), left: 0, right: window.innerWidth, bottom: window.innerHeight };
 		}
 		const rect = host.getBoundingClientRect();
 		return { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom };
@@ -24,19 +38,20 @@ export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, ma
 		const ceiling = box.bottom - margin;
 		const wall = box.left + margin;
 		const width = element.offsetWidth;
+		const below = rect.bottom + gap;
+		const above = rect.top - gap;
+		const roomBelow = Math.round(ceiling - below);
+		const roomAbove = Math.round(above - floor);
+		element.style.maxHeight = "";
+		const natural = element.offsetHeight;
+		const nextFlipped = natural > roomBelow && roomAbove > roomBelow;
+		const room = nextFlipped ? roomAbove : roomBelow;
+		const ridesAway = host === document.body;
+		const beside = rect.bottom >= box.top && rect.top <= box.bottom;
+		const cap = Math.max(MIN_POPUP_HEIGHT, room);
+		element.style.maxHeight = beside && natural > cap ? `${cap}px` : "";
 		const height = element.offsetHeight;
-		let top = rect.bottom + gap;
-		let nextFlipped = false;
-		if (top + height > ceiling) {
-			top = rect.top - gap - height;
-			if (top < floor) top = floor;
-			nextFlipped = true;
-		}
-		let left = rect.right - width;
-		if (left < wall) left = wall;
-		if (left + width > box.right - margin) {
-			left = Math.max(wall, box.right - margin - width);
-		}
+		const top = nextFlipped ? above - height : below;
 		if (nextFlipped !== flipped) {
 			flipped = nextFlipped;
 			element.classList.remove(flipClass);
@@ -45,8 +60,8 @@ export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, ma
 				element.classList.add(flipClass);
 			}
 		}
-		element.style.left = `${left}px`;
-		element.style.top = `${Math.max(floor, top)}px`;
+		element.style.left = `${Math.max(wall, Math.min(rect.right - width, box.right - margin - width))}px`;
+		element.style.top = `${ridesAway ? top : Math.max(floor, Math.min(top, ceiling - height))}px`;
 	}
 
 	function hostFor(anchorElement) {
@@ -68,13 +83,71 @@ export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, ma
 
 	function placeWhenHostSettles(hostElement) {
 		if (typeof hostElement.getAnimations !== "function") return;
-		const wasOpen = () => element && !element.hidden;
+		const wasOpen = () => element && !element.hidden && !element.classList.contains(LEAVING);
 		for (const animation of hostElement.getAnimations()) {
 			if (!animation || typeof animation.finished?.then !== "function") continue;
 			animation.finished.then(() => {
 				if (wasOpen()) reposition();
 			}, () => {});
 		}
+	}
+
+	function followsPointer(node) {
+		const view = node.ownerDocument?.defaultView ?? globalThis;
+		if (typeof node.getAnimations !== "function") return false;
+		return !(typeof view.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches);
+	}
+
+	function cancelLeave() {
+		if (!leave) return;
+		const stop = leave;
+		leave = null;
+		stop();
+	}
+
+	function onScroll(event) {
+		const from = event?.target;
+		if (element && from && from.nodeType === 1 && element.contains(from)) return;
+		reposition();
+	}
+
+	function detach() {
+		window.removeEventListener("scroll", onScroll, true);
+		window.removeEventListener("resize", reposition);
+		anchor = null;
+		host = null;
+		flipped = false;
+	}
+
+	function hide() {
+		if (!element) return;
+		const node = element;
+		detach();
+		if (leave || !followsPointer(node)) {
+			cancelLeave();
+			node.hidden = true;
+			return;
+		}
+		let timer = 0;
+		const finish = () => {
+			clearTimeout(timer);
+			node.removeEventListener("animationend", onEnd);
+			node.classList.remove(LEAVING);
+			leave = null;
+			node.hidden = true;
+		};
+		const onEnd = (event) => {
+			if (event?.target && event.target !== node) return;
+			finish();
+		};
+		leave = () => {
+			clearTimeout(timer);
+			node.removeEventListener("animationend", onEnd);
+			node.classList.remove(LEAVING);
+		};
+		node.classList.add(LEAVING);
+		node.addEventListener("animationend", onEnd);
+		timer = setTimeout(finish, POPUP_LEAVE_SETTLE_MS);
 	}
 
 	const api = {
@@ -85,30 +158,27 @@ export function createAnchoredPopup({ className, flipClass = "flip", gap = 4, ma
 		get anchorElement() {
 			return anchor;
 		},
+		get leaving() {
+			return Boolean(leave);
+		},
 		show(anchorElement) {
+			if (leave) cancelLeave();
 			anchor = anchorElement;
 			const node = mount();
-			host = hostFor(anchorElement);
-			if (node.parentElement !== host) host.appendChild(node);
+			const mountHost = hostFor(anchorElement);
+			host = mountHost;
+			if (node.parentElement !== mountHost) mountHost.appendChild(node);
 			node.hidden = false;
-			const inner = (host === document.body ? window.innerWidth : host.getBoundingClientRect().width) - 2 * margin;
+			const inner = (mountHost === document.body ? window.innerWidth : mountHost.getBoundingClientRect().width) - 2 * margin;
 			node.style.setProperty("--combo-host", `${Math.max(160, inner)}px`);
 			reposition();
-			placeWhenHostSettles(host);
-			window.addEventListener("scroll", reposition, true);
+			if (host !== mountHost) return node;
+			placeWhenHostSettles(mountHost);
+			window.addEventListener("scroll", onScroll, true);
 			window.addEventListener("resize", reposition);
 			return node;
 		},
-		hide() {
-			if (!element) return;
-			element.hidden = true;
-			element.classList.remove(flipClass);
-			anchor = null;
-			host = null;
-			flipped = false;
-			window.removeEventListener("scroll", reposition, true);
-			window.removeEventListener("resize", reposition);
-		},
+		hide,
 		place: reposition,
 	};
 	return api;

@@ -12,6 +12,33 @@ async function openHelp(page, key) {
 
 const helpDialog = (page) => page.locator("dialog#fieldHelpDialog");
 
+async function expectAgainstItsOwnField(page, key) {
+	const shape = await page.evaluate(async (name) => {
+		const node = document.querySelector(".field-help-pop");
+		await Promise.all(node.getAnimations().map((a) => a.finished.catch(() => null)));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		const anchor = document.querySelector(`[data-field-help="${name}"]`).getBoundingClientRect();
+		const pop = node.getBoundingClientRect();
+		return {
+			top: pop.top,
+			bottom: pop.bottom,
+			anchorTop: anchor.top,
+			anchorBottom: anchor.bottom,
+			view: window.innerHeight,
+			chromeBottom: document.querySelector(".app-header").getBoundingClientRect().bottom,
+		};
+	}, key);
+	const below = Math.abs(shape.top - shape.anchorBottom);
+	const above = Math.abs(shape.bottom - shape.anchorTop);
+	expect(
+		Math.min(below, above),
+		`it must sit against the field it explains - ${Math.round(below)}px below it, ${Math.round(above)}px above it, one of them has to be nothing more than the gap`,
+	).toBeLessThanOrEqual(16);
+	expect(shape.top, "and the whole of it is on the screen").toBeGreaterThanOrEqual(0);
+	expect(shape.top, "and it keeps clear of the sticky header the document list hangs off").toBeGreaterThanOrEqual(shape.chromeBottom - 1);
+	expect(shape.bottom, "and the whole of it is on the screen").toBeLessThanOrEqual(shape.view);
+}
+
 async function expandHelp(page, key) {
 	if (await pop(page).isVisible()) await page.keyboard.press("Escape");
 	await openHelp(page, key);
@@ -281,6 +308,159 @@ test("the ? is a target a thumb can hit, not only a cursor", async ({ page }) =>
 			expect(Math.min(shape.width, shape.height), `${shape.key}: 24px is the floor for a target`).toBeGreaterThanOrEqual(24);
 			expect([shape.left, shape.top], `${shape.key}: the hit area reaches 3px past the ink`).toEqual([true, true]);
 		}
+	});
+});
+
+test("the popover leaves by an exit, not by vanishing", async ({ page }) => {
+	await test.step("open the editor and a field's help", async () => {
+		await page.goto("/");
+		await openHelp(page, "ref");
+	});
+
+	await test.step("closing runs a keyframe with its content still in it", async () => {
+		const leaving = await page.evaluate(() => new Promise((resolve) => {
+			document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+			const node = document.querySelector(".field-help-pop");
+			const style = getComputedStyle(node);
+			requestAnimationFrame(() => {
+				const rect = node.getBoundingClientRect();
+				const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+				resolve({
+					animation: style.animationName,
+					duration: style.animationDuration,
+					mounted: !node.hidden,
+					copy: Boolean(node.querySelector(".field-help-why")),
+					eatsClicks: hit === node || node.contains(hit),
+				});
+			});
+		}));
+		expect(leaving.animation, "it leaves by a keyframe, not by a display toggle").toBe("mo-pop-out");
+		expect(leaving.duration, "and for the length of time the code waits on it").toBe("0.15s");
+		expect(leaving.mounted, "still on screen while it leaves").toBe(true);
+		expect(leaving.copy, "with its copy, not as an empty box shrinking").toBe(true);
+		expect(leaving.eatsClicks, "a box on its way out does not sit between the reader and the next click").toBe(false);
+		await expect(pop(page)).toBeHidden();
+	});
+
+	await test.step("opening it again does not inherit the exit", async () => {
+		await openHelp(page, "ref");
+		await expect(pop(page).locator(".field-help-why")).not.toBeEmpty();
+		await expect(pop(page)).not.toHaveClass(/closing/);
+	});
+});
+
+test("the popover rides with its field when the page scrolls, and comes back with it", async ({ page }) => {
+	const snapshot = (key) => page.evaluate((name) => {
+		const node = document.querySelector(".field-help-pop");
+		const anchor = document.querySelector(`[data-field-help="${name}"]`).getBoundingClientRect();
+		const pop = node.getBoundingClientRect();
+		return { open: !node.hidden, popTop: pop.top, popBottom: pop.bottom, anchorBottom: anchor.bottom };
+	}, key);
+	let before;
+
+	await test.step("open the editor and the help of a field", async () => {
+		await page.goto("/");
+		await page.evaluate(() => {
+			const spacer = document.createElement("div");
+			spacer.style.height = "2400px";
+			spacer.style.clear = "both";
+			document.body.appendChild(spacer);
+		});
+		await openHelp(page, "ref");
+		before = await snapshot("ref");
+		expect(before.open, "the help is open to begin with").toBe(true);
+	});
+
+	await test.step("scroll that field past the top edge", async () => {
+		await page.evaluate(() => window.scrollTo(0, 900));
+		await settle(page, POP);
+		const after = await snapshot("ref");
+		expect(after.anchorBottom, "the field is above the viewport now").toBeLessThan(0);
+		expect(after.open, "scrolling is not a dismissal: the page can be scrolled back").toBe(true);
+		expect(after.popBottom, "the help left with its field instead of staying on screen").toBeLessThan(0);
+		expect(Math.abs(after.popTop - before.popTop + 900), "it moved exactly as far as the page did").toBeLessThanOrEqual(1);
+	});
+
+	await test.step("scroll back and it is where it was, still attached", async () => {
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await settle(page, POP);
+		const back = await snapshot("ref");
+		expect(back.open, "still the same open help").toBe(true);
+		expect(Math.abs(back.popTop - before.popTop), "back at the spot it left from").toBeLessThanOrEqual(1);
+		await expectAgainstItsOwnField(page, "ref");
+	});
+});
+
+test("the help never paints over the header the document list lives in", async ({ page }) => {
+	await test.step("open the editor and a field's help", async () => {
+		await page.goto("/");
+		await page.evaluate(() => {
+			const spacer = document.createElement("div");
+			spacer.style.height = "2400px";
+			spacer.style.clear = "both";
+			document.body.appendChild(spacer);
+		});
+		await openHelp(page, "ref");
+	});
+
+	await test.step("while its field is still on screen it keeps clear of the header", async () => {
+		await page.evaluate(() => window.scrollTo(0, 140));
+		await settle(page, POP);
+		const clear = await page.evaluate(() => ({
+			popTop: document.querySelector(".field-help-pop").getBoundingClientRect().top,
+			headerBottom: document.querySelector(".app-header").getBoundingClientRect().bottom,
+		}));
+		expect(clear.popTop, "the room above a popup stops under the sticky bar, not at the top of the screen")
+			.toBeGreaterThanOrEqual(clear.headerBottom - 1);
+	});
+
+	await test.step("scroll until the help rides up into the header band", async () => {
+		await page.evaluate(() => window.scrollTo(0, 200));
+		await settle(page, POP);
+		const at = await page.evaluate(() => {
+			const node = document.querySelector(".field-help-pop");
+			const pop = node.getBoundingClientRect();
+			const bar = document.querySelector(".app-header").getBoundingClientRect();
+			const answer = document.elementFromPoint(pop.left + 12, Math.min(pop.top + 12, bar.bottom - 2));
+			return {
+				popTop: Math.round(pop.top),
+				headerBottom: Math.round(bar.bottom),
+				who: answer ? `${answer.tagName}.${String(answer.className).split(" ")[0]}` : null,
+				onHeader: Boolean(answer?.closest(".app-header")),
+			};
+		});
+		expect(at.popTop, "the help has climbed up into the header band").toBeLessThan(at.headerBottom);
+		expect(at.onHeader, `the header must be the one in front there, not ${at.who}`).toBe(true);
+	});
+
+	await test.step("and the document list shares that place in the stack", async () => {
+		const nested = await page.evaluate(() => {
+			const bar = document.querySelector(".app-header");
+			return { group: bar.querySelector('[data-header-action-group="notes"]')?.dataset.headerActionGroup ?? null, sticky: getComputedStyle(bar).position };
+		});
+		expect(nested.group, "文件清單 hangs off the header, so it is painted with it").toBe("notes");
+		expect(nested.sticky, "and the header is the sticky bar that content slides under").toBe("sticky");
+	});
+});
+
+test("a short window gets a popover that fits in it, not one that runs off the screen", async ({ page }) => {
+	for (const height of [720, 560, 480, 400]) {
+		await test.step(`a ${height}px tall window`, async () => {
+			await page.setViewportSize({ width: 1280, height });
+			await page.goto("/");
+			await openHelp(page, "summary");
+			await expectAgainstItsOwnField(page, "summary");
+		});
+	}
+
+	await test.step("at the shortest of them the copy scrolls inside the popover", async () => {
+		const cramped = await pop(page).evaluate((node) => ({
+			height: node.getBoundingClientRect().height,
+			scrolls: node.scrollHeight > node.clientHeight,
+			view: window.innerHeight,
+		}));
+		expect(cramped.height, "it never grows past the window it is in").toBeLessThanOrEqual(cramped.view - 12);
+		expect(cramped.scrolls, "and the copy that does not fit is scrolled inside it").toBe(true);
 	});
 });
 
