@@ -1,5 +1,6 @@
 import { t } from "../../i18n.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
+import { handFocusBack, rememberOpener } from "./focus-back.js";
 
 const ROWS = [
 	{ id: "langToggle", key: "settings.lang" },
@@ -59,9 +60,13 @@ export function setupSettingsDialog(rows = ROWS) {
 	document.body.appendChild(dialog);
 
 	dismissOnBackdrop(dialog);
+	handFocusBack(dialog);
 
 	document.addEventListener("click", (event) => {
-		if (event.target.closest("#settingsOpen")) dialog.showModal();
+		const opener = event.target.closest("#settingsOpen");
+		if (!opener) return;
+		rememberOpener(dialog, opener);
+		dialog.showModal();
 	});
 
 	const refresh = () => {
