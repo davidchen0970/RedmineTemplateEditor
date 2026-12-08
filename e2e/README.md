@@ -18,7 +18,8 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `collapse-reset.spec.js` | section 摺疊 reload 持久化、`#reset` 回預設 |
 | `layout.spec.js` | 分隔條拖曳改變側欄寬、段落標題/說明 → `#out` |
 | `visual.spec.js` | 深/淺色整頁 screenshots |
-| `dialog-exit.spec.js` | dialog 的「消失」也有動畫：取消／建立、Esc、點背景、`method="dialog"` 表單送出四條關閉路徑，都要真的跑 `mo-pop-out` + 背後的 `mo-fade-out` 才收掉 |
+| `dialog-exit.spec.js` | dialog 的「消失」也有動畫：取消／建立、Esc、點背景、`method="dialog"` 表單送出四條關閉路徑，都要真的跑 `mo-pop-out` + 背後的 `mo-fade-out` 才收掉；而且每條路徑都**先等到進場（`mo-pop`／`mo-fade`）真的開始過**才按關閉 — 進場是 `dialog[open]` 的 stylesheet 動畫，要下一次 style update 才被建立，同一格就關掉的 dialog 根本還沒「到過」，那是對的行為、不是 bug（`page.mouse.click(4, 4)` 那條最常在負載下踩到）|
+| `help-visibility.spec.js` | 設定的「教學提示」開關：關掉後**兩種 `?`（欄位的 `.field-help-btn` 與主體欄的 `.body-help-btn`）一個都不在畫面上**，但節點仍留在表單裡（**藏不是移除**）、欄位本身不受影響、同一條規則也進得了 dialog、reload 後照樣是關的、開回來**每一種** `?` 都畫得回來（比 key 不比總數：收合的卡片與已關的 dialog 裡的 `?` 本來就不在畫面上）；**隱藏的 `?` 不在 Tab 順序裡，而顯示時同一個 traversal 會停在它上面（對照組）**：Tab 一律**從一個叫得出名字的欄位出發**再比對「停下來的是誰」（`#ref` 的下一個就是它的 `?`、`?` 藏起來時就是 `#change`；卡片的 ▾ 下一個就是主體的 `?`），所以「走過表單」是被證明出來的、不是猜的，而吃不到焦點會直接回報 `nowhere`；**開關已經關著時才新建的卡片也一起藏**，而它仍是可用的（主體下拉 ▾ 開得出清單、`[data-btype]`／內容框留得住打的字）；開回來後卡片的 lead-in `?` 又點得開浮層 |
 
 ## sections/  — 段落與區塊
 
@@ -53,6 +54,11 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 - 預設 preset 段落 `enabled:false`，generator 只輸出 enabled 段落；要在 `#out` 看到 block/段落內容，先 `[data-se]` 勾起來。
 - `#out` 是 readonly textarea，只可用 `toHaveValue(string|RegExp)`，**不要**用 `toContainText`/function。
 - seed block 一律走 `dialog#abDialog`（`[data-more]` → `[data-add]`）慣例。
+- 要一張展開好的卡片直接用 `seedCard`（已從 `form-field-help.spec.js` 提進 `body-picker.js` 共用）：
+  它走 `#abDialog` 新增、填標題與內容、再把卡片展開。`seedCard(page, null)` 是不打主體、保留對話框
+  預設那個（implementation），因為**只有它有 work path 的 `?`**。但那個 `?` 在
+  `<details data-work-part>` 裡，`workPath` 空空時它**預設收起來**（`block-view.js` 的 `annotationShown`），
+  要先點過它的 `<summary>` 才「畫得出來」—— **掃得到的節點 ≠ 被畫出的節點**。
 - 選主體一律用 `e2e/body-picker.js`：`typeBody` 是 `fill` + 真的移開焦點（`press("Tab")`），
   `#abBody` / `[data-btype]` 是自由文字、只在 `change` 提交，`fill()` 之後不移開焦點不會生效；
   手動 `dispatchEvent("change")` 會提交兩次，第二次重建欄位會吃掉之後填的內容。
