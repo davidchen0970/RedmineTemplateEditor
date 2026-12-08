@@ -30,6 +30,13 @@ test.beforeEach(async ({ page }) => {
 
 const animationsOnPage = (page) => page.evaluate(() => window.__animations);
 
+async function popIn(page) {
+	await expect
+		.poll(() => animationsOnPage(page), { message: "the dialog has to have started arriving before it can leave" })
+		.toContain(ENTRANCE);
+	await expect.poll(() => animationsOnPage(page)).toContain(BACKDROP_ENTRANCE);
+}
+
 async function expectAnimatedExit(page, dialog) {
 	await test.step("expect the exit keyframes to run before the dialog goes away", async () => {
 		await expect.poll(() => animationsOnPage(page)).toContain(EXIT);
@@ -53,6 +60,7 @@ test("a dialog closed by its cancel button leaves with an animation", async ({ p
 		await page.locator(NOTES_TOGGLE).click();
 		await page.click("#storageNew");
 		await expect(page.locator("dialog#ndDialog")).toBeVisible();
+		await popIn(page);
 	});
 	await test.step("cancel it", () => page.click("#ndCancel"));
 	await expectAnimatedExit(page, page.locator("dialog#ndDialog"));
@@ -64,6 +72,7 @@ test("creating the document animates the dialog out on the way to the editor", a
 		await page.locator(NOTES_TOGGLE).click();
 		await page.click("#storageNew");
 		await expect(page.locator("dialog#ndDialog")).toBeVisible();
+		await popIn(page);
 	});
 	await test.step("confirm it", () => page.click("#ndConfirm"));
 	await expectAnimatedExit(page, page.locator("dialog#ndDialog"));
@@ -76,6 +85,7 @@ test("Escape plays the same exit as the buttons do", async ({ page }) => {
 		await page.locator(NOTES_TOGGLE).click();
 		await page.click("#storageNew");
 		await dialog.locator("#ndName").click();
+		await popIn(page);
 	});
 	await test.step("press Escape", () => page.keyboard.press("Escape"));
 	await expectAnimatedExit(page, dialog);
@@ -83,7 +93,10 @@ test("Escape plays the same exit as the buttons do", async ({ page }) => {
 
 test("a dialog dismissed on its backdrop animates out too", async ({ page }) => {
 	const dialog = page.locator("dialog#abDialog");
-	await test.step("open the add-block dialog", () => openAddBlock(page));
+	await test.step("open the add-block dialog and let it finish arriving", async () => {
+		await openAddBlock(page);
+		await popIn(page);
+	});
 	await test.step("click the backdrop beside it", async () => {
 		await page.mouse.click(4, 4);
 	});
@@ -97,6 +110,7 @@ test("a dialog closed by submitting its form animates out as well", async ({ pag
 		await page.locator(MORE_TOGGLE).click();
 		await page.click("#settingsOpen");
 		await expect(dialog).toBeVisible();
+		await popIn(page);
 	});
 	await test.step("press its close button, which submits a method=dialog form", async () => {
 		await dialog.locator(".dialog-actions button").click();
