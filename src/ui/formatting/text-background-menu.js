@@ -7,6 +7,7 @@ import {
 } from "./inline-styles.js";
 import { applyStaticText } from "../../i18n.js";
 import { placeMenuAt } from "../dom/menu-placement.js";
+import { writeRange, writeValue } from "./textarea-edit.js";
 
 function applyBackgroundToTextareaSelection(inputElement, backgroundColor) {
 	const start = inputElement.selectionStart;
@@ -40,30 +41,19 @@ function applyBackgroundToTextareaSelection(inputElement, backgroundColor) {
 		if (beforeInner) reBefore = buildStyleSpan(oldStyle, beforeInner);
 		if (afterInner) reAfter = buildStyleSpan(oldStyle, afterInner);
 
-		inputElement.value =
-			value.slice(0, range.matchStart) +
-			reBefore +
-			styledSelected +
-			reAfter +
-			value.slice(range.matchEnd);
-
 		const newStart = range.matchStart + reBefore.length;
 		const newEnd = newStart + styledSelected.length;
-		inputElement.focus();
-		inputElement.setSelectionRange(newStart, newEnd);
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data: reBefore + styledSelected + reAfter,
-			}),
-		);
+		writeValue(inputElement, {
+			value: value.slice(0, range.matchStart) + reBefore + styledSelected + reAfter + value.slice(range.matchEnd),
+			start: newStart,
+			end: newEnd,
+		});
 
 		return true;
 	}
 
 	const wrapped = buildStyleSpan(BACKGROUND_PROP + ":" + backgroundColor, selected);
-	replaceTextareaRange(inputElement, start, end, wrapped, wrapped);
+	writeRange(inputElement, start, end, wrapped);
 	return true;
 }
 
@@ -98,52 +88,20 @@ function clearBackgroundFromTextareaSelection(inputElement) {
 		if (before) reBefore = buildStyleSpan(oldStyle, before);
 		if (after) reAfter = buildStyleSpan(oldStyle, after);
 
-		inputElement.value =
-			value.slice(0, range.matchStart) +
-			reBefore +
-			clearedSelected +
-			reAfter +
-			value.slice(range.matchEnd);
-
 		const newStart = range.matchStart + reBefore.length;
-		inputElement.focus();
-		inputElement.setSelectionRange(newStart, newStart + clearedSelected.length);
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data: reBefore + clearedSelected + reAfter,
-			}),
-		);
+		writeValue(inputElement, {
+			value: value.slice(0, range.matchStart) + reBefore + clearedSelected + reAfter + value.slice(range.matchEnd),
+			start: newStart,
+			end: newStart + clearedSelected.length,
+		});
 
 		return true;
 	}
 
 	const selected = value.slice(start, end);
 	const cleaned = selected.replace(/%\{[^}]+\}([\s\S]*?)%/g, "$1");
-	replaceTextareaRange(inputElement, start, end, cleaned, cleaned);
+	writeRange(inputElement, start, end, cleaned);
 	return true;
-}
-
-function replaceTextareaRange(inputElement, start, end, replacement, inputData) {
-	inputElement.value = inputElement.value.slice(0, start) + replacement + inputElement.value.slice(end);
-	inputElement.focus();
-	inputElement.setSelectionRange(start, start + replacement.length);
-	dispatchTextInput(inputElement, inputData);
-}
-
-function dispatchTextInput(inputElement, data) {
-	if (typeof InputEvent === "function") {
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data,
-			}),
-		);
-		return;
-	}
-	inputElement.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 export function setupTextBackgroundContextMenu() {

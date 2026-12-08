@@ -1,5 +1,6 @@
 import { registerPreviewImage } from "../textile/preview.js";
 import { readFileAsDataUrl } from "../ui/io/read.js";
+import { writeValue } from "../ui/formatting/textarea-edit.js";
 
 export function setupImageDrop() {
 	document.addEventListener("dragover", (event) => {
@@ -25,8 +26,7 @@ export function setupImageDrop() {
 				return "!" + name + "!";
 			});
 			if (!markers.length) return;
-			target.value = firstImage + prefix + markers.join("\n");
-			target.dispatchEvent(new Event("input", { bubbles: true }));
+			writeValue(target, { value: firstImage + prefix + markers.join("\n") });
 		})
 			.catch(() => {});
 	});

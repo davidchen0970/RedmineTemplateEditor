@@ -20,6 +20,7 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `visual.spec.js` | 深/淺色整頁 screenshots |
 | `dialog-exit.spec.js` | dialog 的「消失」也有動畫：取消／建立、Esc、點背景、`method="dialog"` 表單送出四條關閉路徑，都要真的跑 `mo-pop-out` + 背後的 `mo-fade-out` 才收掉；而且每條路徑都**先等到進場（`mo-pop`／`mo-fade`）真的開始過**才按關閉 — 進場是 `dialog[open]` 的 stylesheet 動畫，要下一次 style update 才被建立，同一格就關掉的 dialog 根本還沒「到過」，那是對的行為、不是 bug（`page.mouse.click(4, 4)` 那條最常在負載下踩到）|
 | `help-visibility.spec.js` | 設定的「教學提示」開關：關掉後**兩種 `?`（欄位的 `.field-help-btn` 與主體欄的 `.body-help-btn`）一個都不在畫面上**，但節點仍留在表單裡（**藏不是移除**）、欄位本身不受影響、同一條規則也進得了 dialog、reload 後照樣是關的、開回來**每一種** `?` 都畫得回來（比 key 不比總數：收合的卡片與已關的 dialog 裡的 `?` 本來就不在畫面上）；**隱藏的 `?` 不在 Tab 順序裡，而顯示時同一個 traversal 會停在它上面（對照組）**：Tab 一律**從一個叫得出名字的欄位出發**再比對「停下來的是誰」（`#ref` 的下一個就是它的 `?`、`?` 藏起來時就是 `#change`；卡片的 ▾ 下一個就是主體的 `?`），所以「走過表單」是被證明出來的、不是猜的，而吃不到焦點會直接回報 `nowhere`；**開關已經關著時才新建的卡片也一起藏**，而它仍是可用的（主體下拉 ▾ 開得出清單、`[data-btype]`／內容框留得住打的字）；開回來後卡片的 lead-in `?` 又點得開浮層 |
+| `undo.spec.js` | 右鍵格式化寫進框裡之後 **Ctrl+Z／Ctrl+Shift+Z 真的動**：上色→undo 逐字回到打的原文、redo 回來且**長度不變**（旧寫法會整段重播＝資料損壞）、`@…@` 與「清除顏色」同樣往復；undo 過程任何一步都不准長過編輯後的長度 |
 
 ## sections/  — 段落與區塊
 

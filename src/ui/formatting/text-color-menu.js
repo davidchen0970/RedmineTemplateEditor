@@ -7,6 +7,7 @@ import {
 } from "./inline-styles.js";
 import { applyStaticText } from "../../i18n.js";
 import { placeMenuAt } from "../dom/menu-placement.js";
+import { writeValue } from "./textarea-edit.js";
 
 function applyColorToTextareaSelection(inputElement, color) {
 	const start = inputElement.selectionStart;
@@ -41,39 +42,23 @@ function applyColorToTextareaSelection(inputElement, color) {
 		if (beforeInner) reBefore = buildStyleSpan(oldStyle, beforeInner);
 		if (afterInner) reAfter = buildStyleSpan(oldStyle, afterInner);
 
-		inputElement.value =
-			value.slice(0, range.matchStart) +
-			reBefore +
-			styledSelected +
-			reAfter +
-			value.slice(range.matchEnd);
-
 		const newStart = range.matchStart + reBefore.length;
-		inputElement.focus();
-		inputElement.setSelectionRange(newStart, newStart + styledSelected.length);
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data: reBefore + styledSelected + reAfter,
-			}),
-		);
+		writeValue(inputElement, {
+			value: value.slice(0, range.matchStart) + reBefore + styledSelected + reAfter + value.slice(range.matchEnd),
+			start: newStart,
+			end: newStart + styledSelected.length,
+		});
 
 		return true;
 	}
 
 	const wrapped = buildStyleSpan(COLOR_PROP + ":" + color, selected);
 
-	inputElement.value = value.slice(0, start) + wrapped + value.slice(end);
-	inputElement.focus();
-	inputElement.setSelectionRange(start, start + wrapped.length);
-	inputElement.dispatchEvent(
-		new InputEvent("input", {
-			bubbles: true,
-			inputType: "insertText",
-			data: wrapped,
-		}),
-	);
+	writeValue(inputElement, {
+		value: value.slice(0, start) + wrapped + value.slice(end),
+		start,
+		end: start + wrapped.length,
+	});
 
 	return true;
 }
@@ -110,23 +95,12 @@ function clearColorFromTextareaSelection(inputElement) {
 		if (before) reBefore = buildStyleSpan(oldStyle, before);
 		if (after) reAfter = buildStyleSpan(oldStyle, after);
 
-		inputElement.value =
-			value.slice(0, range.matchStart) +
-			reBefore +
-			clearedSelected +
-			reAfter +
-			value.slice(range.matchEnd);
-
 		const newStart = range.matchStart + reBefore.length;
-		inputElement.focus();
-		inputElement.setSelectionRange(newStart, newStart + clearedSelected.length);
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data: reBefore + clearedSelected + reAfter,
-			}),
-		);
+		writeValue(inputElement, {
+			value: value.slice(0, range.matchStart) + reBefore + clearedSelected + reAfter + value.slice(range.matchEnd),
+			start: newStart,
+			end: newStart + clearedSelected.length,
+		});
 
 		return true;
 	}
@@ -134,16 +108,11 @@ function clearColorFromTextareaSelection(inputElement) {
 	const selected = value.slice(start, end);
 	const cleaned = selected.replace(/%\{[^}]+\}([\s\S]*?)%/g, "$1");
 
-	inputElement.value = value.slice(0, start) + cleaned + value.slice(end);
-	inputElement.focus();
-	inputElement.setSelectionRange(start, start + cleaned.length);
-	inputElement.dispatchEvent(
-		new InputEvent("input", {
-			bubbles: true,
-			inputType: "insertText",
-			data: cleaned,
-		}),
-	);
+	writeValue(inputElement, {
+		value: value.slice(0, start) + cleaned + value.slice(end),
+		start,
+		end: start + cleaned.length,
+	});
 
 	return true;
 }

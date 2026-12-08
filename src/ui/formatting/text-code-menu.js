@@ -1,13 +1,10 @@
 import { applyCodeWrap, clearCodeWrap } from "./code-markers.js";
 import { applyStaticText } from "../../i18n.js";
 import { placeMenuAt } from "../dom/menu-placement.js";
+import { writeValue } from "./textarea-edit.js";
 
 function applyEdit(inputElement, result) {
-	if (!result) return false;
-	inputElement.value = result.value;
-	focusAndSelect(inputElement, result.start, result.end);
-	dispatchTextInput(inputElement, result.value);
-	return true;
+	return writeValue(inputElement, result);
 }
 
 function applyCodeToTextareaSelection(inputElement) {
@@ -20,25 +17,6 @@ function clearCodeFromTextareaSelection(inputElement) {
 	const start = inputElement.selectionStart;
 	const end = inputElement.selectionEnd;
 	return applyEdit(inputElement, clearCodeWrap(inputElement.value, start, end));
-}
-
-function focusAndSelect(inputElement, start, end) {
-	inputElement.focus();
-	inputElement.setSelectionRange(start, end);
-}
-
-function dispatchTextInput(inputElement, data) {
-	if (typeof InputEvent === "function") {
-		inputElement.dispatchEvent(
-			new InputEvent("input", {
-				bubbles: true,
-				inputType: "insertText",
-				data,
-			}),
-		);
-		return;
-	}
-	inputElement.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 export function setupTextCodeContextMenu() {
