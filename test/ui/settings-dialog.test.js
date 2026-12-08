@@ -7,6 +7,7 @@ test("settings: builds rows, opens from #settingsOpen, closes on backdrop", asyn
 		<button id="langToggle" type="button"></button>
 		<button id="themeToggle" type="button"></button>
 		<button id="shortcutHelp" type="button"></button>
+		<button id="helpToggle" type="button"></button>
 		<button id="settingsOpen" type="button">設定</button>
 	`);
 	const { setupSettingsDialog } = await import("../../src/ui/dialogs/settings-dialog.js");
@@ -15,10 +16,11 @@ test("settings: builds rows, opens from #settingsOpen, closes on backdrop", asyn
 
 	assert.ok(w.document.body.contains(dialog));
 	assert.ok(dialog.classList.contains("settings-dialog"));
-	assert.equal(dialog.querySelectorAll(".settings-row").length, 3);
+	assert.equal(dialog.querySelectorAll(".settings-row").length, 4);
 	assert.ok(dialog.querySelector('[data-settings-key="settings.lang"]'));
 	assert.ok(dialog.querySelector('[data-settings-key="settings.theme"]'));
 	assert.ok(dialog.querySelector('[data-settings-key="settings.shortcuts"]'));
+	assert.ok(dialog.querySelector('[data-settings-key="settings.help"]'), "the ? switch belongs in settings, not in the header");
 
 	w.document.querySelector("#settingsOpen").dispatchEvent(new w.Event("click", { bubbles: true }));
 	assert.equal(counts.showed, 1);

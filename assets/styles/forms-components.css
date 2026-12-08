@@ -87,6 +87,11 @@
 	color: var(--primary)
 }
 
+body[data-help="off"] .field-help-btn,
+body[data-help="off"] .body-help-btn {
+	display: none
+}
+
 .section-label {
 	margin: 14px 0 8px;
 	color: var(--muted);

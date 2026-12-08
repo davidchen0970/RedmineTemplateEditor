@@ -6,6 +6,7 @@ const ROWS = [
 	{ id: "langToggle", key: "settings.lang" },
 	{ id: "themeToggle", key: "settings.theme" },
 	{ id: "blockLevelToggle", key: "settings.blockLevel" },
+	{ id: "helpToggle", key: "settings.help" },
 	{ id: "shortcutHelp", key: "settings.shortcuts" },
 ];
 
