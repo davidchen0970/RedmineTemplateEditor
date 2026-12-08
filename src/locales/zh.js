@@ -11,6 +11,9 @@ export const zh = {
 	"settings.blockLevel": "顯示區塊層級",
 	"blockLevel.hide": "隱藏",
 	"blockLevel.show": "顯示",
+	"settings.help": "教學提示",
+	"help.hide": "隱藏教學",
+	"help.show": "顯示教學",
 	"close": "關閉",
 
 	"shortcut.label": "目前支援的快捷鍵",

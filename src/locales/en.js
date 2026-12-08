@@ -11,6 +11,9 @@ export const en = {
 	"settings.blockLevel": "Show block level",
 	"blockLevel.hide": "Hide",
 	"blockLevel.show": "Show",
+	"settings.help": "Tutorials",
+	"help.hide": "Hide tutorials",
+	"help.show": "Show tutorials",
 	"close": "Close",
 
 	"shortcut.label": "Supported shortcuts",

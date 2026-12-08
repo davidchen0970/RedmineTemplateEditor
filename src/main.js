@@ -17,11 +17,12 @@ import { setupShortcutHelp } from "./ui/dialogs/shortcut-help-dialog.js";
 import { setupTextBackgroundContextMenu } from "./ui/formatting/text-background-menu.js";
 import { setupTheme } from "./ui/theme/theme.js";
 import { setupBlockLevelToggle } from "./ui/theme/block-level.js";
+import { setupHelpVisibility } from "./ui/theme/help-visibility.js";
 import { setupWorkspaceResize } from "./ui/shell/workspace-resize.js";
 import { setupImageReplacePicker } from "./ui/dialogs/image-replace-picker.js";
 import { openBlockHelp, refreshBlockHelp } from "./ui/dialogs/block-help-dialog.js";
 import { openFieldHelpDialog } from "./ui/dialogs/field-help-dialog.js";
-import { installFieldHelp } from "./ui/editor/field-help.js";
+import { installFieldHelp, closeFieldHelp } from "./ui/editor/field-help.js";
 import { setupSettingsDialog } from "./ui/dialogs/settings-dialog.js";
 import { setupAnimatedDialogClose } from "./ui/dialogs/animated-close.js";
 import { setupDetailsSlide } from "./ui/motion/details-slide.js";
@@ -34,6 +35,7 @@ let exportStatus = { json: false, txt: false };
 let lastSaveText = "";
 let renderDocumentPicker = () => {};
 const showBlockLevel = setupBlockLevelToggle(LEGACY_STORAGE_KEY + ":showBlockLevel");
+const showHelpButtons = setupHelpVisibility(LEGACY_STORAGE_KEY + ":showHelp");
 
 function save() {
 	saveState(state, activeDocumentId);
@@ -175,6 +177,9 @@ bindEditorActions();
 setupShortcutHelp();
 setupTheme(LEGACY_STORAGE_KEY + ":theme");
 showBlockLevel.onChange(() => renderer.render());
+showHelpButtons.onChange((visible) => {
+	if (!visible) closeFieldHelp();
+});
 setupWorkspaceResize(LEGACY_STORAGE_KEY + ":workspaceLayout");
 setupKeyboardShortcuts({
 	getState: () => state,

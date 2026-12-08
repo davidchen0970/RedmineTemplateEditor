@@ -1,6 +1,7 @@
 import { presets, presetsEn } from "../../core/state.js";
 import { closeDialog } from "./animated-close.js";
 import { dismissOnBackdrop } from "./dismiss-on-backdrop.js";
+import { handFocusBack, rememberOpener } from "./focus-back.js";
 import { applyStaticText, getLocale, t } from "../../i18n.js";
 
 const EXTRA_SECTIONS = {
@@ -48,6 +49,7 @@ function ensureDialog() {
 		</div>`;
 	dialog.addEventListener("close", () => finish(null));
 	dismissOnBackdrop(dialog);
+	handFocusBack(dialog);
 	document.body.appendChild(dialog);
 	applyStaticText(dialog);
 	dialog.classList.toggle("nd-single-col", getLocale() === "en");
@@ -171,6 +173,7 @@ export function openNewDocDialog(defaultName = t("ndd.defaultName"), startingTyp
 	renderTemplateCards();
 	renderSectionRows();
 
+	rememberOpener(root, document.activeElement);
 	root.showModal();
 	nameInput.select();
 	return new Promise((resolve) => {

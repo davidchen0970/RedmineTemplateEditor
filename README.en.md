@@ -57,6 +57,7 @@ python3 -m http.server 8000 # Served at: http://localhost:8000/
 - **Rich-Text Context Menu**: Right-click (press and hold on a touch screen) within text areas to apply text color highlights, background colors, or wrap selections in `@inline_code@` Textile markup.
 - **Bilingual Interface**: Ships with full English and Traditional Chinese UI support. Language preferences persist in local storage and synchronize default document titles and headings.
 - **Per-field Help**: Every multi-line box in the interactive form carries a `?` that explains what belongs there and what to watch out for, and shows "this is what it outputs" computed by the outputer itself. The popover expands into a dialog for a longer read - with the note rendered as well as its Textile, labelled as the editor's own rendering since the Redmine server has the last word - and the content box's `?` also opens the article for that block's body. The expanded article also tells you that opening the menu over selected text (right-click, or press and hold) inserts colour, background and inline-code Textile markup - and leaves that out for any box whose output becomes a code or log frame, where the markup stays exactly as typed.
+- **Tutorials Can Be Switched Off**: If the `?` are in the way, the "Tutorials" row in Settings hides them - press "Hide tutorials" and both kinds go, the fields' `?` and the body picker's, while the fields themselves stay put. The choice is remembered, so the next visit is still quiet; "Show tutorials" brings them back.
 
 ## Template System
 

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { dialogBodyInput, openAddBlock, openSectionBody, settle, typeBody } from "../body-picker.js";
+import { seedCard, settle } from "../body-picker.js";
 
 const POP = ".field-help-pop";
 const pop = (page) => page.locator(POP);
@@ -47,22 +47,6 @@ async function expandHelp(page, key) {
 	await expect(helpDialog(page)).toBeVisible();
 	await expect(pop(page)).toBeHidden();
 	return helpDialog(page);
-}
-
-async function seedCard(page, word = "shell") {
-	const dialog = await openAddBlock(page);
-	await typeBody(dialogBodyInput(dialog), word);
-	await dialog.locator("#abTitle").fill("sol check");
-	await dialog.locator("#abMain textarea").fill("systemctl status obmc-console@ttyS0.service");
-	await dialog.locator("#abForm button[type=submit]").click();
-	await expect(dialog).toBeHidden();
-	const section = page.locator("#sections .section").first();
-	await openSectionBody(page, section);
-	const card = section.locator(".block:has([data-block-toggle])").first();
-	const toggle = card.locator("[data-block-toggle]");
-	if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-	await expect(toggle).toHaveAttribute("aria-expanded", "true");
-	return card;
 }
 
 test("every multi-line box in the form carries its own ?", async ({ page }) => {

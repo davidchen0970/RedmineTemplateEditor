@@ -71,3 +71,19 @@ export async function openAddBlock(page) {
 	await expect(dialog).toBeVisible();
 	return dialog;
 }
+
+export async function seedCard(page, word = "shell") {
+	const dialog = await openAddBlock(page);
+	if (word) await typeBody(dialogBodyInput(dialog), word);
+	await dialog.locator("#abTitle").fill("sol check");
+	await dialog.locator("#abMain textarea").fill("systemctl status obmc-console@ttyS0.service");
+	await dialog.locator("#abForm button[type=submit]").click();
+	await expect(dialog).toBeHidden();
+	const section = page.locator("#sections .section").first();
+	await openSectionBody(page, section);
+	const card = section.locator(".block:has([data-block-toggle])").first();
+	const toggle = card.locator("[data-block-toggle]");
+	if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	return card;
+}
