@@ -10,9 +10,11 @@
 
 The `src/` tree is organised in layers, from the most dependency-free to the most UI-coupled:
 
-### `src/core/` — pure, browser-independent state layer (no DOM, no locale, imports nothing outside `core/`)
+### `src/core/` — the state layer: no DOM, no locale, imports nothing outside `core/`
 
 `src/core/state.js` is the layer's only public entry: it contains nothing but `export *` from the three files below, and every consumer in `src/` imports through it. The other three are internal splits of one module, not three modules — import `core/state.js`.
+
+`core/storage.js` reads `localStorage` and `location`, and that is the full extent of what `core/` needs from a browser: `test/core/storage.test.js` shims those two and nothing else. No module in `core/` reaches for a node, which is what the DOM check in `test/layering.test.js` holds.
 
 - `state.js`: the facade (re-exports `text.js`, `model.js`, `storage.js`).
 - `model.js`: the state shape, factories and normalization (`makeState`, `normalizeState`, `createSection`, `createEnvItem`, `createId`), and the `presets` / `presetsEn` templates.
@@ -69,6 +71,8 @@ Dependencies point one way, from the most dependent area down to the least:
 | `src/app/` | any area below | The coordinator, and the only layer allowed to span areas. |
 | `src/main.js` | anything | The composition root; owns application-level workflow. |
 
+`test/layering.test.js` reads every `import` in `src/` and asserts this table, so the rule cannot drift from the code without CI failing. It is what lets `README.md` say the tree enforces one-way dependencies.
+
 Two things this table says that the one-paragraph version of the rule hid:
 
 ### Locale at write time
@@ -80,9 +84,16 @@ Two things this table says that the one-paragraph version of the rule hid:
 
 So the invariant is **nothing that writes into stored state may read the locale at write time** — not "the textile layer is locale-free". Adding a `t()` call inside `generator.js` would be a data bug, not a style violation.
 
-### One edge currently points the wrong way
+### Two edges currently point the wrong way
 
-`src/ui/dialogs/add-block-dialog.js` imports `patchItemPath` and `splitPatch` from `src/app/import-actions.js`. That is an upward `ui → app` edge, and it closes a cycle with the `app → ui` edges, so it is a deviation from the table rather than part of it. Both functions are pure text helpers with no DOM and no locale, which is why a dialog could reach them at all; the clean fix is to move them down into `core/`. They are carried as a named waiver so that the edge stays visible and a second one cannot appear quietly.
+| Upward import | What it reaches | Why a dialog could reach it |
+| --- | --- | --- |
+| `ui/dialogs/add-block-dialog.js` → `app/import-actions.js` | `patchItemPath`, `splitPatch` | Pure text helpers: no DOM, no locale. |
+| `ui/dialogs/shortcut-help-dialog.js` → `app/keyboard-shortcuts.js` | `SHORTCUTS` | A data table: the dialog renders it, the handler reads it. |
+
+Both are `ui → app`, so each closes a cycle with the `app → ui` edges and neither belongs in the table above. They share one cause — something that is really data (two text transforms, one key-binding table) was written next to the coordinator that first needed it, and a dialog then needed the same value. The fix in both cases is to move the data down and delete the waiver, not to widen the table.
+
+The two edges are listed in `WAIVERS` at the top of `test/layering.test.js`, with the reason each is tolerated there, so they stay visible and a third cannot arrive quietly.
 
 ## UI composition
 
