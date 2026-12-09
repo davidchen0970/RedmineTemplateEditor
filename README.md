@@ -170,14 +170,18 @@ GitHub Actions 自動化工作流程（`.github/workflows/ci.yml`）：
 
 ## 模組架構
 
-專案嚴格維持單向相依原則，詳細模組職責請參閱 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：
+專案維持單向相依原則，並由 `test/layering.test.js` 在 CI 驗證：多出一條向上相依會直接讓測試失敗。詳細模組職責、兩條已知例外與其乾淨修法，請參閱 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：
 
 ```text
 src/
-├── core/      # 純資料模型、狀態計算與業務邏輯（禁止依賴 UI 模組）
-├── textile/   # Textile 語法生成器與解析器（可依賴 core）
-├── ui/        # DOM 渲染、元件控制項與事件監聽（可依賴 core, textile）
-└── app/       # 應用程式進入點與跨模組協調調度
+├── core/       # 純狀態與模型（不碰 DOM、不取字串、不 import core 以外的模組）
+├── locales/    # zh / en 字典，純鍵值、無行為
+├── i18n.js     # 當前語系與 t()；只依賴 locales/
+├── textile/    # Textile 產生器與預覽解析（可依賴 core、i18n.js）
+├── content/    # 說明文章與範例區塊，以資料形式存在（可依賴 core、i18n.js）
+├── ui/         # DOM 渲染、元件控制項與事件監聽（可依賴 core、textile、content、i18n.js）
+├── app/        # 跨領域工作流：匯入、匯出、快捷鍵（可依賴以上各層）
+└── main.js     # 組合根：建立狀態、接線各模組；沒有人 import 它
 ```
 
 ## 注意事項
