@@ -8,7 +8,7 @@
 
 ## Source modules
 
-The `src/` tree is organised in layers, from the most dependency-free to the most UI-coupled:
+The `src/` tree is organised in layers, listed below in the same order as the Design rule section: from the most dependency-free to the most UI-coupled.
 
 ### `src/core/` — the state layer: no DOM, no locale, imports nothing outside `core/`
 
@@ -21,6 +21,13 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 - `storage.js`: document index / active-document / per-document `localStorage` persistence (`loadState`, `saveState`, `LEGACY_STORAGE_KEY`).
 - `text.js`: small shared text helpers (`safe`, `toNonEmptyTrimmedLines`, `escapeHtml`, `DEFAULT_CODE_LANG`).
 
+### `src/i18n.js` and `src/locales/` — the active locale and the dictionaries
+
+- `src/i18n.js`: owns the active locale and the two ways a string is read. `t(key, vars)` resolves a key (with `{name}` placeholders filled from `vars`) and falls back to the key itself when nothing matches, so a missing entry shows up as a visible key rather than an empty box. `applyStaticText(root)` walks `data-i18n`, `data-i18n-ph`, `data-i18n-title` and `data-i18n-aria` and repaints the markup that was written into `index.html` rather than rendered from state. The locale is stored under `redmine.locale`, falls back to `navigator.language`, and defaults to `zh`.
+- `src/locales/zh.js`, `src/locales/en.js`: flat key → string dictionaries. They import nothing and hold no behaviour, which is what lets `test/i18n/locale-parity.test.js` compare them as two key sets: same keys, all strings, no key translated in one language and blanked in the other.
+
+Switching language is a broadcast, not a re-render of everything: `setLocale()` repaints the static text itself and dispatches `i18n:change`, and each module that owns a node built outside the render path (menus, dialogs, the header) listens and repaints its own. `main.js` answers the same event by re-rendering the form and the output. A new locale-sensitive surface therefore subscribes on its own; nothing has to be added to a central list.
+
 ### `src/textile/` — Redmine Textile output & preview (may depend on core and `i18n.js`)
 
 - `src/textile/generator.js`: Redmine Textile output generation and code-block normalization. Imports `core/state.js` and nothing else — no locale.
@@ -28,11 +35,18 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 - `src/textile/preview.js`: Textile-to-HTML preview parsing and inline rendering. Unlike `generator.js` this one *does* import `t()` from `i18n.js`, and that is not an oversight — see the same note.
 - `src/textile/preview-inline.js` / `preview-style.js`: inline/token rendering and CSS-style sanitization.
 
-### `src/ui/` — DOM rendering and browser controls (may depend on core and Textile)
+### `src/content/` — the help articles, as data (may depend on core and `i18n.js`)
+
+Prose, not UI chrome: the per-body articles behind the body picker's `?` (`block-help-zh.js` / `block-help-en.js`), the per-field articles behind the `?` on every multi-line box (`form-field-help-zh.js` / `form-field-help-en.js`), and the sample block each article demonstrates with (`block-samples.js`).
+
+They stay out of the `t()` dictionaries whose key parity `test/i18n/locale-parity.test.js` guards — a page of prose is not a dictionary entry — but they name fields *by dictionary key* rather than by label, so renaming a button cannot leave an article describing a label that no longer exists. `test/content/form-field-help.test.js` checks that the markup an article quotes is still what the menus build.
+
+`ui/` imports this area and never holds prose: `ui/editor/field-help.js` reads the articles and `ui/dialogs/*-help-dialog.js` renders them, so the copy has one home and both sizes of help view read the same source.
+
+### `src/ui/` — DOM rendering and browser controls (may depend on core, Textile, content and `i18n.js`)
 
 - `src/ui/editor/…`: editor controls and DOM rendering; `renderer.js` here is a small facade.
 - `src/ui/editor/body-choice.js`: the one mapping between the body/language the user types (`c`, `shell`, `dts`, 「只有文字」…) and the stored `type` + first-segment language. Pure data, so the round trip every stored block must survive is unit-tested without a DOM.
-- `src/content/…`: prose, not UI chrome — the per-body articles behind the body picker's `?` (`block-help-zh.js` / `block-help-en.js`), the per-field articles behind the `?` on every multi-line box (`form-field-help-zh.js` / `form-field-help-en.js`), and the sample block each article demonstrates with (`block-samples.js`). They stay out of the `t()` dictionaries whose key parity the locale test guards, but they reference fields *by dictionary key*, so renaming a button cannot leave the articles describing a label that no longer exists.
 - `src/ui/dialogs/field-help-dialog.js`: the expanded view of a field's article — everything `field-help.js` puts in its popover, rendered into a `<dialog>` through the shared `renderHelpBody()`, plus the two things the quick look leaves out: the rendered note (`textileToPreviewHtml`, with Mermaid painted by `mermaid-render.js`, and labelled as the editor's own rendering rather than the server's) and the note about the selection menu. One source for both sizes, so the larger read can add depth but cannot contradict the smaller one. It closes through `closeDialog()` like every other dialog, which `test/ui/dialogs-leave-with-animation.test.js` holds it to.
 - `src/ui/dialogs/block-help-dialog.js`: renders one of those articles and generates its example through `blocksTextile()`, so "what it outputs" is the outputer's real answer rather than a hand-copied snippet.
 - `src/ui/editor/field-help.js`: the `?` in the label row of every multi-line box, and the one popover it opens. The articles are in `src/content/`; the "this is what it outputs" box runs `sample.source` through the real outputer, so the copy cannot drift from the generator. The popover's 展開 button hands the same `renderHelpBody()` to `src/ui/dialogs/field-help-dialog.js` for a larger read — one source for both sizes, told apart by the `view` each is given: the quick look spends its height on that field's own `why` and tips, because a hint below its fold is a hint nobody finds, and leaves the note about the selection menu to the expanded view. There the note is also dropped for any box whose frame keeps markup literal (`bodyKeepsMarkupLiteral()` in `body-choice.js`), so no field offers to colour a code or log frame. The clicks are caught by one delegated `capture` listener rather than per field — the form is rebuilt constantly, and capture is what keeps a `?` inside a `<summary>` from folding the part it explains. `syncFieldHelp()` is called by the render path: a re-render that kept the `?` keeps the popover glued to it, one that threw it away closes it instead of leaving it floating. The `?` is never inside its field's `<label>`: a button in a label becomes that label's control, so clicking the field's name would open the help and the box would lose its accessible name.
