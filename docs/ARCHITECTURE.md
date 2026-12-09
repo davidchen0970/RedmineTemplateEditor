@@ -10,18 +10,20 @@
 
 The `src/` tree is organised in layers, from the most dependency-free to the most UI-coupled:
 
-### `src/core/` — pure, browser-independent state layer (no DOM, no imports from UI)
+### `src/core/` — pure, browser-independent state layer (no DOM, no locale, imports nothing outside `core/`)
 
-- `src/core/state.js`: state factories and normalization.
-- `src/core/model.js`: the state shape, presets, and model-level helpers.
-- `src/core/storage.js`: document index / active-document / per-document `localStorage` persistence.
-- `src/core/text.js`: small shared text helpers (`safe`, `toNonEmptyTrimmedLines`, `escapeHtml`).
+`src/core/state.js` is the layer's only public entry: it contains nothing but `export *` from the three files below, and every consumer in `src/` imports through it. The other three are internal splits of one module, not three modules — import `core/state.js`.
 
-### `src/textile/` — Redmine Textile output & preview (may depend on core)
+- `state.js`: the facade (re-exports `text.js`, `model.js`, `storage.js`).
+- `model.js`: the state shape, factories and normalization (`makeState`, `normalizeState`, `createSection`, `createEnvItem`, `createId`), and the `presets` / `presetsEn` templates.
+- `storage.js`: document index / active-document / per-document `localStorage` persistence (`loadState`, `saveState`, `LEGACY_STORAGE_KEY`).
+- `text.js`: small shared text helpers (`safe`, `toNonEmptyTrimmedLines`, `escapeHtml`, `DEFAULT_CODE_LANG`).
 
-- `src/textile/generator.js`: Redmine Textile output generation and code-block normalization.
-- `src/textile/output-options.js`: `textileOptions()`, the words the outputer is allowed to invent (the annotation box's heading, in both its spellings) in the language the app is showing. Every call site in `src/app/` and `src/ui/` passes it into `textile()` / `sectionsTextile()` / `blocksTextile()`, which is what keeps `i18n.js` out of `generator.js`.
-- `src/textile/preview.js`: Textile-to-HTML preview parsing and inline rendering.
+### `src/textile/` — Redmine Textile output & preview (may depend on core and `i18n.js`)
+
+- `src/textile/generator.js`: Redmine Textile output generation and code-block normalization. Imports `core/state.js` and nothing else — no locale.
+- `src/textile/output-options.js`: `textileOptions()`, the words the outputer is allowed to invent (the annotation box's heading, in both its spellings) in the language the app is showing. Every call site in `src/app/` and `src/ui/` passes it into `textile()` / `sectionsTextile()` / `blocksTextile()`, which is what keeps `i18n.js` out of `generator.js`. See *Locale at write time* under **Design rule** for why that is a storage invariant rather than a layering preference.
+- `src/textile/preview.js`: Textile-to-HTML preview parsing and inline rendering. Unlike `generator.js` this one *does* import `t()` from `i18n.js`, and that is not an oversight — see the same note.
 - `src/textile/preview-inline.js` / `preview-style.js`: inline/token rendering and CSS-style sanitization.
 
 ### `src/ui/` — DOM rendering and browser controls (may depend on core and Textile)
@@ -55,7 +57,32 @@ The `src/` tree is organised in layers, from the most dependency-free to the mos
 
 ## Design rule
 
-Core modules (`src/core/`) must not import UI modules. Textile modules may depend on core helpers. UI modules may depend on core and Textile modules. `src/app/` coordinates concerns that span more than one area. `main.js` composes the modules and owns application-level workflow.
+Dependencies point one way, from the most dependent area down to the least:
+
+| Area | May import | Why |
+| --- | --- | --- |
+| `src/core/` | `src/core/` only | No DOM, no locale. This is what lets the model run under plain `node --test` with no browser. |
+| `src/i18n.js` | `src/locales/` | The dictionaries are leaves. `i18n.js` owns the active locale and the `i18n:change` event. |
+| `src/textile/` | `src/core/`, `src/i18n.js` | Generation and preview both work on the model; the preview also names things for the reader. |
+| `src/content/` | `src/core/`, `src/i18n.js` | Prose is data, not chrome. Articles reference fields *by dictionary key*, so a renamed label cannot silently strand them. |
+| `src/ui/` | `src/core/`, `src/textile/`, `src/content/`, `src/i18n.js` | Everything that touches a node. |
+| `src/app/` | any area below | The coordinator, and the only layer allowed to span areas. |
+| `src/main.js` | anything | The composition root; owns application-level workflow. |
+
+Two things this table says that the one-paragraph version of the rule hid:
+
+### Locale at write time
+
+`textile/` does not reach `i18n.js` uniformly, and the asymmetry is the actual rule. `generator.js` never imports the locale: every word the outputer invents arrives through the `textileOptions()` argument. `preview.js` imports `t()` directly. The difference is the lifetime of the string:
+
+- Generated Textile is written into `localStorage` and read back later, possibly under another UI language. A heading resolved at generation time would freeze the language of stored data, so `output-options.js` is a port and `generator.js` stays locale-free.
+- Preview HTML is rebuilt from state on every keystroke and never stored, so `preview.js` can resolve `t()` at read time and follow the UI language on its own.
+
+So the invariant is **nothing that writes into stored state may read the locale at write time** — not "the textile layer is locale-free". Adding a `t()` call inside `generator.js` would be a data bug, not a style violation.
+
+### One edge currently points the wrong way
+
+`src/ui/dialogs/add-block-dialog.js` imports `patchItemPath` and `splitPatch` from `src/app/import-actions.js`. That is an upward `ui → app` edge, and it closes a cycle with the `app → ui` edges, so it is a deviation from the table rather than part of it. Both functions are pure text helpers with no DOM and no locale, which is why a dialog could reach them at all; the clean fix is to move them down into `core/`. They are carried as a named waiver so that the edge stays visible and a second one cannot appear quietly.
 
 ## UI composition
 
