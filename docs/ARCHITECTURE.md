@@ -2,9 +2,14 @@
 
 ## Entry points
 
-- `index.html`: application shell and markup.
-- `src/main.js`: application bootstrap, state coordination, and event wiring.
+- `index.html`: the application shell and markup. Some of the form is written here rather than rendered from state — including three of the `?` help buttons — which is one reason `theme/help-visibility.js` hides them with CSS instead of removing them.
+- `src/main.js`: application bootstrap, state coordination, and event wiring. The composition root: it is the only module allowed to reach in any direction, and nothing imports it.
+- `src/ui/shell/mobile-header.js`: the only other file `index.html` loads with `<script type="module">`. It calls its own `setupMobileHeaderCollapse()` at the bottom of the module, so the header is folded before `main.js` gets as far as building any state.
 - `assets/styles/main.css`: application presentation.
+
+### The one network dependency
+
+`index.html` ends with an inline module script that imports Mermaid from a CDN, publishes it as `window.mermaid`, and dispatches `mermaid:ready`. That is the whole of the app's external footprint: everything under `src/` is imported by relative path, which `test/layering.test.js` asserts, and `src/ui/output/mermaid-render.js` is the only module that reads `window.mermaid` or waits for that event. If the CDN is unreachable the diagrams stay unpainted and everything else — the form, the generated Textile, the preview's own markup, the PNG-free export paths — keeps working.
 
 ## Data flow
 
@@ -86,38 +91,64 @@ Everything here touches a node. Each entry says what a module is for and what it
 
 **Editor** — `src/ui/editor/`
 
-- `renderer.js`: the facade `main.js` holds. See **UI composition** below.
-- `body-choice.js`: the one mapping between the body/language the user types (`c`, `shell`, `dts`, 「只有文字」…) and the stored `type` + first-segment language. Pure data, so the round trip every stored block must survive is unit-tested without a DOM.
-- `body-combo.js`: the body field's suggestion list — bodies and languages, with a one-line note on the entries whose name does not say what they emit. Deliberately not a `<datalist>`; see **Browser behaviour**.
-- `field-help.js`: the `?` in the label row of every multi-line box, and the one popover it opens. The articles are in `src/content/`, and its "what it outputs" box runs `sample.source` through the real outputer, so the copy cannot drift from the generator. One renderer, `renderHelpBody()`, behind both this popover and `dialogs/field-help-dialog.js`, told apart by the `view` each is given. See **Browser behaviour** for the delegated listener and the `<label>` rule.
-- The rest of the directory renders the form itself: the document fields and environment rows, the section and block cards, and the collapse and level state those cards read.
+- `renderer.js`: the facade `main.js` holds — nothing else in `main.js` calls into the form, section or block renderers. It composes those feature modules, adds `renderSaveStatus()`, and exposes `render()` / `renderOut()` / `renderToggles` plus the add and snippet actions. The feature modules do talk to each other directly where they share a concern (the dialogs build cards with `block-view.js`, the renderers ask `confirm-dialog.js`), so it is a facade for the render path, not a gate on the directory.
+- `body-choice.js`: the one mapping between the body/language the reader types (`c`, `shell`, `dts`, …) and the stored `type` + first-segment language. The special bodies are keyed by dictionary key, not by label — a block stored while the UI was showing the label of `blocktype.none` has to resolve to the same `type` after the reader switches language — so the stable value is what lands in state and `bodyName()` looks the label up per locale. Pure data, so the round trip every stored block must survive (`parseChoice()` ⇄ `applyChoice()`) is unit-tested without a DOM.
+- `body-combo.js`: the body field's suggestion list — bodies and languages, with a one-line note on the entries whose name does not say what they emit. Deliberately not a `<datalist>`; *why:* **Browser behaviour**.
+- `field-help.js`: the `?` in the label row of every multi-line box, and the one popover it opens. Its "what it outputs" box runs `sample.source` through the real outputer, so the copy cannot drift from the generator. *Why:* **Browser behaviour** — one renderer behind both sizes of help, the single delegated `capture` listener, and why the `?` is never inside its field's `<label>`.
+- `form-renderer.js`: the document's own fields (title, status, summary, change, ref) and the environment rows. `bindInput()` is where a keystroke enters the write path.
+- `section-renderer.js`: the section cards — add, rename through `openPrompt()`, delete through `confirmDelete()`, reorder, and the collapse that `ui-state.js` remembers.
+- `block-renderer.js`: the block cards inside a section, their more-menu (an `anchored-popup.js`), their level cap, and the jump to `block-help-dialog.js`.
+- `block-view.js`: one block's card element and the predicates around it — foldable, annotated, body and language — shared by the editor and the dialogs, plus the `defaultTitle()` both of them offer.
+- `ui-state.js`: `state.ui`, the part of a document that is not content — which sections and blocks are folded (`ensureUiState()`, `isCollapsed()`) — plus the two pure rules for a block's `level`: it starts at 1, and `getMaxBlockLevel()` lets it go one deeper than the block before it.
+- `preview-scroll-burst.js`: every keystroke re-renders the preview, and each `innerHTML` write can move its scroll position. This captures the position at the start of a burst of renders, holds it through the ones that follow, and drops the hold once the pane has been idle for `IDLE_MS` so the reader can scroll again. `resetPreviewScroll()` clears it when the document changes, so a new document opens at the top.
 
 **Dialogs** — `src/ui/dialogs/`
 
-- The block picker, the new-document dialog and the image-replace picker.
+- `add-block-dialog.js`: the block picker — choose a body and a language, with the same `body-combo.js` suggestion list the form fields use, and add the block to a section.
+- `new-doc-dialog.js`: name a new document, offered the preset the current one started from.
+- `image-replace-picker.js`: Textile says `!filename.png!` and the file lives on the Redmine site, so the preview's `<img>` fails to load. This listens for that failure and grows a button on the broken image; the file the reader picks is registered under that name and the preview re-renders.
+- `settings-dialog.js`: the Settings sheet owns no behaviour of its own — it re-parents the five controls that were already wired in the header (`langToggle`, `themeToggle`, `blockLevelToggle`, `helpToggle`, `shortcutHelp`) into labelled rows, so each keeps the module that listens for it.
+- `shortcut-help-dialog.js`: the sheet that lists the bindings from `SHORTCUTS`.
+- `confirm-dialog.js` / `prompt-dialog.js`: `confirmDelete()` and `openPrompt()`, the in-app question dialogs the section, block and document actions use. The native `confirm()` / `prompt()` / `alert()` are still used in three places — the preset replace in `main.js`, the quick-add path in `add-block-dialog.js`, and the import failures and reset in `import-actions.js` — which is an inconsistency, not a rule.
+- `dismiss-on-backdrop.js`: click outside to close, for the dialogs that should.
 - `block-help-dialog.js`: renders one article from `src/content/` and generates its example through `blocksTextile()`, so "what it outputs" is the outputer's real answer rather than a hand-copied snippet.
-- `field-help-dialog.js`: the expanded view of a field's article — what `field-help.js` puts in its popover, plus the two things the quick look leaves out: the rendered note (Mermaid painted by `mermaid-render.js`, and labelled as the editor's own rendering rather than the server's) and the note about the selection menu. One source for both sizes, so the larger read can add depth but cannot contradict the smaller one.
-- `animated-close.js`: how a dialog leaves. Every dialog leaves through `closeDialog()`, including the two closes no call site owns — Escape, and a `method="dialog"` form submit — and `test/ui/dialogs-leave-with-animation.test.js` holds them all to it. *Why that is needed:* **Browser behaviour**.
-- `focus-back.js`: where the caret is when a dialog stops covering the page, for the dialogs reached from a header menu. *Why the browser's own restore is not enough:* **Browser behaviour**.
+- `field-help-dialog.js`: the expanded view of a field's article — what `field-help.js` puts in its popover, rendered into a `<dialog>` through the shared `renderHelpBody()`, plus the two things the quick look leaves out: the rendered note, with Mermaid painted by `mermaid-render.js` and labelled as the editor's own rendering rather than the server's, and the note about the selection menu. One source for both sizes, so the larger read can add depth but cannot contradict the smaller one.
+- `animated-close.js`: how a dialog leaves — every dialog leaves through `closeDialog()`, including the two closes no call site owns: Escape, and a `method="dialog"` form submit. `test/ui/dialogs-leave-with-animation.test.js` holds them all to it. *Why:* **Browser behaviour** — why a dialog dismissed in the frame it opened really does leave without arriving.
+- `focus-back.js`: where the caret is when a dialog stops covering the page. *Why:* **Browser behaviour** — why the browser's own focus restore is not enough for a dialog reached from the header menu, and why the opening call site has to name its own row while the menu is still on the page.
 
 **Placement** — `src/ui/dom/`
 
-- `anchored-popup.js`: the shared placement for popups mounted outside their owner — re-anchor on scroll, flip above when a viewport edge is close, clamp horizontally, and mount inside the `<dialog>` that hosts the anchor. Two things it refuses: it does not **pin** a popup to the window, and it does not let one **overspill** the room beside its anchor. *Why each refusal, and the ordering contract a caller must keep:* **Browser behaviour**.
+- `anchored-popup.js`: the shared placement for popups mounted outside their owner — re-anchor on scroll, flip above when the viewport edge is close, clamp horizontally, and mount inside the `<dialog>` that hosts the anchor. Two things it refuses: it does not **pin** a popup to the window, and it does not let one **overspill** the room beside its anchor. *Why:* **Browser behaviour** — why each refusal, how the sticky header bounds the room it measures, and the ordering contract that makes a caller fill the node before `place()`.
 - `menu-placement.js`: where a menu that follows the pointer goes. `anchored-popup.js` has an element to anchor to and can clamp against it; the three selection menus are summoned at a coordinate, so they get the one rule that fits a coordinate: never let the box hang off an edge. A phone-width e2e opens one at the far right of a field to hold them to it.
 - `card.js`: looks a section or block card up by id.
 
 **Formatting** — `src/ui/formatting/`
 
-- `text-color-menu.js`, `text-background-menu.js`, `text-code-menu.js`: one menu node each, opened from `contextmenu` on any textarea or text input that has a selection. Only the colour menu dismisses on an outside press, and it listens for `pointerdown` rather than `click`; see **Browser behaviour** for both facts.
+- `text-color-menu.js`, `text-background-menu.js`, `text-code-menu.js`: one menu node each, opened from `contextmenu` on any textarea or text input that has a selection. Only the colour menu dismisses on an outside press, and it listens for `pointerdown` rather than `click`; *why:* **Browser behaviour**.
 - `code-markers.js` / `inline-styles.js`: compute the marked-up text for a selection. Pure, no DOM.
-- `textarea-edit.js`: the one way a menu writes into a field the reader is typing in, and the only place in `src/` that calls `execCommand`. It refuses a `readOnly` box, and it refuses a second `input` event when the engine already sent one. *Why it does not use the `value` setter:* **Browser behaviour**.
+- `textarea-edit.js`: the one way a menu writes into a field the reader is typing in, and the only place that calls `execCommand("insertText")`. It refuses a `readOnly` box, and it refuses a second `input` event when the engine already sent one. *Why:* **Browser behaviour** — the undo-list data loss that forced the detour and the verify-and-fall-back around a deprecated API. (The three `execCommand("copy")` calls elsewhere — `app/copy-sections.js`, `app/export-actions.js`, `dialogs/block-help-dialog.js` — are the clipboard fallback, an unrelated use of the same deprecated name.)
+- `verification-snippets.js`: the "how to verify this" blocks the renderer can append to a section.
 - `test/content/form-field-help.test.js` checks the markup the `src/content/` articles quote against what `inline-styles.js` and `code-markers.js` actually build, and `test/ui/multiline-fields-have-help.test.js` fails if a menu stops targeting `textarea` or stops reading the selection.
 
-**Output** — `src/ui/output/`: the output pane and its three views, the Mermaid SVG-to-PNG export, and the label wrapping that export needs.
+**Output** — `src/ui/output/`
 
-**Shell** — `src/ui/shell/`: the header and its mobile groups, notifications and the patch progress bar, and the workspace resize.
+- `output-view.js`: the right-hand pane — the three views in **Data flow**, the character/line counter, and the indicator that slides between the view buttons.
+- `mermaid-render.js`: paints a Mermaid block into the preview, caching what it already drew and dropping a render that a newer one has overtaken.
+- `mermaid-export.js`: the same diagram out again as a PNG, at `EXPORT_SCALE`, for the `Ctrl/⌘+Shift+S` flow and the export button.
+- `mermaid-label.js`: label colour and line wrapping, which the exported PNG needs and the on-screen diagram does not.
 
-**Motion** — `src/ui/motion/`: the card slide, card stage and `<details>` animations. `timing.js` is the one place a duration is written in JS, and it mirrors the `--mo*` custom properties in `assets/styles/motion.css` rather than reading them; see **Browser behaviour**.
+**Shell** — `src/ui/shell/`
+
+- `mobile-header.js`: the header groups that fold away when one of their rows is used. It is the one module `index.html` loads as its own `<script type="module">` rather than being imported by `main.js`, which is why `focus-back.js` has to look its toggle up before it disappears.
+- `notifications.js`: the toast line and the import patch-progress bar.
+- `workspace-resize.js`: the divider between the two panes, and the layout it persists.
+
+**Motion** — `src/ui/motion/`
+
+- `card-slide.js`: the slide a list makes when it is reordered — `slideReorder()` measures where each card was before the DOM moved, and `reorderOffset()` turns that into the transform each card animates from, so a card arrives from where the reader last saw it.
+- `card-stage.js`: the entering/leaving marks the renderers put on cards they add or remove.
+- `details-slide.js`: animating a `<details>` open and closed — its own header comment explains why neither `::details-content` nor `interpolate-size` can do this here.
+- `timing.js`: the one place a duration is written in JS. *Why:* **Browser behaviour** — which constant mirrors which `--mo*` property in `assets/styles/motion.css`, and that nothing checks the two against drift.
 
 **IO** — `src/ui/io/`: file download (`download.js`) and file/image read (`read.js`).
 
@@ -126,7 +157,8 @@ Everything here touches a node. Each entry says what a module is for and what it
 **Theme** — `src/ui/theme/`
 
 - `theme.js`: the light / dark switch.
-- `help-visibility.js`: the Settings row that puts every `?` away. It writes one attribute, `body[data-help="off"]`, and one rule in `forms-components.css` hides both kinds of `?` with it — the field's (`.field-help-btn`) and the body picker's (`.body-help-btn`). *Why an attribute rather than a render decision:* **Browser behaviour**.
+- `block-level.js`: the switch that shows or hides each block's level control. It keeps no state of its own beyond its `localStorage` key and answers `isVisible()`; `main.js` re-renders on `onChange()` and hands the value to the block renderer as `getShowLevel()`. With no button on the page it reports visible, so a document rendered without the Settings sheet still shows its levels.
+- `help-visibility.js`: the Settings row that puts every `?` away. It writes one attribute, `body[data-help="off"]`, and one rule in `forms-components.css` hides both kinds of `?` with it. *Why:* **Browser behaviour** — why flipping a re-render instead would cost more than it saves, and why the test that every multi-line box has a `?` must not become preference-dependent.
 
 #### Browser behaviour
 
@@ -138,13 +170,22 @@ What follows is engine behaviour, not feature design, and it is the part a well-
 - **A popup mounted on the page can be scrolled away from its anchor; one inside a modal dialog cannot** (`dom/anchored-popup.js`). On the page the popup is placed against its anchor and rides off the top with it, because clamping it to the window edge would leave it sitting detached from the field it explains; inside a `<dialog>`, which cannot be scrolled back to, the dialog's edges do clamp it — and a modal dialog paints over anything outside it, which is why the popup is mounted inside it in the first place. While the anchor is on screen the chosen side is measured and the box is capped to that room (never under 120px), so it stays against its field instead of hanging off the viewport and the copy scrolls inside it. The room it measures is bounded below by the app's sticky header (the `chrome` option): the header is where the document list hangs off and it paints above these popups, so a popup that treated the top of the screen as its floor would sit on top of chrome that outranks it. A scroll that started inside the popup is not a scroll of the page either — the anchor has not moved, and re-anchoring there would slide the box out from under the reader's own scroll or click. Both refusals make a caller's ordering matter: `show()` places the node from its current height, so anything that fills the node after opening has to call `place()` once the content is in, or the popup is measured against whatever the *previous* field left behind. It owns the way out too: `hide()` holds the node up for one `mo-pop-out` and closes on `animationend`, because a `[hidden]` toggle on a node that animated in reads as a glitch rather than a dismissal. Re-opening during the exit cancels it, and a node that cannot animate — reduced motion, or an engine without `getAnimations` — closes on the spot rather than waiting for a settle timer that would only look like lag.
 - **The release of a long press ends with a synthetic click on the field itself** (`formatting/text-color-menu.js`). Holding a finger on a selection fires `contextmenu`, so there is no separate touch-and-hold handler — and a menu that dismissed on `click` would close the menu that gesture had just summoned. That is why the colour menu listens for `pointerdown`. The background and code menus have no outside-press dismiss at all: they leave on a swatch, Escape, scroll or resize, so they cannot hit the problem, and they also do not go away when the reader clicks elsewhere. The divergence is a decision, not an oversight.
 - **The Web Animations API cannot resolve a custom property off a stylesheet** (`motion/timing.js`). An `animationend` or `transitionend` wait has to match the CSS by number, so each constant mirrors a `--mo*` property in `assets/styles/motion.css` and a value lives in two files with nothing checking it: change `--mo` here and there, together. The `*_SETTLE_MS` values are not a fourth property — they are how long a JS caller holds a node before assuming its leave animation is over, and they sit above the CSS duration on purpose so a slow frame cannot cut the exit short.
-- **A button inside a `<label>` becomes that label's control** (`editor/field-help.js`). Clicking the field's name would open the help and the box would lose its accessible name, so the `?` sits in the label row, never in the `<label>`. Its clicks are caught by one delegated `capture` listener rather than per field: the form is rebuilt constantly, and capture is what keeps a `?` inside a `<summary>` from folding the part it explains. `syncFieldHelp()` runs on the render path — a re-render that kept the `?` keeps the popover glued to it, one that threw it away closes it instead of leaving it floating.
+- **A button inside a `<label>` becomes that label's control** (`editor/field-help.js`). Clicking the field's name would open the help and the box would lose its accessible name, so the `?` sits in the label row, never in the `<label>`. Its clicks are caught by one delegated `capture` listener rather than per field: the form is rebuilt constantly, and capture is what keeps a `?` inside a `<summary>` from folding the part it explains. `syncFieldHelp()` runs on the render path — a re-render that kept the `?` keeps the popover glued to it, one that threw it away closes it instead of leaving it floating. One renderer, `renderHelpBody()`, serves both sizes of help, told apart by the `view` each is given: the quick look spends its height on that field's own `why` and tips, because a hint below its fold is a hint nobody finds, and leaves the note about the selection menu to the expanded view — where it is also dropped for any box whose frame keeps markup literal (`bodyKeepsMarkupLiteral()` in `body-choice.js`), so no field offers to colour a code or log frame.
 - **A `<datalist>` is positioned and filtered by the browser** (`editor/body-combo.js`). It cannot be given the one-line notes the ambiguous entries need, and it filters by the value already in the field, so the suggestion list is built here instead.
 - **Not rendering the `?` would cost more than hiding it** (`theme/help-visibility.js`). Flipping the setting through the render path would need a full re-render, losing the caret and the scroll the reader was using; would leave the three `?` written into `index.html` to be pulled out by a second mechanism; and would make `test/ui/multiline-fields-have-help.test.js`'s promise — every multi-line box has a `?` — true or false depending on a preference. One attribute and one CSS rule avoid all three, and `main.js` closes an open popover on the way out, so no renderer has to know the setting exists.
 
-### `src/app/` — application-level actions that wire multiple concerns together
+### `src/app/` — workflows that span more than one area
 
-- `src/app/file-actions.js`, `export-actions.js`, `import-actions.js`, `image-drop.js`.
+Nothing here renders markup. Each module is installed with the same handful of capabilities — `getState`, sometimes `setState`, `changed`, `renderer` — and uses them to drive the funnel in **Data flow**, which is what makes them application-level rather than UI: they decide what happens, not what it looks like.
+
+- `file-actions.js`: the aggregator `main.js` calls — it hands one context object to `setupExportActions()`, `setupImportActions()` and `setupCopySections()`, so the three button groups share the same state and the same `changed`.
+- `import-actions.js`: JSON import, the multi-file patch import (`splitPatch()` cuts a pasted `diff --git` blob into per-file blocks, `patchItemPath()` and `elide()` name them for the progress bar), and the reset. Each replaces `state` wholesale and then asks for `changed()` followed by `renderer.render()`.
+- `export-actions.js`: download the JSON and the Textile, and set the exported flag the save line reads.
+- `copy-sections.js`: copy one section or several to the clipboard through `sectionsTextile()`, so copying is the same generation the output pane shows.
+- `keyboard-shortcuts.js`: `SHORTCUTS` and its three `Ctrl/⌘+Shift` bindings — C copies the generated Textile, J copies the JSON state, S exports every Mermaid diagram in the preview as a PNG. None of the three writes to `state`: they read it, hand the result to the clipboard, and report through `renderer.toast()`.
+- `image-drop.js`: dropping image files onto a field. It reads them as data URLs, registers each under its filename for the preview, and writes the `!filename.png!` markers through `textarea-edit.js`, so a dropped image lands in the field's own undo list.
+
+Both upward edges named under **Design rule** start here: `SHORTCUTS` and `splitPatch()` / `patchItemPath()` are data that a dialog needed, defined in the module that first used them.
 
 ## Design rule
 
@@ -183,7 +224,3 @@ So the invariant is **nothing that writes into stored state may read the locale 
 Both are `ui → app`, so each closes a cycle with the `app → ui` edges and neither belongs in the table above. They share one cause — something that is really data (two text transforms, one key-binding table) was written next to the coordinator that first needed it, and a dialog then needed the same value. The fix in both cases is to move the data down and delete the waiver, not to widen the table.
 
 The two edges are listed in `WAIVERS` at the top of `test/layering.test.js`, with the reason each is tolerated there, so they stay visible and a third cannot arrive quietly.
-
-## UI composition
-
-`src/ui/editor/renderer.js` is a small facade. Feature modules own forms, sections, blocks, dialogs, output, notifications, and verification snippets independently.
