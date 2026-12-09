@@ -6,6 +6,43 @@
 - `src/main.js`: application bootstrap, state coordination, and event wiring.
 - `assets/styles/main.css`: application presentation.
 
+## Data flow
+
+`state` is the only thing the application keeps. Everything in the right-hand pane — the Textile, the preview, the JSON — is derived from it on demand, and no derived value is ever written back.
+
+```text
+writer ──► mutates `state` ──► changed() ──┬─► exportStatus = not exported
+                                            ├─► save() ──► saveState(state, id) ──► localStorage
+                                            └─► renderOut() ──► renderOutput(state, view)
+```
+
+The writers are every editable surface in the form — a field, a toggle, a dialog, an import, a formatting menu. The views:
+
+| `view` | What lands in the right-hand pane |
+| --- | --- |
+| `raw` | `textile(state, textileOptions())` |
+| `preview` | `textileToPreviewHtml(raw)`, then `renderMermaidDiagrams()` paints the Mermaid blocks in place |
+| `json` | `JSON.stringify(state, null, 2)` |
+
+`renderOutput()` computes `raw` for all three, including `json`, and the character/line counter under the pane reads it. So the derived Textile is rebuilt on every keystroke no matter which view is showing; nothing caches it.
+
+**One write path.** `bindInput()` in `src/ui/editor/form-renderer.js` sets `element.oninput = () => { setter(value); changed(); }`, and every other writer takes the same route through `changed()` — the add-block dialog, a section toggle, the verification snippet, and an import, which does `setState(normalizeState(value)); changed(); renderer.render();`. That is why `src/ui/formatting/textarea-edit.js` refuses to synthesize a second `input` event: the editing engine already fires the one this path listens for, and a field that hears it twice is rebuilt under the reader's caret.
+
+**A value change and a shape change are two different asks.** `changed()` saves and re-derives the output but never rebuilds the form, which is what keeps the caret and the scroll position through typing. A change that alters the *structure* of the form adds the full pass itself, straight after:
+
+```text
+ changed();  render();
+                └─► presets · fields · toggles · sections · renderOut · save status · syncFieldHelp
+```
+
+Those two overlap on purpose: `render()` ends with `renderOut()`, so a structural edit derives the output twice rather than the caller having to know which half of the render a given change needs.
+
+**The preview parses the generated Textile, not the state.** `renderOutput()` computes `textile(state, textileOptions())` once and hands that string to `textileToPreviewHtml()`, so the preview is a rendering of the exact markup the server will receive — not a second, independent interpretation of the model. This is also why the help dialogs label it as the editor's own rendering: the generator's output is the contract, Redmine's CSS is not.
+
+**Locale sits outside the funnel.** `setLocale()` repaints static text and broadcasts `i18n:change`; `main.js` answers by calling `render()` and `renderOut()`. It never calls `changed()`. Because the words the outputer invents are resolved from `textileOptions()` at render time, switching language re-derives the Textile without mutating anything stored — see *Locale at write time* under **Design rule**.
+
+**Loading a document swaps the reference, it does not merge.** `setupDocumentStorage` calls back into `main.js`'s `setDocument`, which replaces `state`, resets `exportStatus` and sets the save line, and then the module calls `renderer.render()`. Two documents' state can therefore never interleave, and a partially-loaded document cannot render.
+
 ## Source modules
 
 The `src/` tree is organised in layers, listed below in the same order as the Design rule section: from the most dependency-free to the most UI-coupled.
