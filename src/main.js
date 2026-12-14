@@ -23,6 +23,7 @@ import { setupImageReplacePicker } from "./ui/dialogs/image-replace-picker.js";
 import { openBlockHelp, refreshBlockHelp } from "./ui/dialogs/block-help-dialog.js";
 import { openFieldHelpDialog } from "./ui/dialogs/field-help-dialog.js";
 import { installFieldHelp, closeFieldHelp } from "./ui/editor/field-help.js";
+import { setupTextareaAutogrow } from "./ui/editor/textarea-autogrow.js";
 import { setupSettingsDialog } from "./ui/dialogs/settings-dialog.js";
 import { setupAnimatedDialogClose } from "./ui/dialogs/animated-close.js";
 import { setupDetailsSlide } from "./ui/motion/details-slide.js";
@@ -204,6 +205,7 @@ installFieldHelp({
 	openBodyHelp: (type, trigger, word) => openBlockHelp(type, { word, trigger }),
 	openFullHelp: (field) => openFieldHelpDialog(field),
 });
+setupTextareaAutogrow();
 setupI18n();
 save();
 renderer.render();

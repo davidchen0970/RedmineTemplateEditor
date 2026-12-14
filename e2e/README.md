@@ -17,6 +17,7 @@ Playwright 在 GitHub Actions 的 `e2e` job 分 chromium + firefox + webkit(Safa
 | `storage.spec.js` | 新增文件進 picker 並切換 |
 | `collapse-reset.spec.js` | section 摺疊 reload 持久化、`#reset` 回預設 |
 | `layout.spec.js` | 分隔條拖曳改變側欄寬、段落標題/說明 → `#out` |
+| `textarea-growth.spec.js` | 多行框跟著內容長高：2 行留在 `min-height`、12 行就給 12 行的高、40 行停在 `MAX_LINES`(20) 並自己捲剩下的、刪掉行會縮回去、一整段自動換行也算行數、`.block-part` 的內容框不再被 130px 夾住、拖分隔條改編輯區寬度時重新量高（變窄時任何行都不藏在捲軸後面、變寬時把多餘的高度收回來）、「這個框交給讀者了」的兩條路徑都蓋：非本模組寫入的高度（三引擎都跑，並確認 `resize: vertical` 這個把手還在）與真的去拉右下角把手（只有 chromium／firefox，WebKit 不吃合成拖曳所以跳過），兩者之後再打 40 行都不准改回高度、唯讀的 `#out` 完全不給它高度 |
 | `visual.spec.js` | 深/淺色整頁 screenshots |
 | `dialog-exit.spec.js` | dialog 的「消失」也有動畫：取消／建立、Esc、點背景、`method="dialog"` 表單送出四條關閉路徑，都要真的跑 `mo-pop-out` + 背後的 `mo-fade-out` 才收掉；而且每條路徑都**先等到進場（`mo-pop`／`mo-fade`）真的開始過**才按關閉 — 進場是 `dialog[open]` 的 stylesheet 動畫，要下一次 style update 才被建立，同一格就關掉的 dialog 根本還沒「到過」，那是對的行為、不是 bug（`page.mouse.click(4, 4)` 那條最常在負載下踩到）|
 | `help-visibility.spec.js` | 設定的「教學提示」開關：關掉後**兩種 `?`（欄位的 `.field-help-btn` 與主體欄的 `.body-help-btn`）一個都不在畫面上**，但節點仍留在表單裡（**藏不是移除**）、欄位本身不受影響、同一條規則也進得了 dialog、reload 後照樣是關的、開回來**每一種** `?` 都畫得回來（比 key 不比總數：收合的卡片與已關的 dialog 裡的 `?` 本來就不在畫面上）；**隱藏的 `?` 不在 Tab 順序裡，而顯示時同一個 traversal 會停在它上面（對照組）**：Tab 一律**從一個叫得出名字的欄位出發**再比對「停下來的是誰」（`#ref` 的下一個就是它的 `?`、`?` 藏起來時就是 `#change`；卡片的 ▾ 下一個就是主體的 `?`），所以「走過表單」是被證明出來的、不是猜的，而吃不到焦點會直接回報 `nowhere`；**開關已經關著時才新建的卡片也一起藏**，而它仍是可用的（主體下拉 ▾ 開得出清單、`[data-btype]`／內容框留得住打的字）；開回來後卡片的 lead-in `?` 又點得開浮層 |

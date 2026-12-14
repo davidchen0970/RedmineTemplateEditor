@@ -388,8 +388,7 @@
 	flex: 1 1 auto
 }
 .block-part textarea {
-	min-height: 58px;
-	max-height: 130px
+	min-height: 58px
 }
 .block-part-switch[hidden] {
 	display: none
