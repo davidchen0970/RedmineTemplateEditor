@@ -1,5 +1,6 @@
 import { createFormRenderer } from "./form-renderer.js";
 import { syncFieldHelp } from "./field-help.js";
+import { autogrowFields } from "./textarea-autogrow.js";
 import { createBlockRenderer } from "./block-renderer.js";
 import { createAddBlockDialog } from "../dialogs/add-block-dialog.js";
 import { createSectionRenderer } from "./section-renderer.js";
@@ -71,6 +72,7 @@ export function createRenderer(context) {
 		renderOut();
 		renderSaveStatus();
 		syncFieldHelp();
+		autogrowFields();
 	}
 
 	function addVerificationSnippet(type) {
