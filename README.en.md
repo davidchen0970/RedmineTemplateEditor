@@ -170,14 +170,18 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) executes four stages:
 
 ## Source Architecture
 
-The codebase enforces strict unidirectional dependencies as documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
+The codebase keeps dependencies pointing one way, and `test/layering.test.js` enforces it in CI: one extra upward import fails the suite. Module responsibilities, the two known deviations and their clean fixes are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
 
 ```text
 src/
-├── core/      # Pure business logic, state reducers, models (Must not import UI)
-├── textile/   # Textile generators and parsers (May depend on core)
-├── ui/        # DOM manipulation, components, event listeners (May depend on core, textile)
-└── app/       # Application bootstrap and cross-module coordinator
+├── core/       # Pure state and model (no DOM, no locale, imports nothing outside core)
+├── locales/    # zh / en dictionaries — flat keys, no behaviour
+├── i18n.js     # Active locale and t(); depends on locales/ only
+├── textile/    # Textile generator and preview parser (may depend on core, i18n.js)
+├── content/    # Help articles and sample blocks, as data (may depend on core, i18n.js)
+├── ui/         # DOM rendering, components, event listeners (may depend on core, textile, content, i18n.js)
+├── app/        # Workflows that span areas: import, export, shortcuts (may depend on all of the above)
+└── main.js     # Composition root: builds state, wires the modules; nothing imports it
 ```
 
 ## Important Notes

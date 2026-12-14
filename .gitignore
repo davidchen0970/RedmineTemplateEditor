@@ -3,4 +3,7 @@ node_modules/
 test-results/
 playwright-report/
 
+# Local scratch: git history and patch dumps
+/log.txt
+
 *:Zone.Identifier
